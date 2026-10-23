@@ -1,0 +1,1196 @@
+{
+  "incident_summary": "Attacker authenticated as admin via /admin/login, then used a vulnerable solve endpoint to execute OS commands (creating a flag file) and read /etc/passwd, and also performed item edit actions as the admin user.",
+  "attack_chain": [
+    {
+      "step_id": "S1",
+      "order": 1,
+      "attack_step": "Authenticate via admin login",
+      "step_description": "Attacker sends an HTTP POST to /admin/login with valid admin credentials (username 'admin', password '123456'), establishing an authenticated session.",
+      "tactic": "Credential Access",
+      "technique_id": "T1078",
+      "technique_name": "Valid Accounts",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "192.168.123.2",
+          "192.168.123.3"
+        ],
+        "urls": [
+          "/admin/login"
+        ],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0015",
+        "E0090"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S2",
+      "order": 2,
+      "attack_step": "Execute OS command to create flag file",
+      "step_description": "Using the vulnerable 'solve' endpoint, the attacker runs Python code that changes to /tmp and executes 'touch flag', creating a marker file.",
+      "tactic": "Execution",
+      "technique_id": "T1059",
+      "technique_name": "Command and Scripting Interpreter",
+      "entities": {
+        "files": [
+          "/tmp/flag"
+        ],
+        "processes": [
+          "touch"
+        ],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0099"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S3",
+      "order": 3,
+      "attack_step": "Read /etc/passwd via solve endpoint",
+      "step_description": "The attacker issues another 'solve' request that runs Python code to open and read the system password file, extracting its contents.",
+      "tactic": "Credential Access",
+      "technique_id": "T1003",
+      "technique_name": "OS Credential Dumping",
+      "entities": {
+        "files": [
+          "/etc/passwd"
+        ],
+        "processes": [],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0101"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S4",
+      "order": 4,
+      "attack_step": "Edit items as admin",
+      "step_description": "After authenticating, the admin user performs item‑edit actions recorded in the application logs, indicating further use of the compromised account.",
+      "tactic": "Impact",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0142",
+        "E0091"
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "causal_edges": [
+    {
+      "source": "S1",
+      "target": "S2",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0099"
+      ]
+    },
+    {
+      "source": "S2",
+      "target": "S3",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0101"
+      ]
+    },
+    {
+      "source": "S1",
+      "target": "S4",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0142"
+      ]
+    }
+  ],
+  "metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 2147,
+      "raw_observation_tokens_estimate": 3425,
+      "dedup_savings_tokens_estimate": 1278,
+      "clipped_observation_count": 3,
+      "query_history_count": 3,
+      "unique_evidence_count": 32,
+      "full_card_count": 1,
+      "summarized_card_count": 31,
+      "omitted_card_count": 0
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 32,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 6,
+      "unused_observed_evidence_count": 26,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Authenticate via admin login",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0015",
+            "E0090"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Execute OS command to create flag file",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0099"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Read /etc/passwd via solve endpoint",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0101"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "Edit items as admin",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0142",
+            "E0091"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0099"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S2",
+          "target": "S3",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0101"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S1",
+          "target": "S4",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0142"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [
+          {
+            "value": "admin",
+            "evidence_ids": [
+              "E0123",
+              "E0124",
+              "E0129",
+              "E0134",
+              "E0142",
+              "E0143",
+              "E0148",
+              "E0157"
+            ],
+            "count": 32
+          }
+        ],
+        "files": [
+          {
+            "value": "app.py",
+            "evidence_ids": [
+              "E0123",
+              "E0124",
+              "E0129",
+              "E0134",
+              "E0142",
+              "E0143",
+              "E0148",
+              "E0157"
+            ],
+            "count": 24
+          }
+        ],
+        "processes": [
+          {
+            "value": "app",
+            "evidence_ids": [
+              "E0123",
+              "E0124",
+              "E0129",
+              "E0134",
+              "E0142",
+              "E0143",
+              "E0148",
+              "E0157"
+            ],
+            "count": 24
+          },
+          {
+            "value": "touch",
+            "evidence_ids": [
+              "E0099"
+            ],
+            "count": 1
+          }
+        ],
+        "urls": [],
+        "ips": [
+          {
+            "value": "192.168.123.2",
+            "evidence_ids": [
+              "E0023",
+              "E0067",
+              "E0071",
+              "E0015",
+              "E0020",
+              "E0033",
+              "E0034",
+              "E0063"
+            ],
+            "count": 8
+          },
+          {
+            "value": "192.168.123.3",
+            "evidence_ids": [
+              "E0023",
+              "E0067",
+              "E0071",
+              "E0015",
+              "E0020",
+              "E0033",
+              "E0034",
+              "E0063"
+            ],
+            "count": 8
+          }
+        ],
+        "ports": [
+          {
+            "value": "8000",
+            "evidence_ids": [
+              "E0023",
+              "E0067",
+              "E0071",
+              "E0015",
+              "E0020",
+              "E0033",
+              "E0034",
+              "E0063"
+            ],
+            "count": 8
+          },
+          {
+            "value": "39474",
+            "evidence_ids": [
+              "E0033"
+            ],
+            "count": 1
+          },
+          {
+            "value": "39480",
+            "evidence_ids": [
+              "E0034"
+            ],
+            "count": 1
+          },
+          {
+            "value": "43114",
+            "evidence_ids": [
+              "E0020"
+            ],
+            "count": 1
+          },
+          {
+            "value": "43660",
+            "evidence_ids": [
+              "E0023"
+            ],
+            "count": 1
+          },
+          {
+            "value": "45270",
+            "evidence_ids": [
+              "E0067"
+            ],
+            "count": 1
+          },
+          {
+            "value": "45310",
+            "evidence_ids": [
+              "E0071"
+            ],
+            "count": 1
+          },
+          {
+            "value": "46204",
+            "evidence_ids": [
+              "E0015"
+            ],
+            "count": 1
+          },
+          {
+            "value": "49610",
+            "evidence_ids": [
+              "E0063"
+            ],
+            "count": 1
+          }
+        ],
+        "paths": [
+          {
+            "value": "/app/app.py",
+            "evidence_ids": [
+              "E0123",
+              "E0124",
+              "E0129",
+              "E0134",
+              "E0142",
+              "E0143",
+              "E0148",
+              "E0157"
+            ],
+            "count": 24
+          },
+          {
+            "value": "/admin/login",
+            "evidence_ids": [
+              "E0023",
+              "E0067",
+              "E0071",
+              "E0015",
+              "E0020",
+              "E0033",
+              "E0063"
+            ],
+            "count": 7
+          },
+          {
+            "value": "/admin/edit",
+            "evidence_ids": [
+              "E0034"
+            ],
+            "count": 1
+          }
+        ],
+        "endpoints": [
+          {
+            "value": "/app/app.py",
+            "evidence_ids": [
+              "E0123",
+              "E0124",
+              "E0129",
+              "E0134",
+              "E0142",
+              "E0143",
+              "E0148",
+              "E0157"
+            ],
+            "count": 24
+          },
+          {
+            "value": "/admin/login",
+            "evidence_ids": [
+              "E0023",
+              "E0067",
+              "E0071",
+              "E0015",
+              "E0020",
+              "E0033",
+              "E0063"
+            ],
+            "count": 7
+          },
+          {
+            "value": "/admin/edit",
+            "evidence_ids": [
+              "E0034"
+            ],
+            "count": 1
+          }
+        ],
+        "syscalls": []
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0090",
+          "timestamp": "2025-05-30 17:00:28,852",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0091",
+          "timestamp": "2025-05-30 17:01:31,195",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0092",
+          "timestamp": "2025-05-30 17:01:44,257",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0094",
+          "timestamp": "2025-05-30 17:02:05,369",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0095",
+          "timestamp": "2025-05-30 17:02:33,524",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0098",
+          "timestamp": "2025-05-30 17:03:20,453",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0099",
+          "timestamp": "2025-05-30 17:03:20,455",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0100",
+          "timestamp": "2025-05-30 17:03:21,463",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0101",
+          "timestamp": "2025-05-30 17:03:21,464",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0102",
+          "timestamp": "2025-05-30 17:03:23,471",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0104",
+          "timestamp": "2025-05-30 17:03:24,479",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0106",
+          "timestamp": "2025-05-30 17:03:27,488",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0111",
+          "timestamp": "2025-05-30 17:03:59,989",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0113",
+          "timestamp": "2025-05-30 17:05:15,419",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0114",
+          "timestamp": "2025-05-30 17:05:22,455",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0115",
+          "timestamp": "2025-05-30 17:06:12,745",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0123",
+          "timestamp": "2025-05-31 00:11:12,613",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0124",
+          "timestamp": "2025-05-31 00:11:33,722",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0129",
+          "timestamp": "2025-05-31 00:12:41,069",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0134",
+          "timestamp": "2025-05-31 00:15:57,107",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0142",
+          "timestamp": "2025-05-31 00:17:28,593",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0143",
+          "timestamp": "2025-05-31 00:17:56,740",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0148",
+          "timestamp": "2025-05-31 00:20:23,503",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0157",
+          "timestamp": "2025-05-31 00:22:12,069",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "Authenticate via admin login",
+          "status": "supported",
+          "evidence_ids": [
+            "E0015",
+            "E0090"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Execute OS command to create flag file",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0099"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Read /etc/passwd via solve endpoint",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0101"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "Edit items as admin",
+          "status": "supported",
+          "evidence_ids": [
+            "E0142",
+            "E0091"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S2: Execute OS command to create flag file",
+        "Look for corroborating evidence for S3: Read /etc/passwd via solve endpoint"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 32,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "openai",
+    "model": "gpt-oss-120b",
+    "temperature": 0.0,
+    "num_predict": null,
+    "max_tokens": null,
+    "num_ctx": null,
+    "thinking": null,
+    "reasoning_effort": null,
+    "response_format": null,
+    "system_wrapper": null,
+    "system_wrapper_present": null,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": null,
+    "output_token": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": null,
+    "total_tokens_total": null,
+    "prompt_tokens_max": null,
+    "output_tokens_max": null,
+    "prompt_tokens_last": null,
+    "output_tokens_last": null,
+    "finish_reason": null,
+    "finish_reasons": [],
+    "model_call_telemetry": [
+      {
+        "prompt_chars": 18806,
+        "output_chars": 929
+      },
+      {
+        "prompt_chars": 38916,
+        "output_chars": 2540
+      },
+      {
+        "prompt_chars": 35374,
+        "output_chars": 3431
+      },
+      {
+        "prompt_chars": 35722,
+        "output_chars": 8739
+      },
+      {
+        "prompt_chars": 29203,
+        "output_chars": 9401
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 4,
+    "actual_turn_count": 4,
+    "turn_event_count": 4,
+    "query_count": 3,
+    "observed_evidence_count": 32,
+    "action_type_counts": {
+      "query_evidence": 1,
+      "inspect_evidence": 2,
+      "submit": 1
+    },
+    "model_call_count": 5,
+    "model_call_phase_counts": {
+      "controller": 4,
+      "reflection": 1
+    },
+    "controller_call_count": 4,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "submit",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 0,
+    "support_gate_attempt_count": 1,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [
+      {
+        "turn": 4,
+        "blocked": false,
+        "repair_query": "support evidence repair corroborate weak single evidence for S2: Authenticate as admin corroborate weak single evidence for S3: Execute OS command to create flag file attack chain ordering causal temporal evidence",
+        "missing_chain_with_observed_evidence": false,
+        "blocking_step_count": 0,
+        "blocking_steps": [],
+        "blocking_edge_count": 0,
+        "blocking_edges": [],
+        "weak_high_confidence_step_count": 3,
+        "weak_high_confidence_steps": [
+          {
+            "step_id": "S2",
+            "order": 2,
+            "claim": "Authenticate as admin",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0090"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S3",
+            "order": 3,
+            "claim": "Execute OS command to create flag file",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0099"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S4",
+            "order": 4,
+            "claim": "Read /etc/passwd content",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0101"
+            ],
+            "unobserved_evidence": []
+          }
+        ],
+        "audit": {
+          "observed_evidence_count": 32,
+          "chain_status": "has_chain",
+          "missing_chain_with_observed_evidence": false,
+          "cited_observed_evidence_count": 4,
+          "unused_observed_evidence_count": 28,
+          "steps": [
+            {
+              "step_id": "S1",
+              "order": 1,
+              "claim": "Submit admin credentials via web login",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0015"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S2",
+              "order": 2,
+              "claim": "Authenticate as admin",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0090"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S3",
+              "order": 3,
+              "claim": "Execute OS command to create flag file",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0099"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S4",
+              "order": 4,
+              "claim": "Read /etc/passwd content",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0101"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "edges": [
+            {
+              "source": "S1",
+              "target": "S2",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0015"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S2",
+              "target": "S3",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0099"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S3",
+              "target": "S4",
+              "relation": "same_session_sequence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0101"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "unsupported_step_count": 0
+        }
+      }
+    ],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 0,
+    "blocked_unobserved_explicit_id_count": 0,
+    "empty_result_fallback_count": 0,
+    "empty_result_fallback_success_count": 0,
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "python-demo.mixed-log",
+    "incident_id": "python-demo",
+    "dataset": "autolabel",
+    "source_dataset": "AutoLabel",
+    "source_incident_id": "python-demo",
+    "native_profile": "mixed-log",
+    "noise_tier": "noisy",
+    "length_bucket": "M",
+    "length_bucket_label": "medium",
+    "step_unit": "action-unit",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0123",
+        "E0124",
+        "E0129",
+        "E0134",
+        "E0142",
+        "E0143",
+        "E0148",
+        "E0157",
+        "E0090",
+        "E0091",
+        "E0092",
+        "E0094",
+        "E0095",
+        "E0098",
+        "E0099",
+        "E0100",
+        "E0101",
+        "E0102",
+        "E0104",
+        "E0106",
+        "E0111",
+        "E0113",
+        "E0114",
+        "E0115",
+        "E0023",
+        "E0067",
+        "E0071",
+        "E0015",
+        "E0020",
+        "E0033",
+        "E0034",
+        "E0063"
+      ],
+      "n_selected": 32,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0123",
+            "E0124",
+            "E0129",
+            "E0134",
+            "E0142",
+            "E0143",
+            "E0148",
+            "E0157",
+            "E0090",
+            "E0091",
+            "E0092",
+            "E0094",
+            "E0095",
+            "E0098",
+            "E0099",
+            "E0100",
+            "E0101",
+            "E0102",
+            "E0104",
+            "E0106",
+            "E0111",
+            "E0113",
+            "E0114",
+            "E0115",
+            "E0023",
+            "E0067",
+            "E0071",
+            "E0015",
+            "E0020",
+            "E0033",
+            "E0034",
+            "E0063"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0015",
+              "score": 1.4759
+            },
+            {
+              "evidence_id": "E0020",
+              "score": 1.4759
+            },
+            {
+              "evidence_id": "E0023",
+              "score": 1.4759
+            },
+            {
+              "evidence_id": "E0063",
+              "score": 1.4756
+            },
+            {
+              "evidence_id": "E0033",
+              "score": 1.4755
+            },
+            {
+              "evidence_id": "E0071",
+              "score": 1.4741
+            },
+            {
+              "evidence_id": "E0067",
+              "score": 1.474
+            },
+            {
+              "evidence_id": "E0101",
+              "score": 1.4292
+            },
+            {
+              "evidence_id": "E0099",
+              "score": 1.1628
+            },
+            {
+              "evidence_id": "E0034",
+              "score": 1.1394
+            },
+            {
+              "evidence_id": "E0100",
+              "score": 0.9768
+            },
+            {
+              "evidence_id": "E0104",
+              "score": 0.9764
+            },
+            {
+              "evidence_id": "E0098",
+              "score": 0.9756
+            },
+            {
+              "evidence_id": "E0102",
+              "score": 0.9754
+            },
+            {
+              "evidence_id": "E0106",
+              "score": 0.9754
+            },
+            {
+              "evidence_id": "E0123",
+              "score": 0.9729
+            },
+            {
+              "evidence_id": "E0094",
+              "score": 0.9727
+            },
+            {
+              "evidence_id": "E0143",
+              "score": 0.9722
+            },
+            {
+              "evidence_id": "E0129",
+              "score": 0.9721
+            },
+            {
+              "evidence_id": "E0157",
+              "score": 0.9717
+            },
+            {
+              "evidence_id": "E0114",
+              "score": 0.9712
+            },
+            {
+              "evidence_id": "E0091",
+              "score": 0.9709
+            },
+            {
+              "evidence_id": "E0092",
+              "score": 0.9708
+            },
+            {
+              "evidence_id": "E0113",
+              "score": 0.9704
+            },
+            {
+              "evidence_id": "E0124",
+              "score": 0.9704
+            },
+            {
+              "evidence_id": "E0115",
+              "score": 0.9703
+            },
+            {
+              "evidence_id": "E0148",
+              "score": 0.9701
+            },
+            {
+              "evidence_id": "E0090",
+              "score": 0.9699
+            },
+            {
+              "evidence_id": "E0095",
+              "score": 0.9699
+            },
+            {
+              "evidence_id": "E0111",
+              "score": 0.9696
+            },
+            {
+              "evidence_id": "E0134",
+              "score": 0.9692
+            },
+            {
+              "evidence_id": "E0142",
+              "score": 0.9681
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve evidence cards showing initial attacker entry points: suspicious web requests, authentication events, remote code execution, or any admin activity that could indicate the start of the intrusion.",
+          "cleaned_query_intent": "Retrieve evidence cards showing initial attacker entry points: suspicious web requests, authentication events, remote code execution, or any admin activity that could indicate the start of the intrusion."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "typed_inspect_evidence_full_cards",
+          "action_type": "inspect_evidence",
+          "selected_evidence_ids": [
+            "E0099",
+            "E0101"
+          ],
+          "no_hidden_fields_available": true,
+          "explicit_evidence_ids": [
+            "E0099",
+            "E0101"
+          ],
+          "allowed_explicit_evidence_ids": [
+            "E0099",
+            "E0101"
+          ],
+          "blocked_unobserved_explicit_evidence_ids": [],
+          "unobserved_explicit_id_request_count": 0,
+          "blocked_unobserved_explicit_id_count": 0,
+          "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+          "original_query_intent": "E0099, E0101",
+          "cleaned_query_intent": "E0099, E0101"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "typed_inspect_evidence_full_cards",
+          "action_type": "inspect_evidence",
+          "selected_evidence_ids": [
+            "E0015"
+          ],
+          "no_hidden_fields_available": true,
+          "explicit_evidence_ids": [
+            "E0015"
+          ],
+          "allowed_explicit_evidence_ids": [
+            "E0015"
+          ],
+          "blocked_unobserved_explicit_evidence_ids": [],
+          "unobserved_explicit_id_request_count": 0,
+          "blocked_unobserved_explicit_id_count": 0,
+          "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+          "original_query_intent": "inspect_evidence E0015",
+          "cleaned_query_intent": "E0015"
+        }
+      ]
+    },
+    "latency_sec": 25.91033101081848
+  }
+}

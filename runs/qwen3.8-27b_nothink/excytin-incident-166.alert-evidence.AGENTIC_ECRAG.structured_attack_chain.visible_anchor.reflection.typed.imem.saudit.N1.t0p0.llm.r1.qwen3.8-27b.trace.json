@@ -1,0 +1,3058 @@
+{
+  "controller_version": "agentic_reconstruction_v3",
+  "config": {
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "grounding_check": true,
+    "json_repair_attempts": 2,
+    "no_new_evidence_patience": 3,
+    "provider": "kimi",
+    "model": "qwen3.8-27b",
+    "temperature": 0.0,
+    "num_predict": 16384,
+    "max_tokens": 16384,
+    "num_ctx": 40960,
+    "thinking": "disabled",
+    "reasoning_effort": null,
+    "response_format": "{\"type\": \"json_object\"}",
+    "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+    "system_wrapper_present": true,
+    "model_digest": null,
+    "model_quant": null,
+    "max_turns": 15,
+    "top_k_per_query": 32,
+    "prompt_profile": "visible_anchor"
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "thought": "No evidence has been observed yet. I need to start by querying for the initial entry point or any security alerts to begin reconstructing the attack chain.",
+      "action": "query",
+      "query_intent": "step support evidence Find initial security alerts, suspicious network connections, or execution events indicating the start of the attack.",
+      "action_type": "query_evidence",
+      "selected_evidence_ids": [
+        "E0003",
+        "E0026",
+        "E0027",
+        "E0050",
+        "E0057",
+        "E0058",
+        "E0059",
+        "E0004",
+        "E0028",
+        "E0015",
+        "E0001",
+        "E0040",
+        "E0041",
+        "E0042",
+        "E0043",
+        "E0044",
+        "E0045",
+        "E0046",
+        "E0047",
+        "E0048",
+        "E0061",
+        "E0062",
+        "E0064",
+        "E0065",
+        "E0074",
+        "E0037",
+        "E0069",
+        "E0049",
+        "E0055",
+        "E0071",
+        "E0002",
+        "E0076"
+      ],
+      "latency_sec": 1.340289831161499,
+      "parse_error": null,
+      "json_repair_attempts": 0,
+      "json_repair_success": false
+    },
+    {
+      "turn": 2,
+      "thought": "I have retrieved 32 evidence cards. I need to inspect the remaining evidence cards to ensure I haven't missed any distinct attack steps, particularly around the SAP authentication and the BEC email activity. I will query for evidence related to SAP and email exfiltration to complete the chain.",
+      "action": "query",
+      "query_intent": "step support evidence Find evidence related to SAP authentication, email exfiltration, and any other distinct attacker actions not yet covered.",
+      "action_type": "query_evidence",
+      "selected_evidence_ids": [
+        "E0003",
+        "E0026",
+        "E0027",
+        "E0050",
+        "E0057",
+        "E0058",
+        "E0059",
+        "E0028",
+        "E0015",
+        "E0001",
+        "E0017",
+        "E0019",
+        "E0045",
+        "E0052",
+        "E0054",
+        "E0060",
+        "E0061",
+        "E0062",
+        "E0063",
+        "E0064",
+        "E0065",
+        "E0066",
+        "E0067",
+        "E0068",
+        "E0033",
+        "E0034",
+        "E0072",
+        "E0074",
+        "E0036",
+        "E0069",
+        "E0070",
+        "E0071"
+      ],
+      "latency_sec": 11.239787578582764,
+      "parse_error": null,
+      "json_repair_attempts": 0,
+      "json_repair_success": false
+    },
+    {
+      "turn": 3,
+      "thought": "I have a solid 5-step chain. I need to verify if the 'Admin Submission Result Completed' alert (E0072, E0074) is a distinct attacker action (e.g., admin abuse) or just background noise. I also need to check if the 'BEC financial fraud' alert (E0027) is a distinct step from the inbox manipulation (E0026) or if they are part of the same alert cluster. I will inspect E0072 and E0027 to clarify their roles.",
+      "action": "query",
+      "query_intent": "inspect_evidence Inspect E0072 and E0027 to determine if they represent distinct attacker actions or are duplicates/background.",
+      "action_type": "inspect_evidence",
+      "selected_evidence_ids": [
+        "E0072",
+        "E0027"
+      ],
+      "latency_sec": 11.943132162094116,
+      "parse_error": null,
+      "json_repair_attempts": 0,
+      "json_repair_success": false
+    },
+    {
+      "turn": 4,
+      "thought": "I have inspected E0072 and E0027. E0072 is an 'Admin Submission Result Completed' event for account u101@a.alpineskihouse.co, which is a distinct account and action from the main BEC chain involving Jordan P (laylaw@vnevado.alpineskihouse.co). It appears to be a separate administrative action or a different incident context (Incident 166 vs 162 in E0002). E0027 is a 'BEC financial fraud' alert that supports the inbox manipulation step (S3) and the general BEC context. I need to check if there are other distinct actions. The current chain covers: Password Spray (S1), Anonymous Sign-in (S2), Inbox Rule (S3), BEC Emails (S4), SAP Auth (S5). E0072 (Admin Submission) is a new anchor. I should add it as a step if it's attack-relevant. 'Admin Submission Result Completed' usually refers to a user submitting a report or an admin performing an action. Given the context of 'u101' and 'Admin', this might be a separate user or a privilege escalation/admin action. However, looking at the timeline, it happens at 09:48:52, after the SAP auth. It might be unrelated or a separate incident. The incident brief says 'Do not assume that every card is malicious'. But 'Admin Submission' in the context of a security incident often implies a user reporting a phishing email or an admin taking action. If it's a user reporting, it's not an attack step. If it's an admin action, it might be part of the attack (e.g., admin account compromise). Let's look at E0074 which is also for u101. E0074 is 'AlertEvidence' for u101. This suggests u101 is involved in an alert. Let's query for more details on u101 or the 'Admin Submission' alert to determine if it's an attack step or a response/background.",
+      "action": "query",
+      "query_intent": "step support evidence Find details about the 'Admin Submission Result Completed' alert for account u101 to determine if it is an attack step or a defensive action.",
+      "action_type": "query_evidence",
+      "selected_evidence_ids": [
+        "E0003",
+        "E0026",
+        "E0027",
+        "E0050",
+        "E0057",
+        "E0058",
+        "E0059",
+        "E0004",
+        "E0028",
+        "E0015",
+        "E0001",
+        "E0040",
+        "E0041",
+        "E0042",
+        "E0043",
+        "E0044",
+        "E0045",
+        "E0046",
+        "E0047",
+        "E0048",
+        "E0062",
+        "E0066",
+        "E0067",
+        "E0068",
+        "E0034",
+        "E0072",
+        "E0073",
+        "E0074",
+        "E0075",
+        "E0070",
+        "E0049",
+        "E0002"
+      ],
+      "latency_sec": 13.954306840896606,
+      "parse_error": null,
+      "json_repair_attempts": 0,
+      "json_repair_success": false
+    },
+    {
+      "turn": 5,
+      "thought": "I have observed 48 evidence cards. The current chain has 5 steps. I need to verify if the 'Admin Submission Result Completed' alert (E0072-E0075) represents a distinct attacker action or is a defensive/administrative action. The evidence shows an email 'Cameron Don t miss 751-Con Event next month' related to user u101 and laylaw. This looks like a phishing email or a BEC email being processed/submitted. Given the context of BEC, this is likely the actual malicious email being sent or processed. I will inspect E0072 and E0073 to confirm the nature of this action. I also need to check if E0015 (Anonymous IP 192.238.237.190) is a distinct step or part of the initial access. It is a different IP than E0003. I will treat it as a separate initial access attempt or part of the same campaign. I will add it to S2 or create a new step if it's distinct. Since S2 is 'Anonymous IP Sign-in', I can merge E0015 into S2 as another instance of the same behavior (Anonymous IP sign-in) or keep it separate. The prompt says 'Merge when evidence IDs describe the same command/request...'. These are different IPs, but same intent (Anonymous IP sign-in). I will merge E0015 into S2. I will also check if E0028 (Possible BEC financial fraud) is a distinct step. It is a general alert. I will keep it as supporting evidence for the BEC steps. I will now inspect E0072 and E0073 to determine if they form a new step 'Send Phishing Email' or 'BEC Email Submission'.",
+      "action": "query",
+      "query_intent": "inspect_evidence Inspect E0072 and E0073 to determine if they represent a distinct attacker action (e.g., sending a phishing email) or are administrative/defensive actions.",
+      "action_type": "inspect_evidence",
+      "selected_evidence_ids": [
+        "E0072",
+        "E0073"
+      ],
+      "latency_sec": 14.288720846176147,
+      "parse_error": null,
+      "json_repair_attempts": 0,
+      "json_repair_success": false
+    },
+    {
+      "turn": 6,
+      "thought": "I have inspected E0072 and E0073. E0072 is an 'Admin Submission Result Completed' alert for account u101, and E0073 is a related email 'Cameron Don t miss 751-Con Event next month' addressed to laylaw. This appears to be a separate alert (AlertId fa36a83517...) from the main BEC/SAP chain (AlertIds ra6385... and ca669...). It likely represents a phishing email sent to the victim or a related administrative action. Given the 'Admin Submission' title and 'Informational' severity in E0075, this might be a defensive action or a separate phishing attempt. However, looking at the timeline, it occurs at 09:48:52, after the SAP auth (09:46:21). The email subject suggests a phishing lure. I will add this as a new step S6: 'Phishing Email Sent to Victim' or 'Suspicious Email Received'. Wait, E0073 says 'AccountUpn': 'laylaw...' and 'EntityType': 'MailMessage', 'EvidenceRole': 'Related'. E0072 says 'AccountName': 'u101', 'EntityType': 'Mailbox', 'EvidenceRole': 'Impacted'. This suggests u101's mailbox was impacted by an admin submission result, possibly related to the email in E0073. Or perhaps u101 is the sender? No, 'Impacted' usually means the target. Let's look at E0075: 'Severity': 'Informational'. This is likely a low-priority alert or a false positive, or a separate minor event. However, the email subject 'Cameron Don t miss 751-Con Event next month' is a classic phishing lure. I will add a step for this phishing email if it is distinct. But is it part of the same attack? The main attack is on laylaw. This email is related to laylaw. It might be the initial phishing email that compromised laylaw? But the timestamps are later (09:48 vs 08:18 for inbox rule). So it's likely a subsequent action or a separate incident. Given the 'Admin Submission' title, it might be an administrator action. I will treat it as a separate step S6: 'Suspicious Email Related to Admin Submission' to ensure coverage, but mark it low confidence if it's not clearly malicious. Actually, looking at the 'Admin' clue, it might be a legitimate admin action or a separate phishing attempt. I will add it as a step to be safe, but I need to check if it's an attack step. 'Admin Submission Result Completed' sounds like a system alert. I will add it as S6 with low confidence.",
+      "action": "submit",
+      "query_intent": "",
+      "action_type": "submit",
+      "selected_evidence_ids": [],
+      "latency_sec": 16.847070932388306,
+      "parse_error": null,
+      "json_repair_attempts": 0,
+      "json_repair_success": false
+    }
+  ],
+  "observations": [
+    {
+      "turn": 1,
+      "kernel": "ECRAG",
+      "query_intent": "step support evidence Find initial security alerts, suspicious network connections, or execution events indicating the start of the attack.",
+      "selected_evidence_ids": [
+        "E0003",
+        "E0026",
+        "E0027",
+        "E0050",
+        "E0057",
+        "E0058",
+        "E0059",
+        "E0004",
+        "E0028",
+        "E0015",
+        "E0001",
+        "E0040",
+        "E0041",
+        "E0042",
+        "E0043",
+        "E0044",
+        "E0045",
+        "E0046",
+        "E0047",
+        "E0048",
+        "E0061",
+        "E0062",
+        "E0064",
+        "E0065",
+        "E0074",
+        "E0037",
+        "E0069",
+        "E0049",
+        "E0055",
+        "E0071",
+        "E0002",
+        "E0076"
+      ],
+      "retrieval_note": {
+        "kernel": "ECRAG",
+        "mode": "step_query_evidence_centric_expand_rerank",
+        "selected_evidence_ids": [
+          "E0003",
+          "E0026",
+          "E0027",
+          "E0050",
+          "E0057",
+          "E0058",
+          "E0059",
+          "E0004",
+          "E0028",
+          "E0015",
+          "E0001",
+          "E0040",
+          "E0041",
+          "E0042",
+          "E0043",
+          "E0044",
+          "E0045",
+          "E0046",
+          "E0047",
+          "E0048",
+          "E0061",
+          "E0062",
+          "E0064",
+          "E0065",
+          "E0074",
+          "E0037",
+          "E0069",
+          "E0049",
+          "E0055",
+          "E0071",
+          "E0002",
+          "E0076"
+        ],
+        "scores": [
+          {
+            "evidence_id": "E0057",
+            "score": 3.2962
+          },
+          {
+            "evidence_id": "E0058",
+            "score": 3.296
+          },
+          {
+            "evidence_id": "E0059",
+            "score": 3.2558
+          },
+          {
+            "evidence_id": "E0004",
+            "score": 3.0199
+          },
+          {
+            "evidence_id": "E0001",
+            "score": 2.6393
+          },
+          {
+            "evidence_id": "E0028",
+            "score": 2.521
+          },
+          {
+            "evidence_id": "E0026",
+            "score": 2.5074
+          },
+          {
+            "evidence_id": "E0027",
+            "score": 2.4815
+          },
+          {
+            "evidence_id": "E0050",
+            "score": 2.4401
+          },
+          {
+            "evidence_id": "E0003",
+            "score": 2.4
+          },
+          {
+            "evidence_id": "E0015",
+            "score": 2.4
+          },
+          {
+            "evidence_id": "E0074",
+            "score": 1.15
+          },
+          {
+            "evidence_id": "E0048",
+            "score": 0.7589
+          },
+          {
+            "evidence_id": "E0047",
+            "score": 0.7578
+          },
+          {
+            "evidence_id": "E0046",
+            "score": 0.7577
+          },
+          {
+            "evidence_id": "E0045",
+            "score": 0.7568
+          },
+          {
+            "evidence_id": "E0065",
+            "score": 0.7017
+          },
+          {
+            "evidence_id": "E0062",
+            "score": 0.7017
+          },
+          {
+            "evidence_id": "E0049",
+            "score": 0.5175
+          },
+          {
+            "evidence_id": "E0041",
+            "score": 0.5146
+          },
+          {
+            "evidence_id": "E0044",
+            "score": 0.5144
+          },
+          {
+            "evidence_id": "E0043",
+            "score": 0.5112
+          },
+          {
+            "evidence_id": "E0042",
+            "score": 0.5095
+          },
+          {
+            "evidence_id": "E0040",
+            "score": 0.5035
+          },
+          {
+            "evidence_id": "E0076",
+            "score": 0.4653
+          },
+          {
+            "evidence_id": "E0002",
+            "score": 0.456
+          },
+          {
+            "evidence_id": "E0069",
+            "score": 0.4559
+          },
+          {
+            "evidence_id": "E0071",
+            "score": 0.4558
+          },
+          {
+            "evidence_id": "E0037",
+            "score": 0.4549
+          },
+          {
+            "evidence_id": "E0055",
+            "score": 0.4526
+          },
+          {
+            "evidence_id": "E0061",
+            "score": 0.4525
+          },
+          {
+            "evidence_id": "E0064",
+            "score": 0.4524
+          }
+        ],
+        "action_type": "query_evidence",
+        "original_query_intent": "Find initial security alerts, suspicious network connections, or execution events indicating the start of the attack.",
+        "cleaned_query_intent": "Find initial security alerts, suspicious network connections, or execution events indicating the start of the attack."
+      }
+    },
+    {
+      "turn": 2,
+      "kernel": "ECRAG",
+      "query_intent": "step support evidence Find evidence related to SAP authentication, email exfiltration, and any other distinct attacker actions not yet covered.",
+      "selected_evidence_ids": [
+        "E0003",
+        "E0026",
+        "E0027",
+        "E0050",
+        "E0057",
+        "E0058",
+        "E0059",
+        "E0028",
+        "E0015",
+        "E0001",
+        "E0017",
+        "E0019",
+        "E0045",
+        "E0052",
+        "E0054",
+        "E0060",
+        "E0061",
+        "E0062",
+        "E0063",
+        "E0064",
+        "E0065",
+        "E0066",
+        "E0067",
+        "E0068",
+        "E0033",
+        "E0034",
+        "E0072",
+        "E0074",
+        "E0036",
+        "E0069",
+        "E0070",
+        "E0071"
+      ],
+      "retrieval_note": {
+        "kernel": "ECRAG",
+        "mode": "step_query_evidence_centric_expand_rerank",
+        "selected_evidence_ids": [
+          "E0003",
+          "E0026",
+          "E0027",
+          "E0050",
+          "E0057",
+          "E0058",
+          "E0059",
+          "E0028",
+          "E0015",
+          "E0001",
+          "E0017",
+          "E0019",
+          "E0045",
+          "E0052",
+          "E0054",
+          "E0060",
+          "E0061",
+          "E0062",
+          "E0063",
+          "E0064",
+          "E0065",
+          "E0066",
+          "E0067",
+          "E0068",
+          "E0033",
+          "E0034",
+          "E0072",
+          "E0074",
+          "E0036",
+          "E0069",
+          "E0070",
+          "E0071"
+        ],
+        "scores": [
+          {
+            "evidence_id": "E0059",
+            "score": 3.2557
+          },
+          {
+            "evidence_id": "E0057",
+            "score": 3.2293
+          },
+          {
+            "evidence_id": "E0058",
+            "score": 3.2292
+          },
+          {
+            "evidence_id": "E0027",
+            "score": 2.5628
+          },
+          {
+            "evidence_id": "E0050",
+            "score": 2.5587
+          },
+          {
+            "evidence_id": "E0028",
+            "score": 2.5533
+          },
+          {
+            "evidence_id": "E0001",
+            "score": 2.5485
+          },
+          {
+            "evidence_id": "E0026",
+            "score": 2.5375
+          },
+          {
+            "evidence_id": "E0003",
+            "score": 2.4
+          },
+          {
+            "evidence_id": "E0015",
+            "score": 2.4
+          },
+          {
+            "evidence_id": "E0072",
+            "score": 1.15
+          },
+          {
+            "evidence_id": "E0074",
+            "score": 1.15
+          },
+          {
+            "evidence_id": "E0068",
+            "score": 0.8524
+          },
+          {
+            "evidence_id": "E0065",
+            "score": 0.8501
+          },
+          {
+            "evidence_id": "E0062",
+            "score": 0.8497
+          },
+          {
+            "evidence_id": "E0054",
+            "score": 0.7057
+          },
+          {
+            "evidence_id": "E0034",
+            "score": 0.7012
+          },
+          {
+            "evidence_id": "E0045",
+            "score": 0.6982
+          },
+          {
+            "evidence_id": "E0067",
+            "score": 0.6098
+          },
+          {
+            "evidence_id": "E0061",
+            "score": 0.608
+          },
+          {
+            "evidence_id": "E0064",
+            "score": 0.6069
+          },
+          {
+            "evidence_id": "E0070",
+            "score": 0.5687
+          },
+          {
+            "evidence_id": "E0069",
+            "score": 0.5639
+          },
+          {
+            "evidence_id": "E0071",
+            "score": 0.5631
+          },
+          {
+            "evidence_id": "E0066",
+            "score": 0.5466
+          },
+          {
+            "evidence_id": "E0060",
+            "score": 0.5424
+          },
+          {
+            "evidence_id": "E0063",
+            "score": 0.5417
+          },
+          {
+            "evidence_id": "E0052",
+            "score": 0.4562
+          },
+          {
+            "evidence_id": "E0033",
+            "score": 0.4538
+          },
+          {
+            "evidence_id": "E0017",
+            "score": 0.4534
+          },
+          {
+            "evidence_id": "E0019",
+            "score": 0.4534
+          },
+          {
+            "evidence_id": "E0036",
+            "score": 0.4528
+          }
+        ],
+        "action_type": "query_evidence",
+        "original_query_intent": "Find evidence related to SAP authentication, email exfiltration, and any other distinct attacker actions not yet covered.",
+        "cleaned_query_intent": "Find evidence related to SAP authentication, email exfiltration, and any other distinct attacker actions not yet covered."
+      }
+    },
+    {
+      "turn": 3,
+      "kernel": "ECRAG+INSPECT_EVIDENCE",
+      "query_intent": "inspect_evidence Inspect E0072 and E0027 to determine if they represent distinct attacker actions or are duplicates/background.",
+      "selected_evidence_ids": [
+        "E0072",
+        "E0027"
+      ],
+      "retrieval_note": {
+        "kernel": "ECRAG",
+        "mode": "typed_inspect_evidence_full_cards",
+        "action_type": "inspect_evidence",
+        "selected_evidence_ids": [
+          "E0072",
+          "E0027"
+        ],
+        "no_hidden_fields_available": true,
+        "explicit_evidence_ids": [
+          "E0072",
+          "E0027"
+        ],
+        "allowed_explicit_evidence_ids": [
+          "E0072",
+          "E0027"
+        ],
+        "blocked_unobserved_explicit_evidence_ids": [],
+        "unobserved_explicit_id_request_count": 0,
+        "blocked_unobserved_explicit_id_count": 0,
+        "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+        "original_query_intent": "Inspect E0072 and E0027 to determine if they represent distinct attacker actions or are duplicates/background.",
+        "cleaned_query_intent": "Inspect E0072 and E0027 to determine if they represent distinct attacker actions or are duplicates/background."
+      }
+    },
+    {
+      "turn": 4,
+      "kernel": "ECRAG",
+      "query_intent": "step support evidence Find details about the 'Admin Submission Result Completed' alert for account u101 to determine if it is an attack step or a defensive action.",
+      "selected_evidence_ids": [
+        "E0003",
+        "E0026",
+        "E0027",
+        "E0050",
+        "E0057",
+        "E0058",
+        "E0059",
+        "E0004",
+        "E0028",
+        "E0015",
+        "E0001",
+        "E0040",
+        "E0041",
+        "E0042",
+        "E0043",
+        "E0044",
+        "E0045",
+        "E0046",
+        "E0047",
+        "E0048",
+        "E0062",
+        "E0066",
+        "E0067",
+        "E0068",
+        "E0034",
+        "E0072",
+        "E0073",
+        "E0074",
+        "E0075",
+        "E0070",
+        "E0049",
+        "E0002"
+      ],
+      "retrieval_note": {
+        "kernel": "ECRAG",
+        "mode": "step_query_evidence_centric_expand_rerank",
+        "selected_evidence_ids": [
+          "E0003",
+          "E0026",
+          "E0027",
+          "E0050",
+          "E0057",
+          "E0058",
+          "E0059",
+          "E0004",
+          "E0028",
+          "E0015",
+          "E0001",
+          "E0040",
+          "E0041",
+          "E0042",
+          "E0043",
+          "E0044",
+          "E0045",
+          "E0046",
+          "E0047",
+          "E0048",
+          "E0062",
+          "E0066",
+          "E0067",
+          "E0068",
+          "E0034",
+          "E0072",
+          "E0073",
+          "E0074",
+          "E0075",
+          "E0070",
+          "E0049",
+          "E0002"
+        ],
+        "scores": [
+          {
+            "evidence_id": "E0057",
+            "score": 3.3471
+          },
+          {
+            "evidence_id": "E0058",
+            "score": 3.3469
+          },
+          {
+            "evidence_id": "E0059",
+            "score": 3.3337
+          },
+          {
+            "evidence_id": "E0004",
+            "score": 3.0631
+          },
+          {
+            "evidence_id": "E0026",
+            "score": 2.6266
+          },
+          {
+            "evidence_id": "E0001",
+            "score": 2.6027
+          },
+          {
+            "evidence_id": "E0050",
+            "score": 2.5863
+          },
+          {
+            "evidence_id": "E0028",
+            "score": 2.5607
+          },
+          {
+            "evidence_id": "E0027",
+            "score": 2.5067
+          },
+          {
+            "evidence_id": "E0015",
+            "score": 2.4559
+          },
+          {
+            "evidence_id": "E0003",
+            "score": 2.4558
+          },
+          {
+            "evidence_id": "E0072",
+            "score": 1.5784
+          },
+          {
+            "evidence_id": "E0074",
+            "score": 1.5783
+          },
+          {
+            "evidence_id": "E0075",
+            "score": 1.5391
+          },
+          {
+            "evidence_id": "E0073",
+            "score": 1.472
+          },
+          {
+            "evidence_id": "E0068",
+            "score": 0.7009
+          },
+          {
+            "evidence_id": "E0048",
+            "score": 0.6596
+          },
+          {
+            "evidence_id": "E0047",
+            "score": 0.6591
+          },
+          {
+            "evidence_id": "E0046",
+            "score": 0.6591
+          },
+          {
+            "evidence_id": "E0045",
+            "score": 0.6587
+          },
+          {
+            "evidence_id": "E0062",
+            "score": 0.65
+          },
+          {
+            "evidence_id": "E0034",
+            "score": 0.65
+          },
+          {
+            "evidence_id": "E0070",
+            "score": 0.4554
+          },
+          {
+            "evidence_id": "E0067",
+            "score": 0.4523
+          },
+          {
+            "evidence_id": "E0066",
+            "score": 0.4485
+          },
+          {
+            "evidence_id": "E0002",
+            "score": 0.446
+          },
+          {
+            "evidence_id": "E0049",
+            "score": 0.4109
+          },
+          {
+            "evidence_id": "E0041",
+            "score": 0.4109
+          },
+          {
+            "evidence_id": "E0044",
+            "score": 0.4108
+          },
+          {
+            "evidence_id": "E0043",
+            "score": 0.4105
+          },
+          {
+            "evidence_id": "E0042",
+            "score": 0.4103
+          },
+          {
+            "evidence_id": "E0040",
+            "score": 0.4097
+          }
+        ],
+        "action_type": "query_evidence",
+        "original_query_intent": "Find details about the 'Admin Submission Result Completed' alert for account u101 to determine if it is an attack step or a defensive action.",
+        "cleaned_query_intent": "Find details about the 'Admin Submission Result Completed' alert for account u101 to determine if it is an attack step or a defensive action."
+      }
+    },
+    {
+      "turn": 5,
+      "kernel": "ECRAG+INSPECT_EVIDENCE",
+      "query_intent": "inspect_evidence Inspect E0072 and E0073 to determine if they represent a distinct attacker action (e.g., sending a phishing email) or are administrative/defensive actions.",
+      "selected_evidence_ids": [
+        "E0072",
+        "E0073"
+      ],
+      "retrieval_note": {
+        "kernel": "ECRAG",
+        "mode": "typed_inspect_evidence_full_cards",
+        "action_type": "inspect_evidence",
+        "selected_evidence_ids": [
+          "E0072",
+          "E0073"
+        ],
+        "no_hidden_fields_available": true,
+        "explicit_evidence_ids": [
+          "E0072",
+          "E0073"
+        ],
+        "allowed_explicit_evidence_ids": [
+          "E0072",
+          "E0073"
+        ],
+        "blocked_unobserved_explicit_evidence_ids": [],
+        "unobserved_explicit_id_request_count": 0,
+        "blocked_unobserved_explicit_id_count": 0,
+        "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+        "original_query_intent": "Inspect E0072 and E0073 to determine if they represent a distinct attacker action (e.g., sending a phishing email) or are administrative/defensive actions.",
+        "cleaned_query_intent": "Inspect E0072 and E0073 to determine if they represent a distinct attacker action (e.g., sending a phishing email) or are administrative/defensive actions."
+      }
+    }
+  ],
+  "raw_responses": [
+    {
+      "turn": 1,
+      "phase": "controller",
+      "raw": "{\n  \"thought\": \"No evidence has been observed yet. I need to start by querying for the initial entry point or any security alerts to begin reconstructing the attack chain.\",\n  \"action\": \"query_evidence\",\n  \"query_intent\": \"Find initial security alerts, suspicious network connections, or execution events indicating the start of the attack.\",\n  \"working_chain\": {\n    \"incident_summary\": \"\",\n    \"attack_chain\": [],\n    \"causal_edges\": []\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 4319,
+        "output_tokens": 108,
+        "total_tokens": 4427,
+        "finish_reason": "stop",
+        "prompt_chars": 18761,
+        "output_chars": 444
+      }
+    },
+    {
+      "turn": 2,
+      "phase": "controller",
+      "raw": "{\n  \"thought\": \"I have retrieved 32 evidence cards. I need to inspect the remaining evidence cards to ensure I haven't missed any distinct attack steps, particularly around the SAP authentication and the BEC email activity. I will query for evidence related to SAP and email exfiltration to complete the chain.\",\n  \"action\": \"query_evidence\",\n  \"query_intent\": \"Find evidence related to SAP authentication, email exfiltration, and any other distinct attacker actions not yet covered.\",\n  \"working_chain\": {\n    \"incident_summary\": \"A multi-stage attack involving initial access via password spray and anonymous IP sign-ins, followed by inbox manipulation for BEC fraud, and suspicious SAP authentication.\",\n    \"attack_chain\": [\n      {\n        \"step_id\": \"S1\",\n        \"order\": 1,\n        \"attack_step\": \"Password Spray Attack\",\n        \"step_description\": \"A password spray attack was detected against the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82 from IP 95.202.65.202.\",\n        \"tactic\": \"Credential Access\",\n        \"technique_id\": \"T1110.003\",\n        \"technique_name\": \"Password Spray\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0004\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S2\",\n        \"order\": 2,\n        \"attack_step\": \"Anonymous IP Sign-in\",\n        \"step_description\": \"Sign-in from an anonymous IP address (95.202.65.202) was detected for the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82.\",\n        \"tactic\": \"Initial Access\",\n        \"technique_id\": \"T1078\",\n        \"technique_name\": \"Valid Accounts\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0003\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S3\",\n        \"order\": 3,\n        \"attack_step\": \"Suspicious Inbox Manipulation Rule\",\n        \"step_description\": \"A suspicious inbox rule named ITCleanup was created on the inbox of Jordan P (laylaw@vnevado.alpineskihouse.co) to move messages to a folder named RSS Feeds.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1114\",\n        \"technique_name\": \"Email Forwarding Rule\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\",\n          \"E0027\",\n          \"E0028\",\n          \"E0037\",\n          \"E0040\",\n          \"E0041\",\n          \"E0042\",\n          \"E0043\",\n          \"E0044\",\n          \"E0045\",\n          \"E0046\",\n          \"E0047\",\n          \"E0048\",\n          \"E0049\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S4\",\n        \"order\": 4,\n        \"attack_step\": \"Suspicious Emails Sent by BEC-related User\",\n        \"step_description\": \"Suspicious emails were sent by the compromised user account Jordan P, related to an ongoing BEC fraud attempt.\",\n        \"tactic\": \"Exfiltration\",\n        \"technique_id\": \"T1048\",\n        \"technique_name\": \"Exfiltration Over Alternative Protocol\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0050\",\n          \"E0055\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S5\",\n        \"order\": 5,\n        \"attack_step\": \"Suspicious SAP Authentication\",\n        \"step_description\": \"The compromised user account Jordan P signed in to SAP from IP 107.253.5.27, which is associated with a risky sign-in alert.\",\n        \"tactic\": \"Lateral Movement\",\n        \"technique_id\": \"T1021\",\n        \"technique_name\": \"Remote Services\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0057\",\n          \"E0058\",\n          \"E0059\",\n          \"E0061\",\n          \"E0062\",\n          \"E0064\",\n          \"E0065\",\n          \"E0069\",\n          \"E0071\"\n        ],\n        \"confidence\": \"high\"\n      }\n    ],\n    \"causal_edges\": [\n      {\n        \"source\": \"S1\",\n        \"target\": \"S2\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0003\",\n          \"E0004\"\n        ]\n      },\n      {\n        \"source\": \"S2\",\n        \"target\": \"S3\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\"\n        ]\n      },\n      {\n        \"source\": \"S3\",\n        \"target\": \"S4\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0050\"\n        ]\n      },\n      {\n        \"source\": \"S4\",\n        \"target\": \"S5\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0057\"\n        ]\n      }\n    ]\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 16476,
+        "output_tokens": 1736,
+        "total_tokens": 18212,
+        "finish_reason": "stop",
+        "prompt_chars": 47494,
+        "output_chars": 5456
+      }
+    },
+    {
+      "turn": 3,
+      "phase": "controller",
+      "raw": "{\n  \"thought\": \"I have a solid 5-step chain. I need to verify if the 'Admin Submission Result Completed' alert (E0072, E0074) is a distinct attacker action (e.g., admin abuse) or just background noise. I also need to check if the 'BEC financial fraud' alert (E0027) is a distinct step from the inbox manipulation (E0026) or if they are part of the same alert cluster. I will inspect E0072 and E0027 to clarify their roles.\",\n  \"action\": \"inspect_evidence\",\n  \"query_intent\": \"Inspect E0072 and E0027 to determine if they represent distinct attacker actions or are duplicates/background.\",\n  \"working_chain\": {\n    \"incident_summary\": \"A multi-stage attack involving initial access via password spray and anonymous IP sign-ins, followed by inbox manipulation for BEC fraud, and suspicious SAP authentication.\",\n    \"attack_chain\": [\n      {\n        \"step_id\": \"S1\",\n        \"order\": 1,\n        \"attack_step\": \"Password Spray Attack\",\n        \"step_description\": \"A password spray attack was detected against the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82 from IP 95.202.65.202.\",\n        \"tactic\": \"Credential Access\",\n        \"technique_id\": \"T1110.003\",\n        \"technique_name\": \"Password Spray\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0004\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S2\",\n        \"order\": 2,\n        \"attack_step\": \"Anonymous IP Sign-in\",\n        \"step_description\": \"Sign-in from an anonymous IP address (95.202.65.202) was detected for the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82.\",\n        \"tactic\": \"Initial Access\",\n        \"technique_id\": \"T1078\",\n        \"technique_name\": \"Valid Accounts\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0003\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S3\",\n        \"order\": 3,\n        \"attack_step\": \"Suspicious Inbox Manipulation Rule\",\n        \"step_description\": \"A suspicious inbox rule named ITCleanup was created on the inbox of Jordan P (laylaw@vnevado.alpineskihouse.co) to move messages to a folder named RSS Feeds.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1114\",\n        \"technique_name\": \"Email Forwarding Rule\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\",\n          \"E0027\",\n          \"E0028\",\n          \"E0037\",\n          \"E0040\",\n          \"E0041\",\n          \"E0042\",\n          \"E0043\",\n          \"E0044\",\n          \"E0045\",\n          \"E0046\",\n          \"E0047\",\n          \"E0048\",\n          \"E0049\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S4\",\n        \"order\": 4,\n        \"attack_step\": \"Suspicious Emails Sent by BEC-related User\",\n        \"step_description\": \"Suspicious emails were sent by the compromised user account Jordan P, related to an ongoing BEC fraud attempt.\",\n        \"tactic\": \"Exfiltration\",\n        \"technique_id\": \"T1048\",\n        \"technique_name\": \"Exfiltration Over Alternative Protocol\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0050\",\n          \"E0055\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S5\",\n        \"order\": 5,\n        \"attack_step\": \"Suspicious SAP Authentication\",\n        \"step_description\": \"The compromised user account Jordan P signed in to SAP from IP 107.253.5.27, which is associated with a risky sign-in alert.\",\n        \"tactic\": \"Lateral Movement\",\n        \"technique_id\": \"T1021\",\n        \"technique_name\": \"Remote Services\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0057\",\n          \"E0058\",\n          \"E0059\",\n          \"E0061\",\n          \"E0062\",\n          \"E0064\",\n          \"E0065\",\n          \"E0069\",\n          \"E0071\"\n        ],\n        \"confidence\": \"high\"\n      }\n    ],\n    \"causal_edges\": [\n      {\n        \"source\": \"S1\",\n        \"target\": \"S2\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0003\",\n          \"E0004\"\n        ]\n      },\n      {\n        \"source\": \"S2\",\n        \"target\": \"S3\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\"\n        ]\n      },\n      {\n        \"source\": \"S3\",\n        \"target\": \"S4\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0050\"\n        ]\n      },\n      {\n        \"source\": \"S4\",\n        \"target\": \"S5\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0057\"\n        ]\n      }\n    ]\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 22189,
+        "output_tokens": 1799,
+        "total_tokens": 23988,
+        "finish_reason": "stop",
+        "prompt_chars": 61480,
+        "output_chars": 5559
+      }
+    },
+    {
+      "turn": 4,
+      "phase": "controller",
+      "raw": "{\n  \"thought\": \"I have inspected E0072 and E0027. E0072 is an 'Admin Submission Result Completed' event for account u101@a.alpineskihouse.co, which is a distinct account and action from the main BEC chain involving Jordan P (laylaw@vnevado.alpineskihouse.co). It appears to be a separate administrative action or a different incident context (Incident 166 vs 162 in E0002). E0027 is a 'BEC financial fraud' alert that supports the inbox manipulation step (S3) and the general BEC context. I need to check if there are other distinct actions. The current chain covers: Password Spray (S1), Anonymous Sign-in (S2), Inbox Rule (S3), BEC Emails (S4), SAP Auth (S5). E0072 (Admin Submission) is a new anchor. I should add it as a step if it's attack-relevant. 'Admin Submission Result Completed' usually refers to a user submitting a report or an admin performing an action. Given the context of 'u101' and 'Admin', this might be a separate user or a privilege escalation/admin action. However, looking at the timeline, it happens at 09:48:52, after the SAP auth. It might be unrelated or a separate incident. The incident brief says 'Do not assume that every card is malicious'. But 'Admin Submission' in the context of a security incident often implies a user reporting a phishing email or an admin taking action. If it's a user reporting, it's not an attack step. If it's an admin action, it might be part of the attack (e.g., admin account compromise). Let's look at E0074 which is also for u101. E0074 is 'AlertEvidence' for u101. This suggests u101 is involved in an alert. Let's query for more details on u101 or the 'Admin Submission' alert to determine if it's an attack step or a response/background.\",\n  \"action\": \"query_evidence\",\n  \"query_intent\": \"Find details about the 'Admin Submission Result Completed' alert for account u101 to determine if it is an attack step or a defensive action.\",\n  \"working_chain\": {\n    \"incident_summary\": \"A multi-stage attack involving initial access via password spray and anonymous IP sign-ins, followed by inbox manipulation for BEC fraud, and suspicious SAP authentication.\",\n    \"attack_chain\": [\n      {\n        \"step_id\": \"S1\",\n        \"order\": 1,\n        \"attack_step\": \"Password Spray Attack\",\n        \"step_description\": \"A password spray attack was detected against the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82 from IP 95.202.65.202.\",\n        \"tactic\": \"Credential Access\",\n        \"technique_id\": \"T1110.003\",\n        \"technique_name\": \"Password Spray\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0004\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S2\",\n        \"order\": 2,\n        \"attack_step\": \"Anonymous IP Sign-in\",\n        \"step_description\": \"Sign-in from an anonymous IP address (95.202.65.202) was detected for the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82.\",\n        \"tactic\": \"Initial Access\",\n        \"technique_id\": \"T1078\",\n        \"technique_name\": \"Valid Accounts\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0003\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S3\",\n        \"order\": 3,\n        \"attack_step\": \"Suspicious Inbox Manipulation Rule\",\n        \"step_description\": \"A suspicious inbox rule named ITCleanup was created on the inbox of Jordan P (laylaw@vnevado.alpineskihouse.co) to move messages to a folder named RSS Feeds.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1114\",\n        \"technique_name\": \"Email Forwarding Rule\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\",\n          \"E0027\",\n          \"E0028\",\n          \"E0037\",\n          \"E0040\",\n          \"E0041\",\n          \"E0042\",\n          \"E0043\",\n          \"E0044\",\n          \"E0045\",\n          \"E0046\",\n          \"E0047\",\n          \"E0048\",\n          \"E0049\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S4\",\n        \"order\": 4,\n        \"attack_step\": \"Suspicious Emails Sent by BEC-related User\",\n        \"step_description\": \"Suspicious emails were sent by the compromised user account Jordan P, related to an ongoing BEC fraud attempt.\",\n        \"tactic\": \"Exfiltration\",\n        \"technique_id\": \"T1048\",\n        \"technique_name\": \"Exfiltration Over Alternative Protocol\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0050\",\n          \"E0055\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S5\",\n        \"order\": 5,\n        \"attack_step\": \"Suspicious SAP Authentication\",\n        \"step_description\": \"The compromised user account Jordan P signed in to SAP from IP 107.253.5.27, which is associated with a risky sign-in alert.\",\n        \"tactic\": \"Lateral Movement\",\n        \"technique_id\": \"T1021\",\n        \"technique_name\": \"Remote Services\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0057\",\n          \"E0058\",\n          \"E0059\",\n          \"E0061\",\n          \"E0062\",\n          \"E0064\",\n          \"E0065\",\n          \"E0069\",\n          \"E0071\"\n        ],\n        \"confidence\": \"high\"\n      }\n    ],\n    \"causal_edges\": [\n      {\n        \"source\": \"S1\",\n        \"target\": \"S2\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0003\",\n          \"E0004\"\n        ]\n      },\n      {\n        \"source\": \"S2\",\n        \"target\": \"S3\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\"\n        ]\n      },\n      {\n        \"source\": \"S3\",\n        \"target\": \"S4\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0050\"\n        ]\n      },\n      {\n        \"source\": \"S4\",\n        \"target\": \"S5\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0057\"\n        ]\n      }\n    ]\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 17963,
+        "output_tokens": 2133,
+        "total_tokens": 20096,
+        "finish_reason": "stop",
+        "prompt_chars": 51964,
+        "output_chars": 6871
+      }
+    },
+    {
+      "turn": 5,
+      "phase": "controller",
+      "raw": "{\n  \"thought\": \"I have observed 48 evidence cards. The current chain has 5 steps. I need to verify if the 'Admin Submission Result Completed' alert (E0072-E0075) represents a distinct attacker action or is a defensive/administrative action. The evidence shows an email 'Cameron Don t miss 751-Con Event next month' related to user u101 and laylaw. This looks like a phishing email or a BEC email being processed/submitted. Given the context of BEC, this is likely the actual malicious email being sent or processed. I will inspect E0072 and E0073 to confirm the nature of this action. I also need to check if E0015 (Anonymous IP 192.238.237.190) is a distinct step or part of the initial access. It is a different IP than E0003. I will treat it as a separate initial access attempt or part of the same campaign. I will add it to S2 or create a new step if it's distinct. Since S2 is 'Anonymous IP Sign-in', I can merge E0015 into S2 as another instance of the same behavior (Anonymous IP sign-in) or keep it separate. The prompt says 'Merge when evidence IDs describe the same command/request...'. These are different IPs, but same intent (Anonymous IP sign-in). I will merge E0015 into S2. I will also check if E0028 (Possible BEC financial fraud) is a distinct step. It is a general alert. I will keep it as supporting evidence for the BEC steps. I will now inspect E0072 and E0073 to determine if they form a new step 'Send Phishing Email' or 'BEC Email Submission'.\",\n  \"action\": \"inspect_evidence\",\n  \"query_intent\": \"Inspect E0072 and E0073 to determine if they represent a distinct attacker action (e.g., sending a phishing email) or are administrative/defensive actions.\",\n  \"working_chain\": {\n    \"incident_summary\": \"A multi-stage attack involving initial access via password spray and anonymous IP sign-ins, followed by inbox manipulation for BEC fraud, and suspicious SAP authentication.\",\n    \"attack_chain\": [\n      {\n        \"step_id\": \"S1\",\n        \"order\": 1,\n        \"attack_step\": \"Password Spray Attack\",\n        \"step_description\": \"A password spray attack was detected against the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82 from IP 95.202.65.202.\",\n        \"tactic\": \"Credential Access\",\n        \"technique_id\": \"T1110.003\",\n        \"technique_name\": \"Password Spray\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0004\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S2\",\n        \"order\": 2,\n        \"attack_step\": \"Anonymous IP Sign-in\",\n        \"step_description\": \"Sign-ins from anonymous IP addresses (95.202.65.202 and 192.238.237.190) were detected for the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82.\",\n        \"tactic\": \"Initial Access\",\n        \"technique_id\": \"T1078\",\n        \"technique_name\": \"Valid Accounts\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0003\",\n          \"E0015\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S3\",\n        \"order\": 3,\n        \"attack_step\": \"Suspicious Inbox Manipulation Rule\",\n        \"step_description\": \"A suspicious inbox rule named ITCleanup was created on the inbox of Jordan P (laylaw@vnevado.alpineskihouse.co) to move messages to a folder named RSS Feeds.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1114\",\n        \"technique_name\": \"Email Forwarding Rule\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\",\n          \"E0027\",\n          \"E0028\",\n          \"E0037\",\n          \"E0040\",\n          \"E0041\",\n          \"E0042\",\n          \"E0043\",\n          \"E0044\",\n          \"E0045\",\n          \"E0046\",\n          \"E0047\",\n          \"E0048\",\n          \"E0049\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S4\",\n        \"order\": 4,\n        \"attack_step\": \"Suspicious Emails Sent by BEC-related User\",\n        \"step_description\": \"Suspicious emails were sent by the compromised user account Jordan P, related to an ongoing BEC fraud attempt.\",\n        \"tactic\": \"Exfiltration\",\n        \"technique_id\": \"T1048\",\n        \"technique_name\": \"Exfiltration Over Alternative Protocol\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0050\",\n          \"E0055\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S5\",\n        \"order\": 5,\n        \"attack_step\": \"Suspicious SAP Authentication\",\n        \"step_description\": \"The compromised user account Jordan P signed in to SAP from IP 107.253.5.27, which is associated with a risky sign-in alert.\",\n        \"tactic\": \"Lateral Movement\",\n        \"technique_id\": \"T1021\",\n        \"technique_name\": \"Remote Services\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0057\",\n          \"E0058\",\n          \"E0059\",\n          \"E0061\",\n          \"E0062\",\n          \"E0064\",\n          \"E0065\",\n          \"E0069\",\n          \"E0071\"\n        ],\n        \"confidence\": \"high\"\n      }\n    ],\n    \"causal_edges\": [\n      {\n        \"source\": \"S1\",\n        \"target\": \"S2\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0003\",\n          \"E0004\"\n        ]\n      },\n      {\n        \"source\": \"S2\",\n        \"target\": \"S3\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\"\n        ]\n      },\n      {\n        \"source\": \"S3\",\n        \"target\": \"S4\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0050\"\n        ]\n      },\n      {\n        \"source\": \"S4\",\n        \"target\": \"S5\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0057\"\n        ]\n      }\n    ]\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 23108,
+        "output_tokens": 2109,
+        "total_tokens": 25217,
+        "finish_reason": "stop",
+        "prompt_chars": 63773,
+        "output_chars": 6691
+      }
+    },
+    {
+      "turn": 6,
+      "phase": "controller",
+      "raw": "{\n  \"thought\": \"I have inspected E0072 and E0073. E0072 is an 'Admin Submission Result Completed' alert for account u101, and E0073 is a related email 'Cameron Don t miss 751-Con Event next month' addressed to laylaw. This appears to be a separate alert (AlertId fa36a83517...) from the main BEC/SAP chain (AlertIds ra6385... and ca669...). It likely represents a phishing email sent to the victim or a related administrative action. Given the 'Admin Submission' title and 'Informational' severity in E0075, this might be a defensive action or a separate phishing attempt. However, looking at the timeline, it occurs at 09:48:52, after the SAP auth (09:46:21). The email subject suggests a phishing lure. I will add this as a new step S6: 'Phishing Email Sent to Victim' or 'Suspicious Email Received'. Wait, E0073 says 'AccountUpn': 'laylaw...' and 'EntityType': 'MailMessage', 'EvidenceRole': 'Related'. E0072 says 'AccountName': 'u101', 'EntityType': 'Mailbox', 'EvidenceRole': 'Impacted'. This suggests u101's mailbox was impacted by an admin submission result, possibly related to the email in E0073. Or perhaps u101 is the sender? No, 'Impacted' usually means the target. Let's look at E0075: 'Severity': 'Informational'. This is likely a low-priority alert or a false positive, or a separate minor event. However, the email subject 'Cameron Don t miss 751-Con Event next month' is a classic phishing lure. I will add a step for this phishing email if it is distinct. But is it part of the same attack? The main attack is on laylaw. This email is related to laylaw. It might be the initial phishing email that compromised laylaw? But the timestamps are later (09:48 vs 08:18 for inbox rule). So it's likely a subsequent action or a separate incident. Given the 'Admin Submission' title, it might be an administrator action. I will treat it as a separate step S6: 'Suspicious Email Related to Admin Submission' to ensure coverage, but mark it low confidence if it's not clearly malicious. Actually, looking at the 'Admin' clue, it might be a legitimate admin action or a separate phishing attempt. I will add it as a step to be safe, but I need to check if it's an attack step. 'Admin Submission Result Completed' sounds like a system alert. I will add it as S6 with low confidence.\",\n  \"action\": \"submit\",\n  \"query_intent\": \"\",\n  \"working_chain\": {\n    \"incident_summary\": \"A multi-stage attack involving initial access via password spray and anonymous IP sign-ins, followed by inbox manipulation for BEC fraud, suspicious SAP authentication, and a subsequent suspicious email event.\",\n    \"attack_chain\": [\n      {\n        \"step_id\": \"S1\",\n        \"order\": 1,\n        \"attack_step\": \"Password Spray Attack\",\n        \"step_description\": \"A password spray attack was detected against the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82 from IP 95.202.65.202.\",\n        \"tactic\": \"Credential Access\",\n        \"technique_id\": \"T1110.003\",\n        \"technique_name\": \"Password Spray\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0004\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S2\",\n        \"order\": 2,\n        \"attack_step\": \"Anonymous IP Sign-in\",\n        \"step_description\": \"Sign-ins from anonymous IP addresses (95.202.65.202 and 192.238.237.190) were detected for the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82.\",\n        \"tactic\": \"Initial Access\",\n        \"technique_id\": \"T1078\",\n        \"technique_name\": \"Valid Accounts\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0003\",\n          \"E0015\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S3\",\n        \"order\": 3,\n        \"attack_step\": \"Suspicious Inbox Manipulation Rule\",\n        \"step_description\": \"A suspicious inbox rule named ITCleanup was created on the inbox of Jordan P (laylaw@vnevado.alpineskihouse.co) to move messages to a folder named RSS Feeds.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1114\",\n        \"technique_name\": \"Email Forwarding Rule\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\",\n          \"E0027\",\n          \"E0028\",\n          \"E0037\",\n          \"E0040\",\n          \"E0041\",\n          \"E0042\",\n          \"E0043\",\n          \"E0044\",\n          \"E0045\",\n          \"E0046\",\n          \"E0047\",\n          \"E0048\",\n          \"E0049\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S4\",\n        \"order\": 4,\n        \"attack_step\": \"Suspicious Emails Sent by BEC-related User\",\n        \"step_description\": \"Suspicious emails were sent by the compromised user account Jordan P, related to an ongoing BEC fraud attempt.\",\n        \"tactic\": \"Exfiltration\",\n        \"technique_id\": \"T1048\",\n        \"technique_name\": \"Exfiltration Over Alternative Protocol\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0050\",\n          \"E0055\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S5\",\n        \"order\": 5,\n        \"attack_step\": \"Suspicious SAP Authentication\",\n        \"step_description\": \"The compromised user account Jordan P signed in to SAP from IP 107.253.5.27, which is associated with a risky sign-in alert.\",\n        \"tactic\": \"Lateral Movement\",\n        \"technique_id\": \"T1021\",\n        \"technique_name\": \"Remote Services\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0057\",\n          \"E0058\",\n          \"E0059\",\n          \"E0061\",\n          \"E0062\",\n          \"E0064\",\n          \"E0065\",\n          \"E0069\",\n          \"E0071\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S6\",\n        \"order\": 6,\n        \"attack_step\": \"Suspicious Email Related to Admin Submission\",\n        \"step_description\": \"An alert 'Admin Submission Result Completed' was generated for account u101, related to an email 'Cameron Don t miss 751-Con Event next month' addressed to laylaw@vnevado.alpineskihouse.co.\",\n        \"tactic\": \"UNKNOWN\",\n        \"technique_id\": \"UNKNOWN\",\n        \"technique_name\": \"UNKNOWN\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"u101\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0072\",\n          \"E0073\",\n          \"E0074\",\n          \"E0075\"\n        ],\n        \"confidence\": \"low\"\n      }\n    ],\n    \"causal_edges\": [\n      {\n        \"source\": \"S1\",\n        \"target\": \"S2\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0003\",\n          \"E0004\"\n        ]\n      },\n      {\n        \"source\": \"S2\",\n        \"target\": \"S3\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\"\n        ]\n      },\n      {\n        \"source\": \"S3\",\n        \"target\": \"S4\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0050\"\n        ]\n      },\n      {\n        \"source\": \"S4\",\n        \"target\": \"S5\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0057\"\n        ]\n      },\n      {\n        \"source\": \"S5\",\n        \"target\": \"S6\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0072\"\n        ]\n      }\n    ]\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 18696,
+        "output_tokens": 2593,
+        "total_tokens": 21289,
+        "finish_reason": "stop",
+        "prompt_chars": 53600,
+        "output_chars": 8378
+      }
+    },
+    {
+      "turn": 6,
+      "phase": "reflection",
+      "raw": "{\n  \"reflection\": {\n    \"issues\": [\n      \"S3 (Inbox Manipulation) cited 15 evidence IDs, violating the granularity rule to cite only direct anchors and strong supports; many were duplicates or background telemetry.\",\n      \"S5 (SAP Authentication) cited 9 evidence IDs, including multiple distinct AlertIds (ra638572495263899511, ra638572509488551447, ra638572536984233851) which represent distinct logon sessions or alerts, not a single atomic action.\",\n      \"S2 (Anonymous IP Sign-in) merged two distinct IP addresses (95.202.65.202 and 192.238.237.190) into one step, whereas evidence E0003 and E0015 represent separate sign-in events from different sources.\",\n      \"S4 (Suspicious Emails) was labeled 'Exfiltration' but the evidence describes 'Suspicious emails sent by BEC-related user', which is more accurately 'Impact' or 'Collection' depending on intent, but 'Exfiltration' is a stretch without data leaving the org explicitly shown in that specific alert context; however, BEC is often Impact. More importantly, the evidence E0050 and E0055 are distinct alerts.\",\n      \"S6 (Admin Submission) was low confidence and unclear; it appears to be a result of a previous action or a separate administrative event, not clearly an attacker step in the main chain, but kept as a low-confidence step due to observed evidence.\",\n      \"Missing distinct steps for the multiple SAP logon sessions indicated by different AlertIds in E0061, E0064, E0067.\"\n    ],\n    \"changes\": [\n      \"Split S2 into S2 (Sign-in from 95.202.65.202) and S3 (Sign-in from 192.238.237.190) to respect distinct IP targets.\",\n      \"Reduced S4 (Inbox Manipulation) evidence to primary alert E0001 and key supporting E0026, E0027, E0028, removing redundant CSV evidence IDs that merely confirm the same alert.\",\n      \"Split S5 (SAP Authentication) into three distinct steps: S5 (Logon via Alert ra638572495263899511), S6 (Logon via Alert ra638572509488551447), and S7 (Logon via Alert ra638572536984233851), as these are distinct alert nodes.\",\n      \"Re-labeled S4 (Emails) to 'Impact' tactic as BEC fraud is an impact on the business, or 'Collection' if gathering info, but 'Impact' is safer for BEC fraud alerts.\",\n      \"Updated causal edges to reflect the new step IDs and sequence.\"\n    ],\n    \"confidence\": \"medium\"\n  },\n  \"working_chain\": {\n    \"incident_summary\": \"A multi-stage attack involving initial access via password spray and anonymous IP sign-ins, followed by inbox manipulation for BEC fraud, suspicious SAP authentication sessions, and a subsequent suspicious email event.\",\n    \"attack_chain\": [\n      {\n        \"step_id\": \"S1\",\n        \"order\": 1,\n        \"attack_step\": \"Password Spray Attack\",\n        \"step_description\": \"A password spray attack was detected against the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82 from IP 95.202.65.202.\",\n        \"tactic\": \"Credential Access\",\n        \"technique_id\": \"T1110.003\",\n        \"technique_name\": \"Password Spray\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0004\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S2\",\n        \"order\": 2,\n        \"attack_step\": \"Anonymous IP Sign-in from 95.202.65.202\",\n        \"step_description\": \"Sign-in from an anonymous IP address 95.202.65.202 was detected for the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82.\",\n        \"tactic\": \"Initial Access\",\n        \"technique_id\": \"T1078\",\n        \"technique_name\": \"Valid Accounts\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0003\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S3\",\n        \"order\": 3,\n        \"attack_step\": \"Anonymous IP Sign-in from 192.238.237.190\",\n        \"step_description\": \"Sign-in from an anonymous IP address 192.238.237.190 was detected for the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82.\",\n        \"tactic\": \"Initial Access\",\n        \"technique_id\": \"T1078\",\n        \"technique_name\": \"Valid Accounts\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0015\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S4\",\n        \"order\": 4,\n        \"attack_step\": \"Suspicious Inbox Manipulation Rule\",\n        \"step_description\": \"A suspicious inbox rule named ITCleanup was created on the inbox of Jordan P (laylaw@vnevado.alpineskihouse.co) to move messages to a folder named RSS Feeds.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1114\",\n        \"technique_name\": \"Email Forwarding Rule\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\",\n          \"E0027\",\n          \"E0028\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S5\",\n        \"order\": 5,\n        \"attack_step\": \"Suspicious Emails Sent by BEC-related User\",\n        \"step_description\": \"Suspicious emails were sent by the compromised user account Jordan P, related to an ongoing BEC fraud attempt.\",\n        \"tactic\": \"Impact\",\n        \"technique_id\": \"T1565.001\",\n        \"technique_name\": \"Data Manipulation: Email Content Modification\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0050\",\n          \"E0055\"\n        ],\n        \"confidence\": \"medium\"\n      },\n      {\n        \"step_id\": \"S6\",\n        \"order\": 6,\n        \"attack_step\": \"Suspicious SAP Authentication Session 1\",\n        \"step_description\": \"The compromised user account Jordan P signed in to SAP from IP 107.253.5.27, associated with alert ra638572495263899511.\",\n        \"tactic\": \"Lateral Movement\",\n        \"technique_id\": \"T1021\",\n        \"technique_name\": \"Remote Services\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0057\",\n          \"E0061\",\n          \"E0062\",\n          \"E0071\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S7\",\n        \"order\": 7,\n        \"attack_step\": \"Suspicious SAP Authentication Session 2\",\n        \"step_description\": \"The compromised user account Jordan P signed in to SAP from IP 107.253.5.27, associated with alert ra638572509488551447.\",\n        \"tactic\": \"Lateral Movement\",\n        \"technique_id\": \"T1021\",\n        \"technique_name\": \"Remote Services\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0058\",\n          \"E0064\",\n          \"E0065\",\n          \"E0069\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S8\",\n        \"order\": 8,\n        \"attack_step\": \"Suspicious SAP Authentication Session 3\",\n        \"step_description\": \"The compromised user account Jordan P signed in to SAP from IP 107.253.5.27, associated with alert ra638572536984233851.\",\n        \"tactic\": \"Lateral Movement\",\n        \"technique_id\": \"T1021\",\n        \"technique_name\": \"Remote Services\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0059\",\n          \"E0067\",\n          \"E0068\",\n          \"E0070\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S9\",\n        \"order\": 9,\n        \"attack_step\": \"Admin Submission Result Completed\",\n        \"step_description\": \"An alert 'Admin Submission Result Completed' was generated for account u101, related to an email 'Cameron Don t miss 751-Con Event next month' addressed to laylaw@vnevado.alpineskihouse.co.\",\n        \"tactic\": \"UNKNOWN\",\n        \"technique_id\": \"UNKNOWN\",\n        \"technique_name\": \"UNKNOWN\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"u101\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0072\",\n          \"E0073\",\n          \"E0074\",\n          \"E0075\"\n        ],\n        \"confidence\": \"low\"\n      }\n    ],\n    \"causal_edges\": [\n      {\n        \"source\": \"S1\",\n        \"target\": \"S2\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0003\",\n          \"E0004\"\n        ]\n      },\n      {\n        \"source\": \"S2\",\n        \"target\": \"S3\",\n        \"relation\": \"same_session_sequence\",\n        \"supporting_evidence\": [\n          \"E0015\"\n        ]\n      },\n      {\n        \"source\": \"S3\",\n        \"target\": \"S4\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\"\n        ]\n      },\n      {\n        \"source\": \"S4\",\n        \"target\": \"S5\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0050\"\n        ]\n      },\n      {\n        \"source\": \"S5\",\n        \"target\": \"S6\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0057\"\n        ]\n      },\n      {\n        \"source\": \"S6\",\n        \"target\": \"S7\",\n        \"relation\": \"same_session_sequence\",\n        \"supporting_evidence\": [\n          \"E0058\"\n        ]\n      },\n      {\n        \"source\": \"S7\",\n        \"target\": \"S8\",\n        \"relation\": \"same_session_sequence\",\n        \"supporting_evidence\": [\n          \"E0059\"\n        ]\n      },\n      {\n        \"source\": \"S8\",\n        \"target\": \"S9\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0072\"\n        ]\n      }\n    ]\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 14611,
+        "output_tokens": 3472,
+        "total_tokens": 18083,
+        "finish_reason": "stop",
+        "prompt_chars": 42675,
+        "output_chars": 10804
+      }
+    }
+  ],
+  "reflection_events": [
+    {
+      "turn": 6,
+      "agent_method": "reflection",
+      "latency_sec": 20.621909618377686,
+      "observed_evidence_ids": [
+        "E0003",
+        "E0026",
+        "E0027",
+        "E0050",
+        "E0057",
+        "E0058",
+        "E0059",
+        "E0004",
+        "E0028",
+        "E0015",
+        "E0001",
+        "E0040",
+        "E0041",
+        "E0042",
+        "E0043",
+        "E0044",
+        "E0045",
+        "E0046",
+        "E0047",
+        "E0048",
+        "E0061",
+        "E0062",
+        "E0064",
+        "E0065",
+        "E0074",
+        "E0037",
+        "E0069",
+        "E0049",
+        "E0055",
+        "E0071",
+        "E0002",
+        "E0076",
+        "E0017",
+        "E0019",
+        "E0052",
+        "E0054",
+        "E0060",
+        "E0063",
+        "E0066",
+        "E0067",
+        "E0068",
+        "E0033",
+        "E0034",
+        "E0072",
+        "E0036",
+        "E0070",
+        "E0073",
+        "E0075"
+      ],
+      "reflection": {
+        "issues": [
+          "S3 (Inbox Manipulation) cited 15 evidence IDs, violating the granularity rule to cite only direct anchors and strong supports; many were duplicates or background telemetry.",
+          "S5 (SAP Authentication) cited 9 evidence IDs, including multiple distinct AlertIds (ra638572495263899511, ra638572509488551447, ra638572536984233851) which represent distinct logon sessions or alerts, not a single atomic action.",
+          "S2 (Anonymous IP Sign-in) merged two distinct IP addresses (95.202.65.202 and 192.238.237.190) into one step, whereas evidence E0003 and E0015 represent separate sign-in events from different sources.",
+          "S4 (Suspicious Emails) was labeled 'Exfiltration' but the evidence describes 'Suspicious emails sent by BEC-related user', which is more accurately 'Impact' or 'Collection' depending on intent, but 'Exfiltration' is a stretch without data leaving the org explicitly shown in that specific alert context; however, BEC is often Impact. More importantly, the evidence E0050 and E0055 are distinct alerts.",
+          "S6 (Admin Submission) was low confidence and unclear; it appears to be a result of a previous action or a separate administrative event, not clearly an attacker step in the main chain, but kept as a low-confidence step due to observed evidence.",
+          "Missing distinct steps for the multiple SAP logon sessions indicated by different AlertIds in E0061, E0064, E0067."
+        ],
+        "changes": [
+          "Split S2 into S2 (Sign-in from 95.202.65.202) and S3 (Sign-in from 192.238.237.190) to respect distinct IP targets.",
+          "Reduced S4 (Inbox Manipulation) evidence to primary alert E0001 and key supporting E0026, E0027, E0028, removing redundant CSV evidence IDs that merely confirm the same alert.",
+          "Split S5 (SAP Authentication) into three distinct steps: S5 (Logon via Alert ra638572495263899511), S6 (Logon via Alert ra638572509488551447), and S7 (Logon via Alert ra638572536984233851), as these are distinct alert nodes.",
+          "Re-labeled S4 (Emails) to 'Impact' tactic as BEC fraud is an impact on the business, or 'Collection' if gathering info, but 'Impact' is safer for BEC fraud alerts.",
+          "Updated causal edges to reflect the new step IDs and sequence."
+        ],
+        "confidence": "medium"
+      },
+      "parse_error": null,
+      "raw": "{\n  \"reflection\": {\n    \"issues\": [\n      \"S3 (Inbox Manipulation) cited 15 evidence IDs, violating the granularity rule to cite only direct anchors and strong supports; many were duplicates or background telemetry.\",\n      \"S5 (SAP Authentication) cited 9 evidence IDs, including multiple distinct AlertIds (ra638572495263899511, ra638572509488551447, ra638572536984233851) which represent distinct logon sessions or alerts, not a single atomic action.\",\n      \"S2 (Anonymous IP Sign-in) merged two distinct IP addresses (95.202.65.202 and 192.238.237.190) into one step, whereas evidence E0003 and E0015 represent separate sign-in events from different sources.\",\n      \"S4 (Suspicious Emails) was labeled 'Exfiltration' but the evidence describes 'Suspicious emails sent by BEC-related user', which is more accurately 'Impact' or 'Collection' depending on intent, but 'Exfiltration' is a stretch without data leaving the org explicitly shown in that specific alert context; however, BEC is often Impact. More importantly, the evidence E0050 and E0055 are distinct alerts.\",\n      \"S6 (Admin Submission) was low confidence and unclear; it appears to be a result of a previous action or a separate administrative event, not clearly an attacker step in the main chain, but kept as a low-confidence step due to observed evidence.\",\n      \"Missing distinct steps for the multiple SAP logon sessions indicated by different AlertIds in E0061, E0064, E0067.\"\n    ],\n    \"changes\": [\n      \"Split S2 into S2 (Sign-in from 95.202.65.202) and S3 (Sign-in from 192.238.237.190) to respect distinct IP targets.\",\n      \"Reduced S4 (Inbox Manipulation) evidence to primary alert E0001 and key supporting E0026, E0027, E0028, removing redundant CSV evidence IDs that merely confirm the same alert.\",\n      \"Split S5 (SAP Authentication) into three distinct steps: S5 (Logon via Alert ra638572495263899511), S6 (Logon via Alert ra638572509488551447), and S7 (Logon via Alert ra638572536984233851), as these are distinct alert nodes.\",\n      \"Re-labeled S4 (Emails) to 'Impact' tactic as BEC fraud is an impact on the business, or 'Collection' if gathering info, but 'Impact' is safer for BEC fraud alerts.\",\n      \"Updated causal edges to reflect the new step IDs and sequence.\"\n    ],\n    \"confidence\": \"medium\"\n  },\n  \"working_chain\": {\n    \"incident_summary\": \"A multi-stage attack involving initial access via password spray and anonymous IP sign-ins, followed by inbox manipulation for BEC fraud, suspicious SAP authentication sessions, and a subsequent suspicious email event.\",\n    \"attack_chain\": [\n      {\n        \"step_id\": \"S1\",\n        \"order\": 1,\n        \"attack_step\": \"Password Spray Attack\",\n        \"step_description\": \"A password spray attack was detected against the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82 from IP 95.202.65.202.\",\n        \"tactic\": \"Credential Access\",\n        \"technique_id\": \"T1110.003\",\n        \"technique_name\": \"Password Spray\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0004\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S2\",\n        \"order\": 2,\n        \"attack_step\": \"Anonymous IP Sign-in from 95.202.65.202\",\n        \"step_description\": \"Sign-in from an anonymous IP address 95.202.65.202 was detected for the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82.\",\n        \"tactic\": \"Initial Access\",\n        \"technique_id\": \"T1078\",\n        \"technique_name\": \"Valid Accounts\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0003\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S3\",\n        \"order\": 3,\n        \"attack_step\": \"Anonymous IP Sign-in from 192.238.237.190\",\n        \"step_description\": \"Sign-in from an anonymous IP address 192.238.237.190 was detected for the account 89e933b9-5b2e-4bd6-bcdf-033db707ef82.\",\n        \"tactic\": \"Initial Access\",\n        \"technique_id\": \"T1078\",\n        \"technique_name\": \"Valid Accounts\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"89e933b9-5b2e-4bd6-bcdf-033db707ef82\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0015\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S4\",\n        \"order\": 4,\n        \"attack_step\": \"Suspicious Inbox Manipulation Rule\",\n        \"step_description\": \"A suspicious inbox rule named ITCleanup was created on the inbox of Jordan P (laylaw@vnevado.alpineskihouse.co) to move messages to a folder named RSS Feeds.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1114\",\n        \"technique_name\": \"Email Forwarding Rule\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\",\n          \"E0027\",\n          \"E0028\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S5\",\n        \"order\": 5,\n        \"attack_step\": \"Suspicious Emails Sent by BEC-related User\",\n        \"step_description\": \"Suspicious emails were sent by the compromised user account Jordan P, related to an ongoing BEC fraud attempt.\",\n        \"tactic\": \"Impact\",\n        \"technique_id\": \"T1565.001\",\n        \"technique_name\": \"Data Manipulation: Email Content Modification\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0050\",\n          \"E0055\"\n        ],\n        \"confidence\": \"medium\"\n      },\n      {\n        \"step_id\": \"S6\",\n        \"order\": 6,\n        \"attack_step\": \"Suspicious SAP Authentication Session 1\",\n        \"step_description\": \"The compromised user account Jordan P signed in to SAP from IP 107.253.5.27, associated with alert ra638572495263899511.\",\n        \"tactic\": \"Lateral Movement\",\n        \"technique_id\": \"T1021\",\n        \"technique_name\": \"Remote Services\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0057\",\n          \"E0061\",\n          \"E0062\",\n          \"E0071\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S7\",\n        \"order\": 7,\n        \"attack_step\": \"Suspicious SAP Authentication Session 2\",\n        \"step_description\": \"The compromised user account Jordan P signed in to SAP from IP 107.253.5.27, associated with alert ra638572509488551447.\",\n        \"tactic\": \"Lateral Movement\",\n        \"technique_id\": \"T1021\",\n        \"technique_name\": \"Remote Services\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0058\",\n          \"E0064\",\n          \"E0065\",\n          \"E0069\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S8\",\n        \"order\": 8,\n        \"attack_step\": \"Suspicious SAP Authentication Session 3\",\n        \"step_description\": \"The compromised user account Jordan P signed in to SAP from IP 107.253.5.27, associated with alert ra638572536984233851.\",\n        \"tactic\": \"Lateral Movement\",\n        \"technique_id\": \"T1021\",\n        \"technique_name\": \"Remote Services\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"Jordan P\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0059\",\n          \"E0067\",\n          \"E0068\",\n          \"E0070\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S9\",\n        \"order\": 9,\n        \"attack_step\": \"Admin Submission Result Completed\",\n        \"step_description\": \"An alert 'Admin Submission Result Completed' was generated for account u101, related to an email 'Cameron Don t miss 751-Con Event next month' addressed to laylaw@vnevado.alpineskihouse.co.\",\n        \"tactic\": \"UNKNOWN\",\n        \"technique_id\": \"UNKNOWN\",\n        \"technique_name\": \"UNKNOWN\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [],\n          \"hosts\": [],\n          \"urls\": [],\n          \"accounts\": [\n            \"u101\",\n            \"laylaw@vnevado.alpineskihouse.co\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0072\",\n          \"E0073\",\n          \"E0074\",\n          \"E0075\"\n        ],\n        \"confidence\": \"low\"\n      }\n    ],\n    \"causal_edges\": [\n      {\n        \"source\": \"S1\",\n        \"target\": \"S2\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0003\",\n          \"E0004\"\n        ]\n      },\n      {\n        \"source\": \"S2\",\n        \"target\": \"S3\",\n        \"relation\": \"same_session_sequence\",\n        \"supporting_evidence\": [\n          \"E0015\"\n        ]\n      },\n      {\n        \"source\": \"S3\",\n        \"target\": \"S4\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0001\",\n          \"E0026\"\n        ]\n      },\n      {\n        \"source\": \"S4\",\n        \"target\": \"S5\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0050\"\n        ]\n      },\n      {\n        \"source\": \"S5\",\n        \"target\": \"S6\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0057\"\n        ]\n      },\n      {\n        \"source\": \"S6\",\n        \"target\": \"S7\",\n        \"relation\": \"same_session_sequence\",\n        \"supporting_evidence\": [\n          \"E0058\"\n        ]\n      },\n      {\n        \"source\": \"S7\",\n        \"target\": \"S8\",\n        \"relation\": \"same_session_sequence\",\n        \"supporting_evidence\": [\n          \"E0059\"\n        ]\n      },\n      {\n        \"source\": \"S8\",\n        \"target\": \"S9\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0072\"\n        ]\n      }\n    ]\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 14611,
+        "output_tokens": 3472,
+        "total_tokens": 18083,
+        "finish_reason": "stop",
+        "prompt_chars": 42675,
+        "output_chars": 10804
+      }
+    }
+  ],
+  "json_repair_events": [],
+  "synthesis_events": [],
+  "support_gate_events": [
+    {
+      "turn": 6,
+      "blocked": false,
+      "repair_query": "support evidence repair corroborate weak single evidence for S1: Password Spray Attack attack chain ordering causal temporal evidence",
+      "missing_chain_with_observed_evidence": false,
+      "blocking_step_count": 0,
+      "blocking_steps": [],
+      "blocking_edge_count": 0,
+      "blocking_edges": [],
+      "weak_high_confidence_step_count": 1,
+      "weak_high_confidence_steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Password Spray Attack",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0004"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "audit": {
+        "observed_evidence_count": 48,
+        "chain_status": "has_chain",
+        "missing_chain_with_observed_evidence": false,
+        "cited_observed_evidence_count": 33,
+        "unused_observed_evidence_count": 15,
+        "steps": [
+          {
+            "step_id": "S1",
+            "order": 1,
+            "claim": "Password Spray Attack",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0004"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S2",
+            "order": 2,
+            "claim": "Anonymous IP Sign-in",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0003",
+              "E0015"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S3",
+            "order": 3,
+            "claim": "Suspicious Inbox Manipulation Rule",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0001",
+              "E0026",
+              "E0027",
+              "E0028",
+              "E0037",
+              "E0040",
+              "E0041",
+              "E0042",
+              "E0043",
+              "E0044",
+              "E0045",
+              "E0046",
+              "E0047",
+              "E0048",
+              "E0049"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S4",
+            "order": 4,
+            "claim": "Suspicious Emails Sent by BEC-related User",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0050",
+              "E0055"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S5",
+            "order": 5,
+            "claim": "Suspicious SAP Authentication",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0057",
+              "E0058",
+              "E0059",
+              "E0061",
+              "E0062",
+              "E0064",
+              "E0065",
+              "E0069",
+              "E0071"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S6",
+            "order": 6,
+            "claim": "Suspicious Email Related to Admin Submission",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0072",
+              "E0073",
+              "E0074",
+              "E0075"
+            ],
+            "unobserved_evidence": []
+          }
+        ],
+        "edges": [
+          {
+            "source": "S1",
+            "target": "S2",
+            "relation": "temporal_after",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0003",
+              "E0004"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "source": "S2",
+            "target": "S3",
+            "relation": "enables",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0001",
+              "E0026"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "source": "S3",
+            "target": "S4",
+            "relation": "enables",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0050"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "source": "S4",
+            "target": "S5",
+            "relation": "temporal_after",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0057"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "source": "S5",
+            "target": "S6",
+            "relation": "temporal_after",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0072"
+            ],
+            "unobserved_evidence": []
+          }
+        ],
+        "unsupported_step_count": 0
+      }
+    }
+  ],
+  "final_metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 4973,
+      "raw_observation_tokens_estimate": 17614,
+      "dedup_savings_tokens_estimate": 12641,
+      "clipped_observation_count": 5,
+      "query_history_count": 5,
+      "unique_evidence_count": 48,
+      "full_card_count": 2,
+      "summarized_card_count": 46,
+      "omitted_card_count": 0
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 48,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 25,
+      "unused_observed_evidence_count": 23,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Password Spray Attack",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0004"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Anonymous IP Sign-in from 95.202.65.202",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0003"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Anonymous IP Sign-in from 192.238.237.190",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0015"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "Suspicious Inbox Manipulation Rule",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0001",
+            "E0026",
+            "E0027",
+            "E0028"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S5",
+          "order": 5,
+          "claim": "Suspicious Emails Sent by BEC-related User",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0050",
+            "E0055"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S6",
+          "order": 6,
+          "claim": "Suspicious SAP Authentication Session 1",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0057",
+            "E0061",
+            "E0062",
+            "E0071"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S7",
+          "order": 7,
+          "claim": "Suspicious SAP Authentication Session 2",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0058",
+            "E0064",
+            "E0065",
+            "E0069"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S8",
+          "order": 8,
+          "claim": "Suspicious SAP Authentication Session 3",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0059",
+            "E0067",
+            "E0068",
+            "E0070"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S9",
+          "order": 9,
+          "claim": "Admin Submission Result Completed",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0072",
+            "E0073",
+            "E0074",
+            "E0075"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0003",
+            "E0004"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S2",
+          "target": "S3",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0015"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S3",
+          "target": "S4",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0001",
+            "E0026"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S4",
+          "target": "S5",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0050"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S5",
+          "target": "S6",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0057"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S6",
+          "target": "S7",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0058"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S7",
+          "target": "S8",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0059"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S8",
+          "target": "S9",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0072"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [
+          {
+            "value": "user",
+            "evidence_ids": [
+              "E0026",
+              "E0050",
+              "E0057",
+              "E0058",
+              "E0059",
+              "E0001",
+              "E0055",
+              "E0002"
+            ],
+            "count": 15
+          },
+          {
+            "value": "User",
+            "evidence_ids": [
+              "E0040",
+              "E0074",
+              "E0060",
+              "E0063",
+              "E0066"
+            ],
+            "count": 5
+          },
+          {
+            "value": "Admin",
+            "evidence_ids": [
+              "E0074",
+              "E0072",
+              "E0073",
+              "E0075"
+            ],
+            "count": 4
+          }
+        ],
+        "files": [],
+        "processes": [
+          {
+            "value": "App",
+            "evidence_ids": [
+              "E0001",
+              "E0040",
+              "E0041",
+              "E0042",
+              "E0043",
+              "E0044",
+              "E0045",
+              "E0046"
+            ],
+            "count": 11
+          }
+        ],
+        "urls": [],
+        "ips": [
+          {
+            "value": "255.246.85.58",
+            "evidence_ids": [
+              "E0026",
+              "E0027",
+              "E0050",
+              "E0001",
+              "E0048",
+              "E0054",
+              "E0034"
+            ],
+            "count": 7
+          },
+          {
+            "value": "107.253.5.27",
+            "evidence_ids": [
+              "E0057",
+              "E0058",
+              "E0059",
+              "E0062",
+              "E0065",
+              "E0068"
+            ],
+            "count": 6
+          },
+          {
+            "value": "95.202.65.202",
+            "evidence_ids": [
+              "E0003",
+              "E0004",
+              "E0001",
+              "E0046"
+            ],
+            "count": 4
+          },
+          {
+            "value": "192.238.237.190",
+            "evidence_ids": [
+              "E0015",
+              "E0001",
+              "E0047"
+            ],
+            "count": 3
+          },
+          {
+            "value": "180.144.153.174",
+            "evidence_ids": [
+              "E0001",
+              "E0045"
+            ],
+            "count": 2
+          }
+        ],
+        "ports": [],
+        "paths": [],
+        "endpoints": [],
+        "syscalls": []
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0050",
+          "timestamp": "2024-07-22 09:38:16+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0052",
+          "timestamp": "2024-07-22 09:38:16+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0054",
+          "timestamp": "2024-07-22 09:38:16+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0055",
+          "timestamp": "2024-07-22 09:38:16+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0057",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0058",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0059",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0060",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0061",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0062",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0063",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0064",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0065",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0066",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0067",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0068",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0069",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0070",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0071",
+          "timestamp": "2024-07-22 09:46:21+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0072",
+          "timestamp": "2024-07-22 09:48:52+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0073",
+          "timestamp": "2024-07-22 09:48:52+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0074",
+          "timestamp": "2024-07-22 09:48:52+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0075",
+          "timestamp": "2024-07-22 09:49:00+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0076",
+          "timestamp": "2024-07-22 09:51:59.856219+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:SecurityIncident",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "Password Spray Attack",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0004"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Anonymous IP Sign-in from 95.202.65.202",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0003"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Anonymous IP Sign-in from 192.238.237.190",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0015"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "Suspicious Inbox Manipulation Rule",
+          "status": "supported",
+          "evidence_ids": [
+            "E0001",
+            "E0026",
+            "E0027",
+            "E0028"
+          ]
+        },
+        {
+          "step_id": "S5",
+          "claim": "Suspicious Emails Sent by BEC-related User",
+          "status": "supported",
+          "evidence_ids": [
+            "E0050",
+            "E0055"
+          ]
+        },
+        {
+          "step_id": "S6",
+          "claim": "Suspicious SAP Authentication Session 1",
+          "status": "supported",
+          "evidence_ids": [
+            "E0057",
+            "E0061",
+            "E0062",
+            "E0071"
+          ]
+        },
+        {
+          "step_id": "S7",
+          "claim": "Suspicious SAP Authentication Session 2",
+          "status": "supported",
+          "evidence_ids": [
+            "E0058",
+            "E0064",
+            "E0065",
+            "E0069"
+          ]
+        },
+        {
+          "step_id": "S8",
+          "claim": "Suspicious SAP Authentication Session 3",
+          "status": "supported",
+          "evidence_ids": [
+            "E0059",
+            "E0067",
+            "E0068",
+            "E0070"
+          ]
+        },
+        {
+          "step_id": "S9",
+          "claim": "Admin Submission Result Completed",
+          "status": "supported",
+          "evidence_ids": [
+            "E0072",
+            "E0073",
+            "E0074",
+            "E0075"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S1: Password Spray Attack",
+        "Look for corroborating evidence for S2: Anonymous IP Sign-in from 95.202.65.202",
+        "Look for corroborating evidence for S3: Anonymous IP Sign-in from 192.238.237.190"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 48,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "kimi",
+    "model": "qwen3.8-27b",
+    "temperature": 0.0,
+    "num_predict": 16384,
+    "max_tokens": 16384,
+    "num_ctx": 40960,
+    "thinking": "disabled",
+    "reasoning_effort": null,
+    "response_format": "{\"type\": \"json_object\"}",
+    "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+    "system_wrapper_present": true,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": 23108,
+    "output_token": 3472,
+    "prompt_tokens_total": 117362,
+    "output_tokens_total": 13950,
+    "total_tokens_total": 131312,
+    "prompt_tokens_max": 23108,
+    "output_tokens_max": 3472,
+    "prompt_tokens_last": 14611,
+    "output_tokens_last": 3472,
+    "finish_reason": "stop",
+    "finish_reasons": [
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop"
+    ],
+    "model_call_telemetry": [
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 4319,
+        "output_tokens": 108,
+        "total_tokens": 4427,
+        "finish_reason": "stop",
+        "prompt_chars": 18761,
+        "output_chars": 444
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 16476,
+        "output_tokens": 1736,
+        "total_tokens": 18212,
+        "finish_reason": "stop",
+        "prompt_chars": 47494,
+        "output_chars": 5456
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 22189,
+        "output_tokens": 1799,
+        "total_tokens": 23988,
+        "finish_reason": "stop",
+        "prompt_chars": 61480,
+        "output_chars": 5559
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 17963,
+        "output_tokens": 2133,
+        "total_tokens": 20096,
+        "finish_reason": "stop",
+        "prompt_chars": 51964,
+        "output_chars": 6871
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 23108,
+        "output_tokens": 2109,
+        "total_tokens": 25217,
+        "finish_reason": "stop",
+        "prompt_chars": 63773,
+        "output_chars": 6691
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 18696,
+        "output_tokens": 2593,
+        "total_tokens": 21289,
+        "finish_reason": "stop",
+        "prompt_chars": 53600,
+        "output_chars": 8378
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 14611,
+        "output_tokens": 3472,
+        "total_tokens": 18083,
+        "finish_reason": "stop",
+        "prompt_chars": 42675,
+        "output_chars": 10804
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 6,
+    "actual_turn_count": 6,
+    "turn_event_count": 6,
+    "query_count": 5,
+    "observed_evidence_count": 48,
+    "action_type_counts": {
+      "query_evidence": 3,
+      "inspect_evidence": 2,
+      "submit": 1
+    },
+    "model_call_count": 7,
+    "model_call_phase_counts": {
+      "controller": 6,
+      "reflection": 1
+    },
+    "controller_call_count": 6,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "submit",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 0,
+    "support_gate_attempt_count": 1,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [
+      {
+        "turn": 6,
+        "blocked": false,
+        "repair_query": "support evidence repair corroborate weak single evidence for S1: Password Spray Attack attack chain ordering causal temporal evidence",
+        "missing_chain_with_observed_evidence": false,
+        "blocking_step_count": 0,
+        "blocking_steps": [],
+        "blocking_edge_count": 0,
+        "blocking_edges": [],
+        "weak_high_confidence_step_count": 1,
+        "weak_high_confidence_steps": [
+          {
+            "step_id": "S1",
+            "order": 1,
+            "claim": "Password Spray Attack",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0004"
+            ],
+            "unobserved_evidence": []
+          }
+        ],
+        "audit": {
+          "observed_evidence_count": 48,
+          "chain_status": "has_chain",
+          "missing_chain_with_observed_evidence": false,
+          "cited_observed_evidence_count": 33,
+          "unused_observed_evidence_count": 15,
+          "steps": [
+            {
+              "step_id": "S1",
+              "order": 1,
+              "claim": "Password Spray Attack",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0004"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S2",
+              "order": 2,
+              "claim": "Anonymous IP Sign-in",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0003",
+                "E0015"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S3",
+              "order": 3,
+              "claim": "Suspicious Inbox Manipulation Rule",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0001",
+                "E0026",
+                "E0027",
+                "E0028",
+                "E0037",
+                "E0040",
+                "E0041",
+                "E0042",
+                "E0043",
+                "E0044",
+                "E0045",
+                "E0046",
+                "E0047",
+                "E0048",
+                "E0049"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S4",
+              "order": 4,
+              "claim": "Suspicious Emails Sent by BEC-related User",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0050",
+                "E0055"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S5",
+              "order": 5,
+              "claim": "Suspicious SAP Authentication",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0057",
+                "E0058",
+                "E0059",
+                "E0061",
+                "E0062",
+                "E0064",
+                "E0065",
+                "E0069",
+                "E0071"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S6",
+              "order": 6,
+              "claim": "Suspicious Email Related to Admin Submission",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0072",
+                "E0073",
+                "E0074",
+                "E0075"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "edges": [
+            {
+              "source": "S1",
+              "target": "S2",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0003",
+                "E0004"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S2",
+              "target": "S3",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0001",
+                "E0026"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S3",
+              "target": "S4",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0050"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S4",
+              "target": "S5",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0057"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S5",
+              "target": "S6",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0072"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "unsupported_step_count": 0
+        }
+      }
+    ],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 0,
+    "blocked_unobserved_explicit_id_count": 0,
+    "empty_result_fallback_count": 0,
+    "empty_result_fallback_success_count": 0,
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "excytin-incident-166.alert-evidence",
+    "incident_id": "excytin-incident-166.alert-evidence",
+    "dataset": "excytin",
+    "source_dataset": "ExCyTIn-Bench/SecRL",
+    "source_incident_id": "incident_166",
+    "native_profile": "alert-evidence",
+    "noise_tier": "noisy",
+    "length_bucket": "M",
+    "length_bucket_label": "medium",
+    "step_unit": "alert-node",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0003",
+        "E0026",
+        "E0027",
+        "E0050",
+        "E0057",
+        "E0058",
+        "E0059",
+        "E0004",
+        "E0028",
+        "E0015",
+        "E0001",
+        "E0040",
+        "E0041",
+        "E0042",
+        "E0043",
+        "E0044",
+        "E0045",
+        "E0046",
+        "E0047",
+        "E0048",
+        "E0061",
+        "E0062",
+        "E0064",
+        "E0065",
+        "E0074",
+        "E0037",
+        "E0069",
+        "E0049",
+        "E0055",
+        "E0071",
+        "E0002",
+        "E0076",
+        "E0017",
+        "E0019",
+        "E0052",
+        "E0054",
+        "E0060",
+        "E0063",
+        "E0066",
+        "E0067",
+        "E0068",
+        "E0033",
+        "E0034",
+        "E0072",
+        "E0036",
+        "E0070",
+        "E0073",
+        "E0075"
+      ],
+      "n_selected": 48,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0003",
+            "E0026",
+            "E0027",
+            "E0050",
+            "E0057",
+            "E0058",
+            "E0059",
+            "E0004",
+            "E0028",
+            "E0015",
+            "E0001",
+            "E0040",
+            "E0041",
+            "E0042",
+            "E0043",
+            "E0044",
+            "E0045",
+            "E0046",
+            "E0047",
+            "E0048",
+            "E0061",
+            "E0062",
+            "E0064",
+            "E0065",
+            "E0074",
+            "E0037",
+            "E0069",
+            "E0049",
+            "E0055",
+            "E0071",
+            "E0002",
+            "E0076"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0057",
+              "score": 3.2962
+            },
+            {
+              "evidence_id": "E0058",
+              "score": 3.296
+            },
+            {
+              "evidence_id": "E0059",
+              "score": 3.2558
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 3.0199
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 2.6393
+            },
+            {
+              "evidence_id": "E0028",
+              "score": 2.521
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 2.5074
+            },
+            {
+              "evidence_id": "E0027",
+              "score": 2.4815
+            },
+            {
+              "evidence_id": "E0050",
+              "score": 2.4401
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 2.4
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 2.4
+            },
+            {
+              "evidence_id": "E0074",
+              "score": 1.15
+            },
+            {
+              "evidence_id": "E0048",
+              "score": 0.7589
+            },
+            {
+              "evidence_id": "E0047",
+              "score": 0.7578
+            },
+            {
+              "evidence_id": "E0046",
+              "score": 0.7577
+            },
+            {
+              "evidence_id": "E0045",
+              "score": 0.7568
+            },
+            {
+              "evidence_id": "E0065",
+              "score": 0.7017
+            },
+            {
+              "evidence_id": "E0062",
+              "score": 0.7017
+            },
+            {
+              "evidence_id": "E0049",
+              "score": 0.5175
+            },
+            {
+              "evidence_id": "E0041",
+              "score": 0.5146
+            },
+            {
+              "evidence_id": "E0044",
+              "score": 0.5144
+            },
+            {
+              "evidence_id": "E0043",
+              "score": 0.5112
+            },
+            {
+              "evidence_id": "E0042",
+              "score": 0.5095
+            },
+            {
+              "evidence_id": "E0040",
+              "score": 0.5035
+            },
+            {
+              "evidence_id": "E0076",
+              "score": 0.4653
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 0.456
+            },
+            {
+              "evidence_id": "E0069",
+              "score": 0.4559
+            },
+            {
+              "evidence_id": "E0071",
+              "score": 0.4558
+            },
+            {
+              "evidence_id": "E0037",
+              "score": 0.4549
+            },
+            {
+              "evidence_id": "E0055",
+              "score": 0.4526
+            },
+            {
+              "evidence_id": "E0061",
+              "score": 0.4525
+            },
+            {
+              "evidence_id": "E0064",
+              "score": 0.4524
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find initial security alerts, suspicious network connections, or execution events indicating the start of the attack.",
+          "cleaned_query_intent": "Find initial security alerts, suspicious network connections, or execution events indicating the start of the attack."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0003",
+            "E0026",
+            "E0027",
+            "E0050",
+            "E0057",
+            "E0058",
+            "E0059",
+            "E0028",
+            "E0015",
+            "E0001",
+            "E0017",
+            "E0019",
+            "E0045",
+            "E0052",
+            "E0054",
+            "E0060",
+            "E0061",
+            "E0062",
+            "E0063",
+            "E0064",
+            "E0065",
+            "E0066",
+            "E0067",
+            "E0068",
+            "E0033",
+            "E0034",
+            "E0072",
+            "E0074",
+            "E0036",
+            "E0069",
+            "E0070",
+            "E0071"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0059",
+              "score": 3.2557
+            },
+            {
+              "evidence_id": "E0057",
+              "score": 3.2293
+            },
+            {
+              "evidence_id": "E0058",
+              "score": 3.2292
+            },
+            {
+              "evidence_id": "E0027",
+              "score": 2.5628
+            },
+            {
+              "evidence_id": "E0050",
+              "score": 2.5587
+            },
+            {
+              "evidence_id": "E0028",
+              "score": 2.5533
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 2.5485
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 2.5375
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 2.4
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 2.4
+            },
+            {
+              "evidence_id": "E0072",
+              "score": 1.15
+            },
+            {
+              "evidence_id": "E0074",
+              "score": 1.15
+            },
+            {
+              "evidence_id": "E0068",
+              "score": 0.8524
+            },
+            {
+              "evidence_id": "E0065",
+              "score": 0.8501
+            },
+            {
+              "evidence_id": "E0062",
+              "score": 0.8497
+            },
+            {
+              "evidence_id": "E0054",
+              "score": 0.7057
+            },
+            {
+              "evidence_id": "E0034",
+              "score": 0.7012
+            },
+            {
+              "evidence_id": "E0045",
+              "score": 0.6982
+            },
+            {
+              "evidence_id": "E0067",
+              "score": 0.6098
+            },
+            {
+              "evidence_id": "E0061",
+              "score": 0.608
+            },
+            {
+              "evidence_id": "E0064",
+              "score": 0.6069
+            },
+            {
+              "evidence_id": "E0070",
+              "score": 0.5687
+            },
+            {
+              "evidence_id": "E0069",
+              "score": 0.5639
+            },
+            {
+              "evidence_id": "E0071",
+              "score": 0.5631
+            },
+            {
+              "evidence_id": "E0066",
+              "score": 0.5466
+            },
+            {
+              "evidence_id": "E0060",
+              "score": 0.5424
+            },
+            {
+              "evidence_id": "E0063",
+              "score": 0.5417
+            },
+            {
+              "evidence_id": "E0052",
+              "score": 0.4562
+            },
+            {
+              "evidence_id": "E0033",
+              "score": 0.4538
+            },
+            {
+              "evidence_id": "E0017",
+              "score": 0.4534
+            },
+            {
+              "evidence_id": "E0019",
+              "score": 0.4534
+            },
+            {
+              "evidence_id": "E0036",
+              "score": 0.4528
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find evidence related to SAP authentication, email exfiltration, and any other distinct attacker actions not yet covered.",
+          "cleaned_query_intent": "Find evidence related to SAP authentication, email exfiltration, and any other distinct attacker actions not yet covered."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "typed_inspect_evidence_full_cards",
+          "action_type": "inspect_evidence",
+          "selected_evidence_ids": [
+            "E0072",
+            "E0027"
+          ],
+          "no_hidden_fields_available": true,
+          "explicit_evidence_ids": [
+            "E0072",
+            "E0027"
+          ],
+          "allowed_explicit_evidence_ids": [
+            "E0072",
+            "E0027"
+          ],
+          "blocked_unobserved_explicit_evidence_ids": [],
+          "unobserved_explicit_id_request_count": 0,
+          "blocked_unobserved_explicit_id_count": 0,
+          "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+          "original_query_intent": "Inspect E0072 and E0027 to determine if they represent distinct attacker actions or are duplicates/background.",
+          "cleaned_query_intent": "Inspect E0072 and E0027 to determine if they represent distinct attacker actions or are duplicates/background."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0003",
+            "E0026",
+            "E0027",
+            "E0050",
+            "E0057",
+            "E0058",
+            "E0059",
+            "E0004",
+            "E0028",
+            "E0015",
+            "E0001",
+            "E0040",
+            "E0041",
+            "E0042",
+            "E0043",
+            "E0044",
+            "E0045",
+            "E0046",
+            "E0047",
+            "E0048",
+            "E0062",
+            "E0066",
+            "E0067",
+            "E0068",
+            "E0034",
+            "E0072",
+            "E0073",
+            "E0074",
+            "E0075",
+            "E0070",
+            "E0049",
+            "E0002"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0057",
+              "score": 3.3471
+            },
+            {
+              "evidence_id": "E0058",
+              "score": 3.3469
+            },
+            {
+              "evidence_id": "E0059",
+              "score": 3.3337
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 3.0631
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 2.6266
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 2.6027
+            },
+            {
+              "evidence_id": "E0050",
+              "score": 2.5863
+            },
+            {
+              "evidence_id": "E0028",
+              "score": 2.5607
+            },
+            {
+              "evidence_id": "E0027",
+              "score": 2.5067
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 2.4559
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 2.4558
+            },
+            {
+              "evidence_id": "E0072",
+              "score": 1.5784
+            },
+            {
+              "evidence_id": "E0074",
+              "score": 1.5783
+            },
+            {
+              "evidence_id": "E0075",
+              "score": 1.5391
+            },
+            {
+              "evidence_id": "E0073",
+              "score": 1.472
+            },
+            {
+              "evidence_id": "E0068",
+              "score": 0.7009
+            },
+            {
+              "evidence_id": "E0048",
+              "score": 0.6596
+            },
+            {
+              "evidence_id": "E0047",
+              "score": 0.6591
+            },
+            {
+              "evidence_id": "E0046",
+              "score": 0.6591
+            },
+            {
+              "evidence_id": "E0045",
+              "score": 0.6587
+            },
+            {
+              "evidence_id": "E0062",
+              "score": 0.65
+            },
+            {
+              "evidence_id": "E0034",
+              "score": 0.65
+            },
+            {
+              "evidence_id": "E0070",
+              "score": 0.4554
+            },
+            {
+              "evidence_id": "E0067",
+              "score": 0.4523
+            },
+            {
+              "evidence_id": "E0066",
+              "score": 0.4485
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 0.446
+            },
+            {
+              "evidence_id": "E0049",
+              "score": 0.4109
+            },
+            {
+              "evidence_id": "E0041",
+              "score": 0.4109
+            },
+            {
+              "evidence_id": "E0044",
+              "score": 0.4108
+            },
+            {
+              "evidence_id": "E0043",
+              "score": 0.4105
+            },
+            {
+              "evidence_id": "E0042",
+              "score": 0.4103
+            },
+            {
+              "evidence_id": "E0040",
+              "score": 0.4097
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find details about the 'Admin Submission Result Completed' alert for account u101 to determine if it is an attack step or a defensive action.",
+          "cleaned_query_intent": "Find details about the 'Admin Submission Result Completed' alert for account u101 to determine if it is an attack step or a defensive action."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "typed_inspect_evidence_full_cards",
+          "action_type": "inspect_evidence",
+          "selected_evidence_ids": [
+            "E0072",
+            "E0073"
+          ],
+          "no_hidden_fields_available": true,
+          "explicit_evidence_ids": [
+            "E0072",
+            "E0073"
+          ],
+          "allowed_explicit_evidence_ids": [
+            "E0072",
+            "E0073"
+          ],
+          "blocked_unobserved_explicit_evidence_ids": [],
+          "unobserved_explicit_id_request_count": 0,
+          "blocked_unobserved_explicit_id_count": 0,
+          "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+          "original_query_intent": "Inspect E0072 and E0073 to determine if they represent a distinct attacker action (e.g., sending a phishing email) or are administrative/defensive actions.",
+          "cleaned_query_intent": "Inspect E0072 and E0073 to determine if they represent a distinct attacker action (e.g., sending a phishing email) or are administrative/defensive actions."
+        }
+      ]
+    },
+    "latency_sec": 90.34763622283936
+  },
+  "latency_sec": 90.34763622283936
+}

@@ -1,0 +1,2726 @@
+{
+  "incident_summary": "Attacker gained initial access to vnevado-win10e via a malicious Word document (RS4_WinATP-Intro-Invoice.docm) which executed a PowerShell script (YreianBackdoor.ps1). The script performed LDAP discovery, downloaded a payload, and wrote a backdoor executable (WinATP-Intro-Backdoor.exe) to the desktop. The backdoor was executed, and persistence was established via a scheduled task and a RunOnce registry key. The backdoor later deleted and re-added the RunOnce registry key, updated the scheduled task, and the backdoor file was synced and then recycled via OneDrive.",
+  "attack_chain": [
+    {
+      "step_id": "S1",
+      "order": 1,
+      "attack_step": "Execute malicious Word document",
+      "step_description": "User samuelf opened a malicious Word document (RS4_WinATP-Intro-Invoice.docm) which triggered the execution of a PowerShell script.",
+      "tactic": "Initial Access",
+      "technique_id": "T1566.001",
+      "technique_name": "Office Templates",
+      "entities": {
+        "files": [
+          "C:\\Scripts\\RS4_WinATP-Intro-Invoice.docm"
+        ],
+        "processes": [
+          "WINWORD.EXE"
+        ],
+        "hosts": [
+          "vnevado-win10e"
+        ],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0194",
+        "E0200"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S2",
+      "order": 2,
+      "attack_step": "Execute PowerShell script",
+      "step_description": "The malicious Word document executed a PowerShell script (YreianBackdoor.ps1) with execution policy bypass.",
+      "tactic": "Execution",
+      "technique_id": "T1059.001",
+      "technique_name": "PowerShell",
+      "entities": {
+        "files": [
+          "C:\\Scripts\\YreianBackdoor.ps1"
+        ],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e"
+        ],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0187",
+        "E0178"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S3",
+      "order": 3,
+      "attack_step": "Download payload via Invoke-WebRequest",
+      "step_description": "The PowerShell script executed Invoke-WebRequest to download a payload from a remote server.",
+      "tactic": "Command and Control",
+      "technique_id": "T1071.001",
+      "technique_name": "Web Protocols",
+      "entities": {
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e"
+        ],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0184",
+        "E0185"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S4",
+      "order": 4,
+      "attack_step": "Perform LDAP discovery",
+      "step_description": "The attacker executed a suspicious LDAP query to discover domain structure and users.",
+      "tactic": "Discovery",
+      "technique_id": "T1087.002",
+      "technique_name": "Domain Groups",
+      "entities": {
+        "hosts": [
+          "vnevado-win10e"
+        ],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0190",
+        "E0192"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S5",
+      "order": 5,
+      "attack_step": "Write backdoor file to disk",
+      "step_description": "The PowerShell script executed a base64-encoded command to write the backdoor executable (WinATP-Intro-Backdoor.exe) to the desktop.",
+      "tactic": "Execution",
+      "technique_id": "T1105",
+      "technique_name": "Ingress Tool Transfer",
+      "entities": {
+        "files": [
+          "C:\\Users\\samuelf\\OneDrive - (new) AlpineSkiHouse\\Desktop\\WinATP-Intro-Backdoor.exe"
+        ],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e"
+        ],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0225",
+        "E0212"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S6",
+      "order": 6,
+      "attack_step": "Create scheduled task for persistence",
+      "step_description": "The attacker created a scheduled task (Yrei) to execute the backdoor executable for persistence.",
+      "tactic": "Persistence",
+      "technique_id": "T1053.005",
+      "technique_name": "Scheduled Task",
+      "entities": {
+        "files": [
+          "C:\\Users\\samuelf\\OneDrive - (new) AlpineSkiHouse\\Desktop\\WinATP-Intro-Backdoor.exe"
+        ],
+        "processes": [
+          "schtasks.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e"
+        ],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0230",
+        "E0231",
+        "E0233",
+        "E0234",
+        "E0237"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S7",
+      "order": 7,
+      "attack_step": "Execute backdoor executable",
+      "step_description": "The backdoor executable (WinATP-Intro-Backdoor.exe) was executed, spawning child processes for further actions.",
+      "tactic": "Execution",
+      "technique_id": "T1204.002",
+      "technique_name": "User Execution: Malicious File",
+      "entities": {
+        "files": [
+          "C:\\Users\\samuelf\\OneDrive - (new) AlpineSkiHouse\\Desktop\\WinATP-Intro-Backdoor.exe"
+        ],
+        "processes": [
+          "WinATP-Intro-Backdoor.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e"
+        ],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0305",
+        "E0307"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S8",
+      "order": 8,
+      "attack_step": "Delete RunOnce registry key",
+      "step_description": "The backdoor executed a command to delete the existing RunOnce registry key (Yrei).",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1562.002",
+      "technique_name": "Impair Defenses: Disable or Modify Tools",
+      "entities": {
+        "processes": [
+          "reg.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e"
+        ],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0305",
+        "E0309"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S9",
+      "order": 9,
+      "attack_step": "Add RunOnce registry key for persistence",
+      "step_description": "The backdoor executed a command to add a new RunOnce registry key (Yrei) to execute the backdoor executable for persistence.",
+      "tactic": "Persistence",
+      "technique_id": "T1547.012",
+      "technique_name": "Registry Run Keys / Startup Folder",
+      "entities": {
+        "files": [
+          "C:\\Users\\samuelf\\OneDrive - (new) AlpineSkiHouse\\Desktop\\WinATP-Intro-Backdoor.exe"
+        ],
+        "processes": [
+          "reg.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e"
+        ],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0311",
+        "E0312",
+        "E0313",
+        "E0315",
+        "E0316",
+        "E0317"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S10",
+      "order": 10,
+      "attack_step": "Update scheduled task",
+      "step_description": "The scheduled task (Yrei) was updated to point to a different path for the backdoor executable.",
+      "tactic": "Persistence",
+      "technique_id": "T1053.005",
+      "technique_name": "Scheduled Task",
+      "entities": {
+        "files": [
+          "C:\\Users\\samuelf\\Desktop\\WinATP-Intro-Backdoor.exe"
+        ],
+        "processes": [
+          "schtasks.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e"
+        ],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0304"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S11",
+      "order": 11,
+      "attack_step": "Sync backdoor file to OneDrive",
+      "step_description": "The backdoor file was synced to OneDrive, potentially for exfiltration or backup.",
+      "tactic": "Exfiltration",
+      "technique_id": "T1041",
+      "technique_name": "Exfiltration Over C2 Channel",
+      "entities": {
+        "files": [
+          "WinATP-Intro-Backdoor.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e"
+        ],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0252"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S12",
+      "order": 12,
+      "attack_step": "Recycle backdoor file in OneDrive",
+      "step_description": "The backdoor file was recycled in OneDrive, potentially to hide its presence.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1070.004",
+      "technique_name": "File Deletion",
+      "entities": {
+        "files": [
+          "WinATP-Intro-Backdoor.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e"
+        ],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0303"
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "causal_edges": [
+    {
+      "source": "S1",
+      "target": "S2",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0194",
+        "E0187"
+      ]
+    },
+    {
+      "source": "S2",
+      "target": "S3",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0187",
+        "E0184"
+      ]
+    },
+    {
+      "source": "S3",
+      "target": "S4",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0184",
+        "E0190"
+      ]
+    },
+    {
+      "source": "S4",
+      "target": "S5",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0190",
+        "E0225"
+      ]
+    },
+    {
+      "source": "S5",
+      "target": "S6",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0225",
+        "E0230"
+      ]
+    },
+    {
+      "source": "S6",
+      "target": "S7",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0230",
+        "E0305"
+      ]
+    },
+    {
+      "source": "S7",
+      "target": "S8",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0305",
+        "E0309"
+      ]
+    },
+    {
+      "source": "S8",
+      "target": "S9",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0309",
+        "E0313"
+      ]
+    },
+    {
+      "source": "S9",
+      "target": "S10",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0313",
+        "E0304"
+      ]
+    },
+    {
+      "source": "S10",
+      "target": "S11",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0304",
+        "E0252"
+      ]
+    },
+    {
+      "source": "S11",
+      "target": "S12",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0252",
+        "E0303"
+      ]
+    }
+  ],
+  "metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 11714,
+      "raw_observation_tokens_estimate": 30970,
+      "dedup_savings_tokens_estimate": 19256,
+      "clipped_observation_count": 7,
+      "query_history_count": 7,
+      "unique_evidence_count": 65,
+      "full_card_count": 32,
+      "summarized_card_count": 33,
+      "omitted_card_count": 0
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 65,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 27,
+      "unused_observed_evidence_count": 38,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Execute malicious Word document",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0194",
+            "E0200"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Execute PowerShell script",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0187",
+            "E0178"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Download payload via Invoke-WebRequest",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0184",
+            "E0185"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "Perform LDAP discovery",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0190",
+            "E0192"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S5",
+          "order": 5,
+          "claim": "Write backdoor file to disk",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0225",
+            "E0212"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S6",
+          "order": 6,
+          "claim": "Create scheduled task for persistence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0230",
+            "E0231",
+            "E0233",
+            "E0234",
+            "E0237"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S7",
+          "order": 7,
+          "claim": "Execute backdoor executable",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0305",
+            "E0307"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S8",
+          "order": 8,
+          "claim": "Delete RunOnce registry key",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0305",
+            "E0309"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S9",
+          "order": 9,
+          "claim": "Add RunOnce registry key for persistence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0311",
+            "E0312",
+            "E0313",
+            "E0315",
+            "E0316",
+            "E0317"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S10",
+          "order": 10,
+          "claim": "Update scheduled task",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0304"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S11",
+          "order": 11,
+          "claim": "Sync backdoor file to OneDrive",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0252"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S12",
+          "order": 12,
+          "claim": "Recycle backdoor file in OneDrive",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0303"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0194",
+            "E0187"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S2",
+          "target": "S3",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0187",
+            "E0184"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S3",
+          "target": "S4",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0184",
+            "E0190"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S4",
+          "target": "S5",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0190",
+            "E0225"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S5",
+          "target": "S6",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0225",
+            "E0230"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S6",
+          "target": "S7",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0230",
+            "E0305"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S7",
+          "target": "S8",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0305",
+            "E0309"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S8",
+          "target": "S9",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0309",
+            "E0313"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S9",
+          "target": "S10",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0313",
+            "E0304"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S10",
+          "target": "S11",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0304",
+            "E0252"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S11",
+          "target": "S12",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0252",
+            "E0303"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [
+          {
+            "value": "User",
+            "evidence_ids": [
+              "E0203",
+              "E0215",
+              "E0222",
+              "E0192"
+            ],
+            "count": 4
+          },
+          {
+            "value": "root",
+            "evidence_ids": [
+              "E0200",
+              "E0193"
+            ],
+            "count": 2
+          }
+        ],
+        "files": [],
+        "processes": [],
+        "urls": [],
+        "ips": [
+          {
+            "value": "210.15.83.119",
+            "evidence_ids": [
+              "E0202",
+              "E0220",
+              "E0221",
+              "E0185"
+            ],
+            "count": 4
+          },
+          {
+            "value": "72.5.72.208",
+            "evidence_ids": [
+              "E0311",
+              "E0312"
+            ],
+            "count": 2
+          },
+          {
+            "value": "85.54.134.236",
+            "evidence_ids": [
+              "E0252",
+              "E0303"
+            ],
+            "count": 2
+          },
+          {
+            "value": "172.33.118.200",
+            "evidence_ids": [
+              "E0185"
+            ],
+            "count": 1
+          }
+        ],
+        "ports": [],
+        "paths": [
+          {
+            "value": "/f",
+            "evidence_ids": [
+              "E0311",
+              "E0312",
+              "E0313",
+              "E0315",
+              "E0305",
+              "E0306",
+              "E0307",
+              "E0308"
+            ],
+            "count": 11
+          },
+          {
+            "value": "/v",
+            "evidence_ids": [
+              "E0311",
+              "E0312",
+              "E0313",
+              "E0315",
+              "E0305",
+              "E0306",
+              "E0307",
+              "E0308"
+            ],
+            "count": 11
+          },
+          {
+            "value": "/d",
+            "evidence_ids": [
+              "E0311",
+              "E0312",
+              "E0313",
+              "E0315",
+              "E0307",
+              "E0308",
+              "E0310",
+              "E0317"
+            ],
+            "count": 8
+          },
+          {
+            "value": "/t",
+            "evidence_ids": [
+              "E0311",
+              "E0312",
+              "E0313",
+              "E0315",
+              "E0307",
+              "E0308",
+              "E0310",
+              "E0317"
+            ],
+            "count": 8
+          },
+          {
+            "value": "/c",
+            "evidence_ids": [
+              "E0305",
+              "E0306",
+              "E0307",
+              "E0308",
+              "E0309",
+              "E0310"
+            ],
+            "count": 6
+          },
+          {
+            "value": "/create",
+            "evidence_ids": [
+              "E0230",
+              "E0233",
+              "E0235",
+              "E0245",
+              "E0236"
+            ],
+            "count": 5
+          },
+          {
+            "value": "/F",
+            "evidence_ids": [
+              "E0233",
+              "E0235",
+              "E0245",
+              "E0236"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/SC",
+            "evidence_ids": [
+              "E0233",
+              "E0235",
+              "E0245",
+              "E0236"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/ST",
+            "evidence_ids": [
+              "E0233",
+              "E0235",
+              "E0245",
+              "E0236"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/TN",
+            "evidence_ids": [
+              "E0233",
+              "E0235",
+              "E0245",
+              "E0236"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/TR",
+            "evidence_ids": [
+              "E0233",
+              "E0235",
+              "E0245",
+              "E0236"
+            ],
+            "count": 4
+          },
+          {
+            "value": "//security.microsoft.com/threatanalytics3/c9709a39-ac8d-493d-9a63-71da3ca1e745/analystreport",
+            "evidence_ids": [
+              "E0230",
+              "E0231"
+            ],
+            "count": 2
+          }
+        ],
+        "endpoints": [
+          {
+            "value": "/f",
+            "evidence_ids": [
+              "E0311",
+              "E0312",
+              "E0313",
+              "E0315",
+              "E0305",
+              "E0306",
+              "E0307",
+              "E0308"
+            ],
+            "count": 11
+          },
+          {
+            "value": "/v",
+            "evidence_ids": [
+              "E0311",
+              "E0312",
+              "E0313",
+              "E0315",
+              "E0305",
+              "E0306",
+              "E0307",
+              "E0308"
+            ],
+            "count": 11
+          },
+          {
+            "value": "/d",
+            "evidence_ids": [
+              "E0311",
+              "E0312",
+              "E0313",
+              "E0315",
+              "E0307",
+              "E0308",
+              "E0310",
+              "E0317"
+            ],
+            "count": 8
+          },
+          {
+            "value": "/t",
+            "evidence_ids": [
+              "E0311",
+              "E0312",
+              "E0313",
+              "E0315",
+              "E0307",
+              "E0308",
+              "E0310",
+              "E0317"
+            ],
+            "count": 8
+          },
+          {
+            "value": "/c",
+            "evidence_ids": [
+              "E0305",
+              "E0306",
+              "E0307",
+              "E0308",
+              "E0309",
+              "E0310"
+            ],
+            "count": 6
+          },
+          {
+            "value": "/create",
+            "evidence_ids": [
+              "E0230",
+              "E0233",
+              "E0235",
+              "E0245",
+              "E0236"
+            ],
+            "count": 5
+          },
+          {
+            "value": "/F",
+            "evidence_ids": [
+              "E0233",
+              "E0235",
+              "E0245",
+              "E0236"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/SC",
+            "evidence_ids": [
+              "E0233",
+              "E0235",
+              "E0245",
+              "E0236"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/ST",
+            "evidence_ids": [
+              "E0233",
+              "E0235",
+              "E0245",
+              "E0236"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/TN",
+            "evidence_ids": [
+              "E0233",
+              "E0235",
+              "E0245",
+              "E0236"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/TR",
+            "evidence_ids": [
+              "E0233",
+              "E0235",
+              "E0245",
+              "E0236"
+            ],
+            "count": 4
+          },
+          {
+            "value": "//security.microsoft.com/threatanalytics3/c9709a39-ac8d-493d-9a63-71da3ca1e745/analystreport",
+            "evidence_ids": [
+              "E0230",
+              "E0231"
+            ],
+            "count": 2
+          }
+        ],
+        "syscalls": []
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0233",
+          "timestamp": "2024-06-26 12:00:40.088247+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0234",
+          "timestamp": "2024-06-26 12:00:40.088247+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0235",
+          "timestamp": "2024-06-26 12:00:40.088247+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0236",
+          "timestamp": "2024-06-26 12:00:40.088247+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:DeviceProcessEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0237",
+          "timestamp": "2024-06-26 12:00:40.128913+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:DeviceEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0239",
+          "timestamp": "2024-06-26 12:00:40.649490+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:DeviceEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0241",
+          "timestamp": "2024-06-26 12:00:40.679877+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0245",
+          "timestamp": "2024-06-26 12:00:40.679877+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0252",
+          "timestamp": "2024-06-26 12:01:01+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:CloudAppEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0280",
+          "timestamp": "2024-06-26 12:36:14+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0303",
+          "timestamp": "2024-06-26 13:16:04+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:CloudAppEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0304",
+          "timestamp": "2024-06-26 13:17:15.681301+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:DeviceEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0305",
+          "timestamp": "2024-06-26 13:17:18.398309+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:DeviceProcessEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0306",
+          "timestamp": "2024-06-26 13:17:18.427505+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:DeviceProcessEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0307",
+          "timestamp": "2024-06-26 13:17:18.450784+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:DeviceProcessEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0308",
+          "timestamp": "2024-06-26 13:17:18.458365+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:DeviceProcessEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0309",
+          "timestamp": "2024-06-26 13:17:18.748040+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:DeviceProcessEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0310",
+          "timestamp": "2024-06-26 13:17:18.827290+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:DeviceProcessEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0311",
+          "timestamp": "2024-06-26 13:17:18.874531+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0312",
+          "timestamp": "2024-06-26 13:17:18.874531+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0313",
+          "timestamp": "2024-06-26 13:17:18.874531+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0315",
+          "timestamp": "2024-06-26 13:17:18.874531+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0316",
+          "timestamp": "2024-06-26 13:17:18.874531+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0317",
+          "timestamp": "2024-06-26 13:17:18.874531+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:DeviceRegistryEvents",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "Execute malicious Word document",
+          "status": "supported",
+          "evidence_ids": [
+            "E0194",
+            "E0200"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Execute PowerShell script",
+          "status": "supported",
+          "evidence_ids": [
+            "E0187",
+            "E0178"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Download payload via Invoke-WebRequest",
+          "status": "supported",
+          "evidence_ids": [
+            "E0184",
+            "E0185"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "Perform LDAP discovery",
+          "status": "supported",
+          "evidence_ids": [
+            "E0190",
+            "E0192"
+          ]
+        },
+        {
+          "step_id": "S5",
+          "claim": "Write backdoor file to disk",
+          "status": "supported",
+          "evidence_ids": [
+            "E0225",
+            "E0212"
+          ]
+        },
+        {
+          "step_id": "S6",
+          "claim": "Create scheduled task for persistence",
+          "status": "supported",
+          "evidence_ids": [
+            "E0230",
+            "E0231",
+            "E0233",
+            "E0234",
+            "E0237"
+          ]
+        },
+        {
+          "step_id": "S7",
+          "claim": "Execute backdoor executable",
+          "status": "supported",
+          "evidence_ids": [
+            "E0305",
+            "E0307"
+          ]
+        },
+        {
+          "step_id": "S8",
+          "claim": "Delete RunOnce registry key",
+          "status": "supported",
+          "evidence_ids": [
+            "E0305",
+            "E0309"
+          ]
+        },
+        {
+          "step_id": "S9",
+          "claim": "Add RunOnce registry key for persistence",
+          "status": "supported",
+          "evidence_ids": [
+            "E0311",
+            "E0312",
+            "E0313",
+            "E0315",
+            "E0316",
+            "E0317"
+          ]
+        },
+        {
+          "step_id": "S10",
+          "claim": "Update scheduled task",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0304"
+          ]
+        },
+        {
+          "step_id": "S11",
+          "claim": "Sync backdoor file to OneDrive",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0252"
+          ]
+        },
+        {
+          "step_id": "S12",
+          "claim": "Recycle backdoor file in OneDrive",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0303"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S10: Update scheduled task",
+        "Look for corroborating evidence for S11: Sync backdoor file to OneDrive",
+        "Look for corroborating evidence for S12: Recycle backdoor file in OneDrive"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 65,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "kimi",
+    "model": "qwen3.8-27b",
+    "temperature": 0.0,
+    "num_predict": 16384,
+    "max_tokens": 16384,
+    "num_ctx": 40960,
+    "thinking": "disabled",
+    "reasoning_effort": null,
+    "response_format": "{\"type\": \"json_object\"}",
+    "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+    "system_wrapper_present": true,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": 32712,
+    "output_token": 4180,
+    "prompt_tokens_total": 201325,
+    "output_tokens_total": 22121,
+    "total_tokens_total": 223446,
+    "prompt_tokens_max": 32712,
+    "output_tokens_max": 4180,
+    "prompt_tokens_last": 26912,
+    "output_tokens_last": 4180,
+    "finish_reason": "stop",
+    "finish_reasons": [
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop"
+    ],
+    "model_call_telemetry": [
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 4319,
+        "output_tokens": 107,
+        "total_tokens": 4426,
+        "finish_reason": "stop",
+        "prompt_chars": 18748,
+        "output_chars": 455
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 20067,
+        "output_tokens": 2308,
+        "total_tokens": 22375,
+        "finish_reason": "stop",
+        "prompt_chars": 56292,
+        "output_chars": 7138
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 17627,
+        "output_tokens": 2351,
+        "total_tokens": 19978,
+        "finish_reason": "stop",
+        "prompt_chars": 52417,
+        "output_chars": 7809
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 26572,
+        "output_tokens": 2403,
+        "total_tokens": 28975,
+        "finish_reason": "stop",
+        "prompt_chars": 73797,
+        "output_chars": 7929
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 20338,
+        "output_tokens": 2391,
+        "total_tokens": 22729,
+        "finish_reason": "stop",
+        "prompt_chars": 59097,
+        "output_chars": 7888
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 20440,
+        "output_tokens": 2369,
+        "total_tokens": 22809,
+        "finish_reason": "stop",
+        "prompt_chars": 59411,
+        "output_chars": 7811
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 32338,
+        "output_tokens": 2608,
+        "total_tokens": 34946,
+        "finish_reason": "stop",
+        "prompt_chars": 87319,
+        "output_chars": 8812
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 32712,
+        "output_tokens": 3404,
+        "total_tokens": 36116,
+        "finish_reason": "stop",
+        "prompt_chars": 88105,
+        "output_chars": 11391
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 26912,
+        "output_tokens": 4180,
+        "total_tokens": 31092,
+        "finish_reason": "stop",
+        "prompt_chars": 72895,
+        "output_chars": 14091
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 8,
+    "actual_turn_count": 8,
+    "turn_event_count": 8,
+    "query_count": 7,
+    "observed_evidence_count": 65,
+    "action_type_counts": {
+      "query_evidence": 4,
+      "inspect_evidence": 3,
+      "submit": 1
+    },
+    "model_call_count": 9,
+    "model_call_phase_counts": {
+      "controller": 8,
+      "reflection": 1
+    },
+    "controller_call_count": 8,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "submit",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 1,
+    "support_gate_attempt_count": 1,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [
+      {
+        "turn": 8,
+        "blocked": false,
+        "repair_query": "support evidence repair attack chain ordering causal temporal evidence",
+        "missing_chain_with_observed_evidence": false,
+        "blocking_step_count": 0,
+        "blocking_steps": [],
+        "blocking_edge_count": 0,
+        "blocking_edges": [],
+        "weak_high_confidence_step_count": 0,
+        "weak_high_confidence_steps": [],
+        "audit": {
+          "observed_evidence_count": 65,
+          "chain_status": "has_chain",
+          "missing_chain_with_observed_evidence": false,
+          "cited_observed_evidence_count": 36,
+          "unused_observed_evidence_count": 29,
+          "steps": [
+            {
+              "step_id": "S1",
+              "order": 1,
+              "claim": "Execute malicious Word document",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0194",
+                "E0200"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S2",
+              "order": 2,
+              "claim": "Execute PowerShell script",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0187",
+                "E0178"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S3",
+              "order": 3,
+              "claim": "Perform LDAP discovery",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0190",
+                "E0192"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S4",
+              "order": 4,
+              "claim": "Execute encoded PowerShell command",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0199",
+                "E0201",
+                "E0204",
+                "E0211",
+                "E0213",
+                "E0214",
+                "E0215",
+                "E0216",
+                "E0217",
+                "E0220",
+                "E0221",
+                "E0222",
+                "E0224"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S5",
+              "order": 5,
+              "claim": "Drop backdoor executable",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0212",
+                "E0223",
+                "E0225"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S6",
+              "order": 6,
+              "claim": "Create scheduled task for persistence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0230",
+                "E0231",
+                "E0233",
+                "E0234",
+                "E0237"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S7",
+              "order": 7,
+              "claim": "Execute backdoor executable",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0305",
+                "E0307"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S8",
+              "order": 8,
+              "claim": "Delete RunOnce registry key",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0305",
+                "E0309"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S9",
+              "order": 9,
+              "claim": "Add RunOnce registry key for persistence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0311",
+                "E0312",
+                "E0313",
+                "E0315",
+                "E0316",
+                "E0317"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "edges": [
+            {
+              "source": "S1",
+              "target": "S2",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0194",
+                "E0187"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S2",
+              "target": "S3",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0187",
+                "E0190"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S3",
+              "target": "S4",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0190",
+                "E0199"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S4",
+              "target": "S5",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0199",
+                "E0212"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S5",
+              "target": "S6",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0212",
+                "E0230"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S6",
+              "target": "S7",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0230",
+                "E0305"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S7",
+              "target": "S8",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0305",
+                "E0309"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S8",
+              "target": "S9",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0309",
+                "E0313"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "unsupported_step_count": 0
+        }
+      }
+    ],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 0,
+    "blocked_unobserved_explicit_id_count": 0,
+    "empty_result_fallback_count": 0,
+    "empty_result_fallback_success_count": 0,
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "excytin-incident-34.raw-sampled",
+    "incident_id": "excytin-incident-34.raw-sampled",
+    "dataset": "excytin",
+    "source_dataset": "ExCyTIn-Bench/SecRL",
+    "source_incident_id": "incident_34",
+    "native_profile": "raw-sampled",
+    "noise_tier": "raw",
+    "length_bucket": "M",
+    "length_bucket_label": "medium",
+    "step_unit": "alert-node",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0280",
+        "E0206",
+        "E0311",
+        "E0230",
+        "E0231",
+        "E0211",
+        "E0312",
+        "E0190",
+        "E0212",
+        "E0199",
+        "E0213",
+        "E0200",
+        "E0201",
+        "E0202",
+        "E0203",
+        "E0214",
+        "E0215",
+        "E0216",
+        "E0217",
+        "E0220",
+        "E0221",
+        "E0222",
+        "E0223",
+        "E0233",
+        "E0234",
+        "E0313",
+        "E0315",
+        "E0316",
+        "E0204",
+        "E0224",
+        "E0187",
+        "E0194",
+        "E0094",
+        "E0192",
+        "E0193",
+        "E0183",
+        "E0184",
+        "E0162",
+        "E0171",
+        "E0181",
+        "E0182",
+        "E0186",
+        "E0107",
+        "E0108",
+        "E0185",
+        "E0178",
+        "E0105",
+        "E0179",
+        "E0235",
+        "E0241",
+        "E0245",
+        "E0252",
+        "E0303",
+        "E0237",
+        "E0239",
+        "E0304",
+        "E0225",
+        "E0236",
+        "E0305",
+        "E0306",
+        "E0307",
+        "E0308",
+        "E0309",
+        "E0310",
+        "E0317"
+      ],
+      "n_selected": 65,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0280",
+            "E0206",
+            "E0311",
+            "E0230",
+            "E0231",
+            "E0211",
+            "E0312",
+            "E0190",
+            "E0212",
+            "E0199",
+            "E0213",
+            "E0200",
+            "E0201",
+            "E0202",
+            "E0203",
+            "E0214",
+            "E0215",
+            "E0216",
+            "E0217",
+            "E0220",
+            "E0221",
+            "E0222",
+            "E0223",
+            "E0233",
+            "E0234",
+            "E0313",
+            "E0315",
+            "E0316",
+            "E0204",
+            "E0224",
+            "E0187",
+            "E0194"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0211",
+              "score": 3.2554
+            },
+            {
+              "evidence_id": "E0199",
+              "score": 3.2549
+            },
+            {
+              "evidence_id": "E0312",
+              "score": 3.1877
+            },
+            {
+              "evidence_id": "E0206",
+              "score": 3.1775
+            },
+            {
+              "evidence_id": "E0231",
+              "score": 3.162
+            },
+            {
+              "evidence_id": "E0213",
+              "score": 3.1605
+            },
+            {
+              "evidence_id": "E0190",
+              "score": 3.1329
+            },
+            {
+              "evidence_id": "E0230",
+              "score": 3.122
+            },
+            {
+              "evidence_id": "E0311",
+              "score": 3.0976
+            },
+            {
+              "evidence_id": "E0212",
+              "score": 3.0969
+            },
+            {
+              "evidence_id": "E0280",
+              "score": 2.4639
+            },
+            {
+              "evidence_id": "E0234",
+              "score": 1.4465
+            },
+            {
+              "evidence_id": "E0224",
+              "score": 1.271
+            },
+            {
+              "evidence_id": "E0204",
+              "score": 1.2706
+            },
+            {
+              "evidence_id": "E0220",
+              "score": 1.2611
+            },
+            {
+              "evidence_id": "E0202",
+              "score": 1.2603
+            },
+            {
+              "evidence_id": "E0215",
+              "score": 1.2594
+            },
+            {
+              "evidence_id": "E0203",
+              "score": 1.2584
+            },
+            {
+              "evidence_id": "E0200",
+              "score": 1.2538
+            },
+            {
+              "evidence_id": "E0216",
+              "score": 1.2358
+            },
+            {
+              "evidence_id": "E0201",
+              "score": 1.2355
+            },
+            {
+              "evidence_id": "E0223",
+              "score": 1.2234
+            },
+            {
+              "evidence_id": "E0221",
+              "score": 1.2224
+            },
+            {
+              "evidence_id": "E0222",
+              "score": 1.2221
+            },
+            {
+              "evidence_id": "E0217",
+              "score": 1.2046
+            },
+            {
+              "evidence_id": "E0214",
+              "score": 1.2039
+            },
+            {
+              "evidence_id": "E0315",
+              "score": 1.2026
+            },
+            {
+              "evidence_id": "E0233",
+              "score": 1.1998
+            },
+            {
+              "evidence_id": "E0313",
+              "score": 1.15
+            },
+            {
+              "evidence_id": "E0316",
+              "score": 0.958
+            },
+            {
+              "evidence_id": "E0187",
+              "score": 0.8
+            },
+            {
+              "evidence_id": "E0194",
+              "score": 0.5238
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find initial security alerts, suspicious network connections, or unauthorized access events indicating the start of an attack.",
+          "cleaned_query_intent": "Find initial security alerts, suspicious network connections, or unauthorized access events indicating the start of an attack."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "typed_inspect_evidence_full_cards",
+          "action_type": "inspect_evidence",
+          "selected_evidence_ids": [
+            "E0194",
+            "E0187"
+          ],
+          "no_hidden_fields_available": true,
+          "explicit_evidence_ids": [
+            "E0194",
+            "E0187"
+          ],
+          "allowed_explicit_evidence_ids": [
+            "E0194",
+            "E0187"
+          ],
+          "blocked_unobserved_explicit_evidence_ids": [],
+          "unobserved_explicit_id_request_count": 0,
+          "blocked_unobserved_explicit_id_count": 0,
+          "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+          "original_query_intent": "Inspect E0194 and E0187 to confirm initial access via Word document and PowerShell script execution.",
+          "cleaned_query_intent": "Inspect E0194 and E0187 to confirm initial access via Word document and PowerShell script execution."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0280",
+            "E0206",
+            "E0230",
+            "E0231",
+            "E0211",
+            "E0312",
+            "E0190",
+            "E0212",
+            "E0199",
+            "E0094",
+            "E0192",
+            "E0193",
+            "E0200",
+            "E0202",
+            "E0203",
+            "E0215",
+            "E0220",
+            "E0221",
+            "E0183",
+            "E0184",
+            "E0187",
+            "E0162",
+            "E0171",
+            "E0181",
+            "E0182",
+            "E0186",
+            "E0107",
+            "E0108",
+            "E0185",
+            "E0178",
+            "E0105",
+            "E0179"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0190",
+              "score": 3.1963
+            },
+            {
+              "evidence_id": "E0206",
+              "score": 3.1442
+            },
+            {
+              "evidence_id": "E0212",
+              "score": 3.143
+            },
+            {
+              "evidence_id": "E0231",
+              "score": 3.1379
+            },
+            {
+              "evidence_id": "E0199",
+              "score": 3.1021
+            },
+            {
+              "evidence_id": "E0211",
+              "score": 3.1017
+            },
+            {
+              "evidence_id": "E0312",
+              "score": 3.0797
+            },
+            {
+              "evidence_id": "E0230",
+              "score": 3.0633
+            },
+            {
+              "evidence_id": "E0280",
+              "score": 2.5246
+            },
+            {
+              "evidence_id": "E0220",
+              "score": 1.2828
+            },
+            {
+              "evidence_id": "E0221",
+              "score": 1.2826
+            },
+            {
+              "evidence_id": "E0202",
+              "score": 1.2818
+            },
+            {
+              "evidence_id": "E0215",
+              "score": 1.2755
+            },
+            {
+              "evidence_id": "E0203",
+              "score": 1.2744
+            },
+            {
+              "evidence_id": "E0200",
+              "score": 1.2664
+            },
+            {
+              "evidence_id": "E0094",
+              "score": 1.15
+            },
+            {
+              "evidence_id": "E0171",
+              "score": 1.1444
+            },
+            {
+              "evidence_id": "E0192",
+              "score": 1.0971
+            },
+            {
+              "evidence_id": "E0193",
+              "score": 1.0851
+            },
+            {
+              "evidence_id": "E0184",
+              "score": 1.0538
+            },
+            {
+              "evidence_id": "E0181",
+              "score": 1.0514
+            },
+            {
+              "evidence_id": "E0107",
+              "score": 1.0512
+            },
+            {
+              "evidence_id": "E0186",
+              "score": 1.0491
+            },
+            {
+              "evidence_id": "E0182",
+              "score": 1.0477
+            },
+            {
+              "evidence_id": "E0108",
+              "score": 1.0476
+            },
+            {
+              "evidence_id": "E0185",
+              "score": 1.0422
+            },
+            {
+              "evidence_id": "E0162",
+              "score": 1.0
+            },
+            {
+              "evidence_id": "E0183",
+              "score": 0.8048
+            },
+            {
+              "evidence_id": "E0187",
+              "score": 0.8044
+            },
+            {
+              "evidence_id": "E0178",
+              "score": 0.7972
+            },
+            {
+              "evidence_id": "E0105",
+              "score": 0.7971
+            },
+            {
+              "evidence_id": "E0179",
+              "score": 0.7969
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find additional evidence for PowerShell script execution YreianBackdoor.ps1 and LDAP query activity on vnevado-win10e",
+          "cleaned_query_intent": "Find additional evidence for PowerShell script execution YreianBackdoor.ps1 and LDAP query activity on vnevado-win10e"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "typed_inspect_evidence_full_cards",
+          "action_type": "inspect_evidence",
+          "selected_evidence_ids": [
+            "E0105"
+          ],
+          "no_hidden_fields_available": true,
+          "explicit_evidence_ids": [
+            "E0105"
+          ],
+          "allowed_explicit_evidence_ids": [
+            "E0105"
+          ],
+          "blocked_unobserved_explicit_evidence_ids": [],
+          "unobserved_explicit_id_request_count": 0,
+          "blocked_unobserved_explicit_id_count": 0,
+          "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+          "original_query_intent": "Inspect E0105 to determine if the SYSTEM execution of YreianBackdoor.ps1 is a distinct attack step or background noise.",
+          "cleaned_query_intent": "Inspect E0105 to determine if the SYSTEM execution of YreianBackdoor.ps1 is a distinct attack step or background noise."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "typed_inspect_evidence_full_cards",
+          "action_type": "inspect_evidence",
+          "selected_evidence_ids": [
+            "E0105"
+          ],
+          "no_hidden_fields_available": true,
+          "explicit_evidence_ids": [
+            "E0105"
+          ],
+          "allowed_explicit_evidence_ids": [
+            "E0105"
+          ],
+          "blocked_unobserved_explicit_evidence_ids": [],
+          "unobserved_explicit_id_request_count": 0,
+          "blocked_unobserved_explicit_id_count": 0,
+          "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+          "original_query_intent": "Inspect E0105 to determine if the SYSTEM execution of YreianBackdoor.ps1 is a distinct attack step or background noise.",
+          "cleaned_query_intent": "Inspect E0105 to determine if the SYSTEM execution of YreianBackdoor.ps1 is a distinct attack step or background noise."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0206",
+            "E0311",
+            "E0230",
+            "E0231",
+            "E0211",
+            "E0312",
+            "E0190",
+            "E0212",
+            "E0199",
+            "E0213",
+            "E0200",
+            "E0223",
+            "E0233",
+            "E0235",
+            "E0241",
+            "E0245",
+            "E0313",
+            "E0315",
+            "E0252",
+            "E0303",
+            "E0237",
+            "E0239",
+            "E0304",
+            "E0225",
+            "E0236",
+            "E0305",
+            "E0306",
+            "E0307",
+            "E0308",
+            "E0309",
+            "E0310",
+            "E0317"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0211",
+              "score": 3.3384
+            },
+            {
+              "evidence_id": "E0199",
+              "score": 3.3367
+            },
+            {
+              "evidence_id": "E0213",
+              "score": 3.2189
+            },
+            {
+              "evidence_id": "E0206",
+              "score": 3.2058
+            },
+            {
+              "evidence_id": "E0311",
+              "score": 3.1931
+            },
+            {
+              "evidence_id": "E0312",
+              "score": 3.1733
+            },
+            {
+              "evidence_id": "E0212",
+              "score": 3.1523
+            },
+            {
+              "evidence_id": "E0231",
+              "score": 3.1272
+            },
+            {
+              "evidence_id": "E0230",
+              "score": 3.0963
+            },
+            {
+              "evidence_id": "E0190",
+              "score": 3.0538
+            },
+            {
+              "evidence_id": "E0245",
+              "score": 1.4673
+            },
+            {
+              "evidence_id": "E0223",
+              "score": 1.2969
+            },
+            {
+              "evidence_id": "E0313",
+              "score": 1.2828
+            },
+            {
+              "evidence_id": "E0241",
+              "score": 1.2789
+            },
+            {
+              "evidence_id": "E0200",
+              "score": 1.278
+            },
+            {
+              "evidence_id": "E0315",
+              "score": 1.224
+            },
+            {
+              "evidence_id": "E0307",
+              "score": 1.2202
+            },
+            {
+              "evidence_id": "E0235",
+              "score": 1.2159
+            },
+            {
+              "evidence_id": "E0233",
+              "score": 1.2145
+            },
+            {
+              "evidence_id": "E0310",
+              "score": 1.2021
+            },
+            {
+              "evidence_id": "E0308",
+              "score": 1.162
+            },
+            {
+              "evidence_id": "E0225",
+              "score": 1.1485
+            },
+            {
+              "evidence_id": "E0236",
+              "score": 1.0518
+            },
+            {
+              "evidence_id": "E0305",
+              "score": 0.917
+            },
+            {
+              "evidence_id": "E0317",
+              "score": 0.897
+            },
+            {
+              "evidence_id": "E0303",
+              "score": 0.8706
+            },
+            {
+              "evidence_id": "E0252",
+              "score": 0.8657
+            },
+            {
+              "evidence_id": "E0239",
+              "score": 0.8581
+            },
+            {
+              "evidence_id": "E0237",
+              "score": 0.8578
+            },
+            {
+              "evidence_id": "E0304",
+              "score": 0.8542
+            },
+            {
+              "evidence_id": "E0306",
+              "score": 0.8536
+            },
+            {
+              "evidence_id": "E0309",
+              "score": 0.849
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find evidence of WinATP-Intro-Backdoor.exe execution, C2 communication, or other distinct attacker actions not yet in the chain.",
+          "cleaned_query_intent": "Find evidence of WinATP-Intro-Backdoor.exe execution, C2 communication, or other distinct attacker actions not yet in the chain."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0206",
+            "E0311",
+            "E0230",
+            "E0231",
+            "E0211",
+            "E0312",
+            "E0190",
+            "E0212",
+            "E0199",
+            "E0213",
+            "E0200",
+            "E0223",
+            "E0233",
+            "E0235",
+            "E0241",
+            "E0245",
+            "E0313",
+            "E0315",
+            "E0252",
+            "E0303",
+            "E0237",
+            "E0239",
+            "E0304",
+            "E0225",
+            "E0236",
+            "E0305",
+            "E0306",
+            "E0307",
+            "E0308",
+            "E0309",
+            "E0310",
+            "E0317"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0211",
+              "score": 3.3649
+            },
+            {
+              "evidence_id": "E0199",
+              "score": 3.3643
+            },
+            {
+              "evidence_id": "E0312",
+              "score": 3.2798
+            },
+            {
+              "evidence_id": "E0311",
+              "score": 3.2761
+            },
+            {
+              "evidence_id": "E0213",
+              "score": 3.2313
+            },
+            {
+              "evidence_id": "E0206",
+              "score": 3.203
+            },
+            {
+              "evidence_id": "E0231",
+              "score": 3.1967
+            },
+            {
+              "evidence_id": "E0212",
+              "score": 3.1907
+            },
+            {
+              "evidence_id": "E0230",
+              "score": 3.1323
+            },
+            {
+              "evidence_id": "E0190",
+              "score": 3.0048
+            },
+            {
+              "evidence_id": "E0245",
+              "score": 1.5013
+            },
+            {
+              "evidence_id": "E0315",
+              "score": 1.3404
+            },
+            {
+              "evidence_id": "E0223",
+              "score": 1.3206
+            },
+            {
+              "evidence_id": "E0200",
+              "score": 1.3156
+            },
+            {
+              "evidence_id": "E0241",
+              "score": 1.2671
+            },
+            {
+              "evidence_id": "E0313",
+              "score": 1.2616
+            },
+            {
+              "evidence_id": "E0235",
+              "score": 1.25
+            },
+            {
+              "evidence_id": "E0233",
+              "score": 1.2479
+            },
+            {
+              "evidence_id": "E0307",
+              "score": 1.1968
+            },
+            {
+              "evidence_id": "E0310",
+              "score": 1.1809
+            },
+            {
+              "evidence_id": "E0308",
+              "score": 1.1456
+            },
+            {
+              "evidence_id": "E0225",
+              "score": 1.1341
+            },
+            {
+              "evidence_id": "E0236",
+              "score": 1.0456
+            },
+            {
+              "evidence_id": "E0305",
+              "score": 0.9001
+            },
+            {
+              "evidence_id": "E0317",
+              "score": 0.8794
+            },
+            {
+              "evidence_id": "E0303",
+              "score": 0.8562
+            },
+            {
+              "evidence_id": "E0252",
+              "score": 0.8519
+            },
+            {
+              "evidence_id": "E0239",
+              "score": 0.8451
+            },
+            {
+              "evidence_id": "E0237",
+              "score": 0.8449
+            },
+            {
+              "evidence_id": "E0306",
+              "score": 0.8443
+            },
+            {
+              "evidence_id": "E0304",
+              "score": 0.8417
+            },
+            {
+              "evidence_id": "E0309",
+              "score": 0.8403
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find evidence of WinATP-Intro-Backdoor.exe process creation or execution to determine if it is a distinct step from the persistence actions.",
+          "cleaned_query_intent": "Find evidence of WinATP-Intro-Backdoor.exe process creation or execution to determine if it is a distinct step from the persistence actions."
+        }
+      ]
+    },
+    "latency_sec": 141.66083884239197
+  }
+}

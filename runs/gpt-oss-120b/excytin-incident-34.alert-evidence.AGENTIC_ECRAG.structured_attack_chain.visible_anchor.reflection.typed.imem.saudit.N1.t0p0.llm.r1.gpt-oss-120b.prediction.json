@@ -1,0 +1,1400 @@
+{
+  "incident_summary": "The attacker enumerated Active Directory, opened a malicious Office document, executed a suspicious PowerShell command that dropped a backdoor, created a scheduled task for persistence, ran the task, and added the backdoor to a Run registry key.",
+  "attack_chain": [
+    {
+      "step_id": "S1",
+      "order": 1,
+      "attack_step": "Execute LDAP query",
+      "step_description": "A suspicious LDAP query was run against the domain controller, indicating reconnaissance of domain accounts.",
+      "tactic": "Discovery",
+      "technique_id": "T1087.002",
+      "technique_name": "Account Discovery: Domain Account",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0031"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S2",
+      "order": 2,
+      "attack_step": "Open malicious Office document",
+      "step_description": "WINWORD.exe opened the document RS4_WinATP-Intro-Invoice.docm, a likely initial payload delivery vector.",
+      "tactic": "Execution",
+      "technique_id": "T1204",
+      "technique_name": "User Execution",
+      "entities": {
+        "files": [
+          "RS4_WinATP-Intro-Invoice.docm"
+        ],
+        "processes": [
+          "WINWORD.EXE"
+        ],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0034"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S3",
+      "order": 3,
+      "attack_step": "Run suspicious PowerShell command",
+      "step_description": "PowerShell was invoked with bypass and an encoded command, a behavior commonly used to download or execute payloads in memory.",
+      "tactic": "Execution",
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell",
+      "entities": {
+        "files": [],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0042"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S4",
+      "order": 4,
+      "attack_step": "Drop backdoor file",
+      "step_description": "The PowerShell command dropped WinATP-Intro-Backdoor.exe to the user’s Desktop.",
+      "tactic": "Defense Evasion",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [
+          "WinATP-Intro-Backdoor.exe"
+        ],
+        "processes": [],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0055"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S5",
+      "order": 5,
+      "attack_step": "Create scheduled task",
+      "step_description": "A one‑time scheduled task named Yrei was created to launch the backdoor executable.",
+      "tactic": "Persistence",
+      "technique_id": "T1053.005",
+      "technique_name": "Scheduled Task/Job: Scheduled Task",
+      "entities": {
+        "files": [
+          "schtasks.exe"
+        ],
+        "processes": [
+          "schtasks.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0059"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S6",
+      "order": 6,
+      "attack_step": "Run scheduled task",
+      "step_description": "The Yrei scheduled task was executed, causing the backdoor to run.",
+      "tactic": "Execution",
+      "technique_id": "T1053.005",
+      "technique_name": "Scheduled Task/Job: Scheduled Task",
+      "entities": {
+        "files": [],
+        "processes": [
+          "schtasks.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0075"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S7",
+      "order": 7,
+      "attack_step": "Add backdoor to Run key",
+      "step_description": "The backdoor executable was written to an Autorun (Run) registry key to ensure persistence after reboot.",
+      "tactic": "Persistence",
+      "technique_id": "T1547.001",
+      "technique_name": "Registry Run Keys / Startup Folder",
+      "entities": {
+        "files": [
+          "WinATP-Intro-Backdoor.exe"
+        ],
+        "processes": [],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0098"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "causal_edges": [
+    {
+      "source": "S1",
+      "target": "S2",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0031"
+      ]
+    },
+    {
+      "source": "S2",
+      "target": "S3",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0042"
+      ]
+    },
+    {
+      "source": "S3",
+      "target": "S4",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0055"
+      ]
+    },
+    {
+      "source": "S4",
+      "target": "S5",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0068"
+      ]
+    },
+    {
+      "source": "S5",
+      "target": "S6",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0075"
+      ]
+    },
+    {
+      "source": "S6",
+      "target": "S7",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0098"
+      ]
+    }
+  ],
+  "metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 6756,
+      "raw_observation_tokens_estimate": 6664,
+      "dedup_savings_tokens_estimate": 0,
+      "clipped_observation_count": 1,
+      "query_history_count": 1,
+      "unique_evidence_count": 32,
+      "full_card_count": 32,
+      "summarized_card_count": 0,
+      "omitted_card_count": 0
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 32,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 8,
+      "unused_observed_evidence_count": 24,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Execute LDAP query",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0031"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Open malicious Office document",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0034"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Run suspicious PowerShell command",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0042"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "Drop backdoor file",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0055"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S5",
+          "order": 5,
+          "claim": "Create scheduled task",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0059"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S6",
+          "order": 6,
+          "claim": "Run scheduled task",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0075"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S7",
+          "order": 7,
+          "claim": "Add backdoor to Run key",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0098"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0031"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S2",
+          "target": "S3",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0042"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S3",
+          "target": "S4",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0055"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S4",
+          "target": "S5",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0068"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S5",
+          "target": "S6",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0075"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S6",
+          "target": "S7",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0098"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [
+          {
+            "value": "User",
+            "evidence_ids": [
+              "E0040",
+              "E0047",
+              "E0062",
+              "E0081"
+            ],
+            "count": 4
+          },
+          {
+            "value": "root",
+            "evidence_ids": [
+              "E0034",
+              "E0037",
+              "E0071"
+            ],
+            "count": 3
+          }
+        ],
+        "files": [],
+        "processes": [],
+        "urls": [],
+        "ips": [
+          {
+            "value": "210.15.83.119",
+            "evidence_ids": [
+              "E0039",
+              "E0052"
+            ],
+            "count": 2
+          },
+          {
+            "value": "72.5.72.208",
+            "evidence_ids": [
+              "E0098",
+              "E0099"
+            ],
+            "count": 2
+          }
+        ],
+        "ports": [],
+        "paths": [
+          {
+            "value": "/TN",
+            "evidence_ids": [
+              "E0068",
+              "E0075",
+              "E0076",
+              "E0078"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/create",
+            "evidence_ids": [
+              "E0059",
+              "E0068",
+              "E0076"
+            ],
+            "count": 3
+          },
+          {
+            "value": "//security.microsoft.com/threatanalytics3/c9709a39-ac8d-493d-9a63-71da3ca1e745/analystreport",
+            "evidence_ids": [
+              "E0059",
+              "E0060"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/F",
+            "evidence_ids": [
+              "E0068",
+              "E0076"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/SC",
+            "evidence_ids": [
+              "E0068",
+              "E0076"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/ST",
+            "evidence_ids": [
+              "E0068",
+              "E0076"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/TR",
+            "evidence_ids": [
+              "E0068",
+              "E0076"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/d",
+            "evidence_ids": [
+              "E0098",
+              "E0099"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/f",
+            "evidence_ids": [
+              "E0098",
+              "E0099"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/run",
+            "evidence_ids": [
+              "E0075",
+              "E0078"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/t",
+            "evidence_ids": [
+              "E0098",
+              "E0099"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/v",
+            "evidence_ids": [
+              "E0098",
+              "E0099"
+            ],
+            "count": 2
+          }
+        ],
+        "endpoints": [
+          {
+            "value": "/TN",
+            "evidence_ids": [
+              "E0068",
+              "E0075",
+              "E0076",
+              "E0078"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/create",
+            "evidence_ids": [
+              "E0059",
+              "E0068",
+              "E0076"
+            ],
+            "count": 3
+          },
+          {
+            "value": "//security.microsoft.com/threatanalytics3/c9709a39-ac8d-493d-9a63-71da3ca1e745/analystreport",
+            "evidence_ids": [
+              "E0059",
+              "E0060"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/F",
+            "evidence_ids": [
+              "E0068",
+              "E0076"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/SC",
+            "evidence_ids": [
+              "E0068",
+              "E0076"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/ST",
+            "evidence_ids": [
+              "E0068",
+              "E0076"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/TR",
+            "evidence_ids": [
+              "E0068",
+              "E0076"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/d",
+            "evidence_ids": [
+              "E0098",
+              "E0099"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/f",
+            "evidence_ids": [
+              "E0098",
+              "E0099"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/run",
+            "evidence_ids": [
+              "E0075",
+              "E0078"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/t",
+            "evidence_ids": [
+              "E0098",
+              "E0099"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/v",
+            "evidence_ids": [
+              "E0098",
+              "E0099"
+            ],
+            "count": 2
+          }
+        ],
+        "syscalls": []
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0041",
+          "timestamp": "2024-06-26 12:00:39.289123+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0042",
+          "timestamp": "2024-06-26 12:00:39.296716+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0043",
+          "timestamp": "2024-06-26 12:00:39.814893+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0047",
+          "timestamp": "2024-06-26 12:00:39.814893+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0048",
+          "timestamp": "2024-06-26 12:00:39.814893+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0052",
+          "timestamp": "2024-06-26 12:00:39.814893+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0055",
+          "timestamp": "2024-06-26 12:00:39.814893+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0056",
+          "timestamp": "2024-06-26 12:00:39.814893+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0057",
+          "timestamp": "2024-06-26 12:00:39.814893+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0058",
+          "timestamp": "2024-06-26 12:00:39.814893+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0059",
+          "timestamp": "2024-06-26 12:00:40.088247+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0060",
+          "timestamp": "2024-06-26 12:00:40.088247+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0061",
+          "timestamp": "2024-06-26 12:00:40.088247+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0062",
+          "timestamp": "2024-06-26 12:00:40.088247+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0068",
+          "timestamp": "2024-06-26 12:00:40.088247+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0071",
+          "timestamp": "2024-06-26 12:00:40.679877+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0072",
+          "timestamp": "2024-06-26 12:00:40.679877+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0075",
+          "timestamp": "2024-06-26 12:00:40.679877+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0076",
+          "timestamp": "2024-06-26 12:00:40.679877+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0078",
+          "timestamp": "2024-06-26 12:00:40.679877+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0079",
+          "timestamp": "2024-06-26 12:00:40.679877+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0081",
+          "timestamp": "2024-06-26 12:00:40.679877+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0098",
+          "timestamp": "2024-06-26 13:17:18.874531+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0099",
+          "timestamp": "2024-06-26 13:17:18.874531+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "Execute LDAP query",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0031"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Open malicious Office document",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0034"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Run suspicious PowerShell command",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0042"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "Drop backdoor file",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0055"
+          ]
+        },
+        {
+          "step_id": "S5",
+          "claim": "Create scheduled task",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0059"
+          ]
+        },
+        {
+          "step_id": "S6",
+          "claim": "Run scheduled task",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0075"
+          ]
+        },
+        {
+          "step_id": "S7",
+          "claim": "Add backdoor to Run key",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0098"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S1: Execute LDAP query",
+        "Look for corroborating evidence for S2: Open malicious Office document",
+        "Look for corroborating evidence for S3: Run suspicious PowerShell command",
+        "Look for corroborating evidence for S4: Drop backdoor file",
+        "Look for corroborating evidence for S5: Create scheduled task",
+        "Look for corroborating evidence for S6: Run scheduled task",
+        "Look for corroborating evidence for S7: Add backdoor to Run key"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 32,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "openai",
+    "model": "gpt-oss-120b",
+    "temperature": 0.0,
+    "num_predict": null,
+    "max_tokens": null,
+    "num_ctx": null,
+    "thinking": null,
+    "reasoning_effort": null,
+    "response_format": null,
+    "system_wrapper": null,
+    "system_wrapper_present": null,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": null,
+    "output_token": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": null,
+    "total_tokens_total": null,
+    "prompt_tokens_max": null,
+    "output_tokens_max": null,
+    "prompt_tokens_last": null,
+    "output_tokens_last": null,
+    "finish_reason": null,
+    "finish_reasons": [],
+    "model_call_telemetry": [
+      {
+        "prompt_chars": 18762,
+        "output_chars": 1285
+      },
+      {
+        "prompt_chars": 54921,
+        "output_chars": 14915
+      },
+      {
+        "prompt_chars": 50383,
+        "output_chars": 11943
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 2,
+    "actual_turn_count": 2,
+    "turn_event_count": 2,
+    "query_count": 1,
+    "observed_evidence_count": 32,
+    "action_type_counts": {
+      "query_evidence": 1,
+      "submit": 1
+    },
+    "model_call_count": 3,
+    "model_call_phase_counts": {
+      "controller": 2,
+      "reflection": 1
+    },
+    "controller_call_count": 2,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "submit",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 0,
+    "support_gate_attempt_count": 1,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [
+      {
+        "turn": 2,
+        "blocked": false,
+        "repair_query": "support evidence repair corroborate weak single evidence for S1: Execute LDAP query for discovery corroborate weak single evidence for S4: Drop backdoor file on host attack chain ordering causal temporal evidence",
+        "missing_chain_with_observed_evidence": false,
+        "blocking_step_count": 0,
+        "blocking_steps": [],
+        "blocking_edge_count": 0,
+        "blocking_edges": [],
+        "weak_high_confidence_step_count": 2,
+        "weak_high_confidence_steps": [
+          {
+            "step_id": "S1",
+            "order": 1,
+            "claim": "Execute LDAP query for discovery",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0031"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S4",
+            "order": 4,
+            "claim": "Drop backdoor file on host",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0055"
+            ],
+            "unobserved_evidence": []
+          }
+        ],
+        "audit": {
+          "observed_evidence_count": 32,
+          "chain_status": "has_chain",
+          "missing_chain_with_observed_evidence": false,
+          "cited_observed_evidence_count": 14,
+          "unused_observed_evidence_count": 18,
+          "steps": [
+            {
+              "step_id": "S1",
+              "order": 1,
+              "claim": "Execute LDAP query for discovery",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0031"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S2",
+              "order": 2,
+              "claim": "Execute malicious Office document",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0034",
+                "E0037"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S3",
+              "order": 3,
+              "claim": "Run suspicious PowerShell command line",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0042",
+                "E0043",
+                "E0038"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S4",
+              "order": 4,
+              "claim": "Drop backdoor file on host",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0055"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S5",
+              "order": 5,
+              "claim": "Create scheduled task for persistence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0068",
+                "E0059",
+                "E0060"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S6",
+              "order": 6,
+              "claim": "Run the scheduled task",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0075",
+                "E0078"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S7",
+              "order": 7,
+              "claim": "Add backdoor to Run registry key",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0098",
+                "E0099"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "edges": [
+            {
+              "source": "S1",
+              "target": "S2",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0031"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S2",
+              "target": "S3",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0042"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S3",
+              "target": "S4",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0055"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S4",
+              "target": "S5",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0068"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S5",
+              "target": "S6",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0075"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S6",
+              "target": "S7",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0098"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "unsupported_step_count": 0
+        }
+      }
+    ],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 0,
+    "blocked_unobserved_explicit_id_count": 0,
+    "empty_result_fallback_count": 0,
+    "empty_result_fallback_success_count": 0,
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "excytin-incident-34.alert-evidence",
+    "incident_id": "excytin-incident-34.alert-evidence",
+    "dataset": "excytin",
+    "source_dataset": "ExCyTIn-Bench/SecRL",
+    "source_incident_id": "incident_34",
+    "native_profile": "alert-evidence",
+    "noise_tier": "noisy",
+    "length_bucket": "M",
+    "length_bucket_label": "medium",
+    "step_unit": "alert-node",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0042",
+        "E0098",
+        "E0059",
+        "E0060",
+        "E0043",
+        "E0099",
+        "E0031",
+        "E0036",
+        "E0002",
+        "E0034",
+        "E0037",
+        "E0038",
+        "E0039",
+        "E0040",
+        "E0047",
+        "E0048",
+        "E0052",
+        "E0055",
+        "E0061",
+        "E0062",
+        "E0068",
+        "E0071",
+        "E0072",
+        "E0075",
+        "E0076",
+        "E0078",
+        "E0079",
+        "E0081",
+        "E0041",
+        "E0056",
+        "E0057",
+        "E0058"
+      ],
+      "n_selected": 32,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0042",
+            "E0098",
+            "E0059",
+            "E0060",
+            "E0043",
+            "E0099",
+            "E0031",
+            "E0036",
+            "E0002",
+            "E0034",
+            "E0037",
+            "E0038",
+            "E0039",
+            "E0040",
+            "E0047",
+            "E0048",
+            "E0052",
+            "E0055",
+            "E0061",
+            "E0062",
+            "E0068",
+            "E0071",
+            "E0072",
+            "E0075",
+            "E0076",
+            "E0078",
+            "E0079",
+            "E0081",
+            "E0041",
+            "E0056",
+            "E0057",
+            "E0058"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0043",
+              "score": 3.1827
+            },
+            {
+              "evidence_id": "E0036",
+              "score": 3.1815
+            },
+            {
+              "evidence_id": "E0042",
+              "score": 3.1395
+            },
+            {
+              "evidence_id": "E0060",
+              "score": 3.1324
+            },
+            {
+              "evidence_id": "E0099",
+              "score": 3.0443
+            },
+            {
+              "evidence_id": "E0098",
+              "score": 3.0238
+            },
+            {
+              "evidence_id": "E0059",
+              "score": 3.0
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 2.9971
+            },
+            {
+              "evidence_id": "E0075",
+              "score": 1.4491
+            },
+            {
+              "evidence_id": "E0076",
+              "score": 1.4423
+            },
+            {
+              "evidence_id": "E0058",
+              "score": 1.285
+            },
+            {
+              "evidence_id": "E0041",
+              "score": 1.283
+            },
+            {
+              "evidence_id": "E0052",
+              "score": 1.2709
+            },
+            {
+              "evidence_id": "E0047",
+              "score": 1.2704
+            },
+            {
+              "evidence_id": "E0037",
+              "score": 1.2701
+            },
+            {
+              "evidence_id": "E0039",
+              "score": 1.2687
+            },
+            {
+              "evidence_id": "E0040",
+              "score": 1.2677
+            },
+            {
+              "evidence_id": "E0078",
+              "score": 1.2574
+            },
+            {
+              "evidence_id": "E0048",
+              "score": 1.245
+            },
+            {
+              "evidence_id": "E0038",
+              "score": 1.2444
+            },
+            {
+              "evidence_id": "E0068",
+              "score": 1.2417
+            },
+            {
+              "evidence_id": "E0079",
+              "score": 1.2348
+            },
+            {
+              "evidence_id": "E0061",
+              "score": 1.2347
+            },
+            {
+              "evidence_id": "E0072",
+              "score": 1.2022
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 1.2013
+            },
+            {
+              "evidence_id": "E0055",
+              "score": 1.2005
+            },
+            {
+              "evidence_id": "E0071",
+              "score": 1.1986
+            },
+            {
+              "evidence_id": "E0056",
+              "score": 1.1955
+            },
+            {
+              "evidence_id": "E0057",
+              "score": 1.1941
+            },
+            {
+              "evidence_id": "E0081",
+              "score": 1.0024
+            },
+            {
+              "evidence_id": "E0062",
+              "score": 1.0021
+            },
+            {
+              "evidence_id": "E0034",
+              "score": 0.9475
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve alert or telemetry cards indicating initial compromise such as suspicious logon events, credential dumping, exploit activity, or phishing-related alerts.",
+          "cleaned_query_intent": "Retrieve alert or telemetry cards indicating initial compromise such as suspicious logon events, credential dumping, exploit activity, or phishing-related alerts."
+        }
+      ]
+    },
+    "latency_sec": 35.53992033004761
+  }
+}

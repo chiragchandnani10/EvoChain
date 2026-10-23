@@ -1,0 +1,34 @@
+--- a/run_chain_reconstruction_paper_systems.py
++++ b/run_chain_reconstruction_paper_systems.py
+@@ -510,6 +510,16 @@
+     # Keep it opt-in so older long-context models remain usable.
+     if os.environ.get("KIMI_JSON_MODE", "").strip().lower() in {"1", "true", "yes"}:
+         payload["response_format"] = {"type": "json_object"}
++    # Optional per-request chat-template arguments for OpenAI-compatible servers (vLLM/SGLang),
++    # e.g. KIMI_CHAT_TEMPLATE_KWARGS='{"enable_thinking": false}' to switch off Qwen3-style reasoning.
++    # Unset by default, so existing runs are unaffected.
++    chat_template_kwargs_raw = os.environ.get("KIMI_CHAT_TEMPLATE_KWARGS", "").strip()
++    telemetry_thinking: str | None = None
++    if chat_template_kwargs_raw:
++        chat_template_kwargs = json.loads(chat_template_kwargs_raw)
++        payload["chat_template_kwargs"] = chat_template_kwargs
++        if "enable_thinking" in chat_template_kwargs:
++            telemetry_thinking = "enabled" if chat_template_kwargs["enable_thinking"] else "disabled"
+     resp = post_json_with_retries(
+         provider_name="Kimi",
+         url=url,
+@@ -525,10 +535,13 @@
+         content_text = "".join(str(part.get("text", part)) if isinstance(part, dict) else str(part) for part in content).strip()
+     else:
+         content_text = str(content).strip()
++    telemetry_payload = dict(payload)
++    if telemetry_thinking is not None:
++        telemetry_payload["thinking"] = telemetry_thinking
+     record_model_call_telemetry(
+         provider="kimi",
+         model=model,
+-        payload=payload,
++        payload=telemetry_payload,
+         data=data,
+         prompt=prompt,
+         response_text=content_text,

@@ -1,0 +1,1975 @@
+{
+  "incident_summary": "APT29 executed a malicious .scr which launched cmd.exe, used PowerShell with a hidden payload, compiled C# code via csc.exe, performed DNS queries, deleted downloaded artifacts with sdelete, employed PsExec to run python on a remote host, used python to drop Rar.exe and sdelete64.exe, deleted the dropped tools, executed rundll32 to interact with a WebDAV endpoint, and performed lateral movement and cleanup.",
+  "attack_chain": [
+    {
+      "step_id": "S1",
+      "order": 1,
+      "attack_step": "Execute malicious .scr to launch cmd.exe",
+      "step_description": "A .scr file (cod.3aka3.scr) spawns cmd.exe, providing the initial command‑shell foothold on WORKSTATION‑A.",
+      "tactic": "Execution",
+      "technique_id": "T1059.003",
+      "technique_name": "Command Shell",
+      "entities": {
+        "files": [],
+        "processes": [
+          "C:\\windows\\system32\\cmd.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-A.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E0204",
+        "E0221",
+        "E0222",
+        "E0223",
+        "E0224",
+        "E0225",
+        "E0226",
+        "E0227",
+        "E0228",
+        "E0229"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S2",
+      "order": 2,
+      "attack_step": "Run obfuscated PowerShell payload",
+      "step_description": "PowerShell.exe is invoked with -ep bypass and a base64‑encoded script that draws a bitmap, extracts bytes, and executes them, indicating code execution via PowerShell on WORKSTATION‑A.",
+      "tactic": "Execution",
+      "technique_id": "T1059.001",
+      "technique_name": "PowerShell",
+      "entities": {
+        "files": [],
+        "processes": [
+          "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-A.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E0472",
+        "E0574"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S3",
+      "order": 3,
+      "attack_step": "Compile C# payload with csc.exe",
+      "step_description": "csc.exe is executed with /noconfig /fullpaths, compiling a C# payload supplied via a temporary command‑line file, representing compile‑after‑delivery.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1127.001",
+      "technique_name": "Compile After Delivery: C#",
+      "entities": {
+        "files": [],
+        "processes": [
+          "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-A.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E0625"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S4",
+      "order": 4,
+      "attack_step": "Delete downloaded SysinternalsSuite archive",
+      "step_description": "sdelete64.exe runs with /accepteula to securely erase SysinternalsSuite.zip, removing forensic evidence on WORKSTATION‑A.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1070.004",
+      "technique_name": "File Deletion",
+      "entities": {
+        "files": [
+          "C:\\Users\\user01\\Downloads\\SysinternalsSuite.zip"
+        ],
+        "processes": [
+          "C:\\Program Files\\SysinternalsSuite\\sdelete64.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-A.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E0843"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S5",
+      "order": 5,
+      "attack_step": "Lateral movement via PsExec to run python.exe on WORKSTATION‑B",
+      "step_description": "PsExec64.exe is used with credentials to launch python.exe on remote host WORKSTATION‑B, enabling lateral execution.",
+      "tactic": "Lateral Movement",
+      "technique_id": "T1021.004",
+      "technique_name": "Remote Services: SMB/Windows Admin Shares",
+      "entities": {
+        "files": [],
+        "processes": [
+          "C:\\Program Files\\SysinternalsSuite\\PsExec64.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-A.corp.example",
+          "WORKSTATION-B.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM",
+          "corp\\user01"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E1486",
+        "E1487"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S6",
+      "order": 6,
+      "attack_step": "python.exe creates Rar.exe payload",
+      "step_description": "On WORKSTATION‑B, python.exe writes a new executable Rar.exe to the Temp directory, staging a tool for later use.",
+      "tactic": "Execution",
+      "technique_id": "T1059.006",
+      "technique_name": "Python",
+      "entities": {
+        "files": [
+          "C:\\Windows\\Temp\\Rar.exe"
+        ],
+        "processes": [
+          "C:\\Windows\\Temp\\python.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-B.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E1489"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S7",
+      "order": 7,
+      "attack_step": "python.exe creates sdelete64.exe",
+      "step_description": "The same python process writes sdelete64.exe to Temp, preparing a file‑deletion utility for cleanup.",
+      "tactic": "Execution",
+      "technique_id": "T1059.006",
+      "technique_name": "Python",
+      "entities": {
+        "files": [
+          "C:\\Windows\\Temp\\sdelete64.exe"
+        ],
+        "processes": [
+          "C:\\Windows\\Temp\\python.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-B.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E1490"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S8",
+      "order": 8,
+      "attack_step": "Delete Rar.exe with sdelete64.exe",
+      "step_description": "sdelete64.exe runs with /accepteula to securely erase the previously created Rar.exe from the Temp directory on WORKSTATION‑B.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1070.004",
+      "technique_name": "File Deletion",
+      "entities": {
+        "files": [
+          "C:\\Windows\\Temp\\Rar.exe"
+        ],
+        "processes": [
+          "C:\\Windows\\Temp\\sdelete64.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-B.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E1496"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S9",
+      "order": 9,
+      "attack_step": "Delete staged zip files with sdelete64.exe",
+      "step_description": "sdelete64.exe is used twice to erase working.zip files from user’s AppData\\Roaming and Desktop, removing collected data.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1070.004",
+      "technique_name": "File Deletion",
+      "entities": {
+        "files": [
+          "C:\\Users\\user01\\AppData\\Roaming\\working.zip",
+          "C:\\Users\\user01\\Desktop\\working.zip"
+        ],
+        "processes": [
+          "C:\\Windows\\Temp\\sdelete64.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-B.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E1498",
+        "E1500"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S10",
+      "order": 10,
+      "attack_step": "DNS query to external server",
+      "step_description": "dns.exe issues a DNS request to 208.76.45.53 from the domain controller, likely as a C2 or discovery communication.",
+      "tactic": "Command and Control",
+      "technique_id": "T1071.004",
+      "technique_name": "DNS",
+      "entities": {
+        "files": [],
+        "processes": [
+          "C:\\Windows\\System32\\dns.exe"
+        ],
+        "hosts": [
+          "DOMAIN-CONTROLLER.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E0785",
+        "E0786"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S11",
+      "order": 11,
+      "attack_step": "Execute rundll32 to load WebDAV DLL",
+      "step_description": "rundll32.exe loads davclnt.dll and calls DavSetCookie to contact a malicious WebDAV server at 172.20.0.14, achieving signed‑binary proxy execution.",
+      "tactic": "Execution",
+      "technique_id": "T1218.010",
+      "technique_name": "Signed Binary Proxy Execution: Rundll32",
+      "entities": {
+        "files": [
+          "C:\\windows\\system32\\davclnt.dll"
+        ],
+        "processes": [
+          "C:\\Windows\\System32\\rundll32.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-A.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E1371"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "causal_edges": [
+    {
+      "source": "S1",
+      "target": "S2",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0472"
+      ]
+    },
+    {
+      "source": "S2",
+      "target": "S3",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0625"
+      ]
+    },
+    {
+      "source": "S3",
+      "target": "S10",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0785"
+      ]
+    },
+    {
+      "source": "S10",
+      "target": "S4",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0843"
+      ]
+    },
+    {
+      "source": "S4",
+      "target": "S11",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E1371"
+      ]
+    },
+    {
+      "source": "S11",
+      "target": "S5",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E1486"
+      ]
+    },
+    {
+      "source": "S5",
+      "target": "S6",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E1489"
+      ]
+    },
+    {
+      "source": "S6",
+      "target": "S7",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E1490"
+      ]
+    },
+    {
+      "source": "S7",
+      "target": "S8",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E1496"
+      ]
+    },
+    {
+      "source": "S8",
+      "target": "S9",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E1498"
+      ]
+    }
+  ],
+  "metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 6794,
+      "raw_observation_tokens_estimate": 11316,
+      "dedup_savings_tokens_estimate": 4522,
+      "clipped_observation_count": 2,
+      "query_history_count": 2,
+      "unique_evidence_count": 41,
+      "full_card_count": 32,
+      "summarized_card_count": 9,
+      "omitted_card_count": 0
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 41,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 24,
+      "unused_observed_evidence_count": 17,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Execute malicious .scr to launch cmd.exe",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0204",
+            "E0221",
+            "E0222",
+            "E0223",
+            "E0224",
+            "E0225",
+            "E0226",
+            "E0227",
+            "E0228",
+            "E0229"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Run obfuscated PowerShell payload",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0472",
+            "E0574"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Compile C# payload with csc.exe",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0625"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "Delete downloaded SysinternalsSuite archive",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0843"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S5",
+          "order": 5,
+          "claim": "Lateral movement via PsExec to run python.exe on WORKSTATION‑B",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E1486",
+            "E1487"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S6",
+          "order": 6,
+          "claim": "python.exe creates Rar.exe payload",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E1489"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S7",
+          "order": 7,
+          "claim": "python.exe creates sdelete64.exe",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E1490"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S8",
+          "order": 8,
+          "claim": "Delete Rar.exe with sdelete64.exe",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E1496"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S9",
+          "order": 9,
+          "claim": "Delete staged zip files with sdelete64.exe",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E1498",
+            "E1500"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S10",
+          "order": 10,
+          "claim": "DNS query to external server",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0785",
+            "E0786"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S11",
+          "order": 11,
+          "claim": "Execute rundll32 to load WebDAV DLL",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E1371"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0472"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S2",
+          "target": "S3",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0625"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S3",
+          "target": "S10",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0785"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S10",
+          "target": "S4",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0843"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S4",
+          "target": "S11",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E1371"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S11",
+          "target": "S5",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E1486"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S5",
+          "target": "S6",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E1489"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S6",
+          "target": "S7",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E1490"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S7",
+          "target": "S8",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E1496"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S8",
+          "target": "S9",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E1498"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [],
+        "files": [],
+        "processes": [
+          {
+            "value": "python",
+            "evidence_ids": [
+              "E1486",
+              "E1487",
+              "E1489",
+              "E1490"
+            ],
+            "count": 4
+          }
+        ],
+        "urls": [],
+        "ips": [
+          {
+            "value": "10.0.0.4",
+            "evidence_ids": [
+              "E0786"
+            ],
+            "count": 1
+          },
+          {
+            "value": "172.20.0.14",
+            "evidence_ids": [
+              "E1371"
+            ],
+            "count": 1
+          },
+          {
+            "value": "208.76.45.53",
+            "evidence_ids": [
+              "E0786"
+            ],
+            "count": 1
+          }
+        ],
+        "ports": [],
+        "paths": [
+          {
+            "value": "/Operational",
+            "evidence_ids": [
+              "E0221",
+              "E0222",
+              "E0223",
+              "E0224",
+              "E0225",
+              "E0226",
+              "E0227",
+              "E0228"
+            ],
+            "count": 36
+          },
+          {
+            "value": "/accepteula",
+            "evidence_ids": [
+              "E0843",
+              "E1496",
+              "E1498",
+              "E1499",
+              "E1500"
+            ],
+            "count": 5
+          },
+          {
+            "value": "//172.20.0.14/webdav",
+            "evidence_ids": [
+              "E1371"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/S",
+            "evidence_ids": [
+              "E0222"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/fullpaths",
+            "evidence_ids": [
+              "E0625"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/name",
+            "evidence_ids": [
+              "E0574"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/noconfig",
+            "evidence_ids": [
+              "E0625"
+            ],
+            "count": 1
+          }
+        ],
+        "endpoints": [
+          {
+            "value": "/Operational",
+            "evidence_ids": [
+              "E0221",
+              "E0222",
+              "E0223",
+              "E0224",
+              "E0225",
+              "E0226",
+              "E0227",
+              "E0228"
+            ],
+            "count": 36
+          },
+          {
+            "value": "/accepteula",
+            "evidence_ids": [
+              "E0843",
+              "E1496",
+              "E1498",
+              "E1499",
+              "E1500"
+            ],
+            "count": 5
+          },
+          {
+            "value": "//172.20.0.14/webdav",
+            "evidence_ids": [
+              "E1371"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/S",
+            "evidence_ids": [
+              "E0222"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/fullpaths",
+            "evidence_ids": [
+              "E0625"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/name",
+            "evidence_ids": [
+              "E0574"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/noconfig",
+            "evidence_ids": [
+              "E0625"
+            ],
+            "count": 1
+          }
+        ],
+        "syscalls": []
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0574",
+          "timestamp": "2020-05-02T02:58:46.047Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0625",
+          "timestamp": "2020-05-02T02:58:47.256Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0785",
+          "timestamp": "2020-05-02T03:03:16.068Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0786",
+          "timestamp": "2020-05-02T03:03:16.068Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0843",
+          "timestamp": "2020-05-02T03:03:35.383Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0994",
+          "timestamp": "2020-05-02T03:04:16.786Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1371",
+          "timestamp": "2020-05-02T03:08:52.440Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1373",
+          "timestamp": "2020-05-02T03:08:52.440Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1376",
+          "timestamp": "2020-05-02T03:08:52.442Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1384",
+          "timestamp": "2020-05-02T03:08:52.446Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1413",
+          "timestamp": "2020-05-02T03:08:52.456Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1414",
+          "timestamp": "2020-05-02T03:08:52.458Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1485",
+          "timestamp": "2020-05-02T03:10:24.455Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1486",
+          "timestamp": "2020-05-02T03:11:19.057Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1487",
+          "timestamp": "2020-05-02T03:11:20.078Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1489",
+          "timestamp": "2020-05-02T03:15:32.790Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1490",
+          "timestamp": "2020-05-02T03:15:40.849Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1491",
+          "timestamp": "2020-05-02T03:16:00.200Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1495",
+          "timestamp": "2020-05-02T03:16:20.731Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1496",
+          "timestamp": "2020-05-02T03:16:53.506Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1497",
+          "timestamp": "2020-05-02T03:16:53.542Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1498",
+          "timestamp": "2020-05-02T03:17:19.147Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1499",
+          "timestamp": "2020-05-02T03:17:19.167Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E1500",
+          "timestamp": "2020-05-02T03:17:41.521Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "Execute malicious .scr to launch cmd.exe",
+          "status": "supported",
+          "evidence_ids": [
+            "E0204",
+            "E0221",
+            "E0222",
+            "E0223",
+            "E0224",
+            "E0225",
+            "E0226",
+            "E0227",
+            "E0228",
+            "E0229"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Run obfuscated PowerShell payload",
+          "status": "supported",
+          "evidence_ids": [
+            "E0472",
+            "E0574"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Compile C# payload with csc.exe",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0625"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "Delete downloaded SysinternalsSuite archive",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0843"
+          ]
+        },
+        {
+          "step_id": "S5",
+          "claim": "Lateral movement via PsExec to run python.exe on WORKSTATION‑B",
+          "status": "supported",
+          "evidence_ids": [
+            "E1486",
+            "E1487"
+          ]
+        },
+        {
+          "step_id": "S6",
+          "claim": "python.exe creates Rar.exe payload",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E1489"
+          ]
+        },
+        {
+          "step_id": "S7",
+          "claim": "python.exe creates sdelete64.exe",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E1490"
+          ]
+        },
+        {
+          "step_id": "S8",
+          "claim": "Delete Rar.exe with sdelete64.exe",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E1496"
+          ]
+        },
+        {
+          "step_id": "S9",
+          "claim": "Delete staged zip files with sdelete64.exe",
+          "status": "supported",
+          "evidence_ids": [
+            "E1498",
+            "E1500"
+          ]
+        },
+        {
+          "step_id": "S10",
+          "claim": "DNS query to external server",
+          "status": "supported",
+          "evidence_ids": [
+            "E0785",
+            "E0786"
+          ]
+        },
+        {
+          "step_id": "S11",
+          "claim": "Execute rundll32 to load WebDAV DLL",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E1371"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S3: Compile C# payload with csc.exe",
+        "Look for corroborating evidence for S4: Delete downloaded SysinternalsSuite archive",
+        "Look for corroborating evidence for S6: python.exe creates Rar.exe payload",
+        "Look for corroborating evidence for S7: python.exe creates sdelete64.exe",
+        "Look for corroborating evidence for S8: Delete Rar.exe with sdelete64.exe",
+        "Look for corroborating evidence for S11: Execute rundll32 to load WebDAV DLL"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 41,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "openai",
+    "model": "gpt-oss-120b",
+    "temperature": 0.0,
+    "num_predict": null,
+    "max_tokens": null,
+    "num_ctx": null,
+    "thinking": null,
+    "reasoning_effort": null,
+    "response_format": null,
+    "system_wrapper": null,
+    "system_wrapper_present": null,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": null,
+    "output_token": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": null,
+    "total_tokens_total": null,
+    "prompt_tokens_max": null,
+    "output_tokens_max": null,
+    "prompt_tokens_last": null,
+    "output_tokens_last": null,
+    "finish_reason": null,
+    "finish_reasons": [],
+    "model_call_telemetry": [
+      {
+        "prompt_chars": 19242,
+        "output_chars": 1327
+      },
+      {
+        "prompt_chars": 48190,
+        "output_chars": 9759
+      },
+      {
+        "prompt_chars": 53548,
+        "output_chars": 19519
+      },
+      {
+        "prompt_chars": 55687,
+        "output_chars": 19624
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 3,
+    "actual_turn_count": 3,
+    "turn_event_count": 3,
+    "query_count": 2,
+    "observed_evidence_count": 41,
+    "action_type_counts": {
+      "query_evidence": 1,
+      "query": 1,
+      "submit": 1
+    },
+    "model_call_count": 4,
+    "model_call_phase_counts": {
+      "controller": 3,
+      "reflection": 1
+    },
+    "controller_call_count": 3,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "submit",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 0,
+    "support_gate_attempt_count": 1,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [
+      {
+        "turn": 3,
+        "blocked": false,
+        "repair_query": "support evidence repair corroborate weak single evidence for S3: Compile C# payload with csc.exe corroborate weak single evidence for S4: Delete downloaded SysinternalsSuite archive attack chain ordering causal temporal evidence",
+        "missing_chain_with_observed_evidence": false,
+        "blocking_step_count": 0,
+        "blocking_steps": [],
+        "blocking_edge_count": 0,
+        "blocking_edges": [],
+        "weak_high_confidence_step_count": 6,
+        "weak_high_confidence_steps": [
+          {
+            "step_id": "S3",
+            "order": 3,
+            "claim": "Compile C# payload with csc.exe",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0625"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S4",
+            "order": 4,
+            "claim": "Delete downloaded SysinternalsSuite archive",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0843"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S6",
+            "order": 6,
+            "claim": "python.exe creates Rar.exe payload",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E1489"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S7",
+            "order": 7,
+            "claim": "python.exe creates sdelete64.exe",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E1490"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S8",
+            "order": 8,
+            "claim": "Delete Rar.exe with sdelete64.exe",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E1496"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S11",
+            "order": 11,
+            "claim": "Execute rundll32 to load WebDAV DLL",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E1371"
+            ],
+            "unobserved_evidence": []
+          }
+        ],
+        "audit": {
+          "observed_evidence_count": 41,
+          "chain_status": "has_chain",
+          "missing_chain_with_observed_evidence": false,
+          "cited_observed_evidence_count": 24,
+          "unused_observed_evidence_count": 17,
+          "steps": [
+            {
+              "step_id": "S1",
+              "order": 1,
+              "claim": "Execute malicious .scr to launch cmd.exe",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0204",
+                "E0221",
+                "E0222",
+                "E0223",
+                "E0224",
+                "E0225",
+                "E0226",
+                "E0227",
+                "E0228",
+                "E0229"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S2",
+              "order": 2,
+              "claim": "Run obfuscated PowerShell payload",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0472",
+                "E0574"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S3",
+              "order": 3,
+              "claim": "Compile C# payload with csc.exe",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0625"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S4",
+              "order": 4,
+              "claim": "Delete downloaded SysinternalsSuite archive",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0843"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S5",
+              "order": 5,
+              "claim": "Lateral movement via PsExec to run python.exe on WORKSTATION‑B",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E1486",
+                "E1487"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S6",
+              "order": 6,
+              "claim": "python.exe creates Rar.exe payload",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E1489"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S7",
+              "order": 7,
+              "claim": "python.exe creates sdelete64.exe",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E1490"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S8",
+              "order": 8,
+              "claim": "Delete Rar.exe with sdelete64.exe",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E1496"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S9",
+              "order": 9,
+              "claim": "Delete staged zip files with sdelete64.exe",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E1498",
+                "E1500"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S10",
+              "order": 10,
+              "claim": "DNS query to external server",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0785",
+                "E0786"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S11",
+              "order": 11,
+              "claim": "Execute rundll32 to load WebDAV DLL",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E1371"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "edges": [
+            {
+              "source": "S1",
+              "target": "S2",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0472"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S2",
+              "target": "S3",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0625"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S3",
+              "target": "S10",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0785"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S10",
+              "target": "S4",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0843"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S4",
+              "target": "S11",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E1371"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S11",
+              "target": "S5",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E1486"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S5",
+              "target": "S6",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E1489"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S6",
+              "target": "S7",
+              "relation": "same_session_sequence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E1490"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S7",
+              "target": "S8",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E1496"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S8",
+              "target": "S9",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E1498"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "unsupported_step_count": 0
+        }
+      }
+    ],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 0,
+    "blocked_unobserved_explicit_id_count": 0,
+    "empty_result_fallback_count": 1,
+    "empty_result_fallback_success_count": 1,
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "mordor-apt29-day1.L-raw",
+    "incident_id": "mordor-apt29-day1",
+    "dataset": "mordor-apt29",
+    "source_dataset": "Mordor/Security-Datasets APT29",
+    "source_incident_id": "Security-Datasets/compound/apt29/day1",
+    "native_profile": "L-raw",
+    "noise_tier": "raw",
+    "length_bucket": "L",
+    "length_bucket_label": "long",
+    "step_unit": "event-level",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0204",
+        "E0221",
+        "E0222",
+        "E0223",
+        "E0224",
+        "E0225",
+        "E0226",
+        "E0227",
+        "E0228",
+        "E0229",
+        "E0242",
+        "E0243",
+        "E0244",
+        "E0245",
+        "E0246",
+        "E0247",
+        "E0472",
+        "E0574",
+        "E0625",
+        "E0843",
+        "E0994",
+        "E1373",
+        "E1376",
+        "E1384",
+        "E1413",
+        "E1414",
+        "E1495",
+        "E1496",
+        "E1497",
+        "E1498",
+        "E1499",
+        "E1500",
+        "E0785",
+        "E0786",
+        "E1371",
+        "E1485",
+        "E1486",
+        "E1487",
+        "E1489",
+        "E1490",
+        "E1491"
+      ],
+      "n_selected": 41,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0204",
+            "E0221",
+            "E0222",
+            "E0223",
+            "E0224",
+            "E0225",
+            "E0226",
+            "E0227",
+            "E0228",
+            "E0229",
+            "E0242",
+            "E0243",
+            "E0244",
+            "E0245",
+            "E0246",
+            "E0247",
+            "E0472",
+            "E0574",
+            "E0625",
+            "E0843",
+            "E0994",
+            "E1373",
+            "E1376",
+            "E1384",
+            "E1413",
+            "E1414",
+            "E1495",
+            "E1496",
+            "E1497",
+            "E1498",
+            "E1499",
+            "E1500"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E1496",
+              "score": 1.387
+            },
+            {
+              "evidence_id": "E1498",
+              "score": 1.3851
+            },
+            {
+              "evidence_id": "E1500",
+              "score": 1.3738
+            },
+            {
+              "evidence_id": "E0574",
+              "score": 1.3089
+            },
+            {
+              "evidence_id": "E0625",
+              "score": 1.302
+            },
+            {
+              "evidence_id": "E0472",
+              "score": 1.3019
+            },
+            {
+              "evidence_id": "E0843",
+              "score": 1.2783
+            },
+            {
+              "evidence_id": "E0222",
+              "score": 1.1488
+            },
+            {
+              "evidence_id": "E0229",
+              "score": 1.1084
+            },
+            {
+              "evidence_id": "E0204",
+              "score": 1.1073
+            },
+            {
+              "evidence_id": "E0221",
+              "score": 1.107
+            },
+            {
+              "evidence_id": "E0225",
+              "score": 1.1064
+            },
+            {
+              "evidence_id": "E0226",
+              "score": 1.1064
+            },
+            {
+              "evidence_id": "E0227",
+              "score": 1.1064
+            },
+            {
+              "evidence_id": "E0228",
+              "score": 1.1064
+            },
+            {
+              "evidence_id": "E0224",
+              "score": 1.1062
+            },
+            {
+              "evidence_id": "E0243",
+              "score": 1.1018
+            },
+            {
+              "evidence_id": "E0244",
+              "score": 1.1018
+            },
+            {
+              "evidence_id": "E0245",
+              "score": 1.1018
+            },
+            {
+              "evidence_id": "E0246",
+              "score": 1.1018
+            },
+            {
+              "evidence_id": "E0247",
+              "score": 1.1018
+            },
+            {
+              "evidence_id": "E0242",
+              "score": 1.0984
+            },
+            {
+              "evidence_id": "E0223",
+              "score": 1.097
+            },
+            {
+              "evidence_id": "E1495",
+              "score": 1.0
+            },
+            {
+              "evidence_id": "E1497",
+              "score": 1.0
+            },
+            {
+              "evidence_id": "E1499",
+              "score": 1.0
+            },
+            {
+              "evidence_id": "E0994",
+              "score": 0.8577
+            },
+            {
+              "evidence_id": "E1413",
+              "score": 0.8056
+            },
+            {
+              "evidence_id": "E1373",
+              "score": 0.8046
+            },
+            {
+              "evidence_id": "E1414",
+              "score": 0.8044
+            },
+            {
+              "evidence_id": "E1384",
+              "score": 0.8038
+            },
+            {
+              "evidence_id": "E1376",
+              "score": 0.8028
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "search for Windows event logs showing process creation or execution of suspicious or attacker-controlled binaries (e.g., PowerShell, cmd.exe, mshta, rundll32, wscript, suspicious .exe) on any host, especially early timestamps, to identify the initial entry point.",
+          "cleaned_query_intent": "search for Windows event logs showing process creation or execution of suspicious or attacker-controlled binaries (e.g., PowerShell, cmd.exe, mshta, rundll32, wscript, suspicious .exe) on any host, especially early timestamps, to identify the initial entry point."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "empty_result_fallback",
+          "selected_evidence_ids": [
+            "E0204",
+            "E0221",
+            "E0222",
+            "E0223",
+            "E0224",
+            "E0225",
+            "E0226",
+            "E0227",
+            "E0228",
+            "E0229",
+            "E0242",
+            "E0243",
+            "E0244",
+            "E0245",
+            "E0246",
+            "E0247",
+            "E0472",
+            "E0574",
+            "E0625",
+            "E0785",
+            "E0786",
+            "E0843",
+            "E1371",
+            "E1485",
+            "E1486",
+            "E1487",
+            "E1489",
+            "E1490",
+            "E1491",
+            "E1496",
+            "E1498",
+            "E1500"
+          ],
+          "original_query": "additional attack-chain evidence causal ordering entities",
+          "fallback_query": "additional attack-chain evidence causal ordering entities step support evidence search for Windows event logs showing process creation or execution of suspicious or attacker-controlled binaries (e.g., PowerShell, cmd.exe, mshta, rundll32, wscript, suspicious .exe) on any host, especially early timestamps, to identify the initial entry point. authentication login admin user account suspicious alert command execution process command-line powershell bash python curl wget file read write delete directory list credential password secret key /etc/passwd /etc/shadow network connection dns http https source destination lateral movement exfiltration",
+          "initial_retrieval_note": {
+            "kernel": "ECRAG",
+            "mode": "step_query_evidence_centric_expand_rerank",
+            "selected_evidence_ids": [],
+            "scores": []
+          },
+          "fallback_retrieval_note": {
+            "kernel": "ECRAG",
+            "mode": "step_query_evidence_centric_expand_rerank",
+            "selected_evidence_ids": [
+              "E0204",
+              "E0221",
+              "E0222",
+              "E0223",
+              "E0224",
+              "E0225",
+              "E0226",
+              "E0227",
+              "E0228",
+              "E0229",
+              "E0242",
+              "E0243",
+              "E0244",
+              "E0245",
+              "E0246",
+              "E0247",
+              "E0472",
+              "E0574",
+              "E0625",
+              "E0785",
+              "E0786",
+              "E0843",
+              "E1371",
+              "E1485",
+              "E1486",
+              "E1487",
+              "E1489",
+              "E1490",
+              "E1491",
+              "E1496",
+              "E1498",
+              "E1500"
+            ],
+            "scores": [
+              {
+                "evidence_id": "E1489",
+                "score": 1.3624
+              },
+              {
+                "evidence_id": "E0472",
+                "score": 1.3341
+              },
+              {
+                "evidence_id": "E1496",
+                "score": 1.3257
+              },
+              {
+                "evidence_id": "E1498",
+                "score": 1.3246
+              },
+              {
+                "evidence_id": "E1500",
+                "score": 1.3184
+              },
+              {
+                "evidence_id": "E0574",
+                "score": 1.2856
+              },
+              {
+                "evidence_id": "E0625",
+                "score": 1.2814
+              },
+              {
+                "evidence_id": "E0843",
+                "score": 1.2699
+              },
+              {
+                "evidence_id": "E0222",
+                "score": 1.1423
+              },
+              {
+                "evidence_id": "E1487",
+                "score": 1.1179
+              },
+              {
+                "evidence_id": "E1490",
+                "score": 1.1139
+              },
+              {
+                "evidence_id": "E1486",
+                "score": 1.1127
+              },
+              {
+                "evidence_id": "E0229",
+                "score": 1.0603
+              },
+              {
+                "evidence_id": "E0204",
+                "score": 1.0598
+              },
+              {
+                "evidence_id": "E0221",
+                "score": 1.0595
+              },
+              {
+                "evidence_id": "E0225",
+                "score": 1.0593
+              },
+              {
+                "evidence_id": "E0226",
+                "score": 1.0593
+              },
+              {
+                "evidence_id": "E0227",
+                "score": 1.0593
+              },
+              {
+                "evidence_id": "E0228",
+                "score": 1.0593
+              },
+              {
+                "evidence_id": "E0224",
+                "score": 1.0591
+              },
+              {
+                "evidence_id": "E1491",
+                "score": 1.0576
+              },
+              {
+                "evidence_id": "E0243",
+                "score": 1.0567
+              },
+              {
+                "evidence_id": "E0244",
+                "score": 1.0567
+              },
+              {
+                "evidence_id": "E0245",
+                "score": 1.0567
+              },
+              {
+                "evidence_id": "E0246",
+                "score": 1.0567
+              },
+              {
+                "evidence_id": "E0247",
+                "score": 1.0567
+              },
+              {
+                "evidence_id": "E0242",
+                "score": 1.0548
+              },
+              {
+                "evidence_id": "E0223",
+                "score": 1.054
+              },
+              {
+                "evidence_id": "E1371",
+                "score": 1.0498
+              },
+              {
+                "evidence_id": "E0785",
+                "score": 1.0417
+              },
+              {
+                "evidence_id": "E0786",
+                "score": 1.0332
+              },
+              {
+                "evidence_id": "E1485",
+                "score": 1.0
+              }
+            ]
+          },
+          "empty_result_fallback": {
+            "attempted": true,
+            "succeeded": true
+          }
+        }
+      ]
+    },
+    "latency_sec": 63.78670072555542
+  }
+}

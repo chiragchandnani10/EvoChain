@@ -1,0 +1,2030 @@
+{
+  "incident_summary": "APT29 activity on WORKSTATION-C includes repeated PowerShell command execution, creation of a temporary script file, network cache registry modifications, and persistence via runonce.exe and MicrosoftEdgeSH.exe, followed by a SearchIndexer registry change.",
+  "attack_chain": [
+    {
+      "step_id": "S1",
+      "order": 1,
+      "attack_step": "Execute PowerShell commands",
+      "step_description": "User03 runs multiple PowerShell command blocks, captured by PowerShell operational events (EventID 4103/4104).",
+      "tactic": "Execution",
+      "technique_id": "T1059.001",
+      "technique_name": "PowerShell",
+      "entities": {
+        "files": [],
+        "processes": [
+          "PowerShell.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-C.corp.example"
+        ],
+        "accounts": [
+          "user03"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E0031",
+        "E0037",
+        "E0039",
+        "E0041",
+        "E0049",
+        "E0050",
+        "E0051",
+        "E0054",
+        "E0055",
+        "E0062",
+        "E0066",
+        "E0067",
+        "E0068",
+        "E0084",
+        "E0086",
+        "E0087",
+        "E0088",
+        "E0093",
+        "E0094",
+        "E0095",
+        "E0096",
+        "E0097",
+        "E0098",
+        "E0112",
+        "E0116",
+        "E0132",
+        "E0136",
+        "E0148",
+        "E0153"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S2",
+      "order": 2,
+      "attack_step": "Create temporary PowerShell script file",
+      "step_description": "PowerShell creates a temporary file WindowsParentalControlMigration.tmp in the Windows Temp directory.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1564.001",
+      "technique_name": "Hide Artifacts: Hidden Files and Directories",
+      "entities": {
+        "files": [
+          "C:\\Windows\\Temp\\WindowsParentalControlMigration.tmp"
+        ],
+        "processes": [
+          "PowerShell.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-C.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E0089"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S3",
+      "order": 3,
+      "attack_step": "Modify network cache registry keys",
+      "step_description": "Sysmon records writes to HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\NetworkList\\Nla\\Cache\\IntranetAuth for IP 1.1.10.77, indicating network discovery or manipulation.",
+      "tactic": "Discovery",
+      "technique_id": "T1016.001",
+      "technique_name": "Internet Connection Discovery",
+      "entities": {
+        "files": [],
+        "processes": [
+          "svchost.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-C.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E0117",
+        "E0118"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S4",
+      "order": 4,
+      "attack_step": "Persist via RunOnce executable",
+      "step_description": "svchost spawns runonce.exe, a known persistence mechanism that executes at logon.",
+      "tactic": "Persistence",
+      "technique_id": "T1547.001",
+      "technique_name": "Registry Run Keys / Startup Folder",
+      "entities": {
+        "files": [
+          "runonce.exe"
+        ],
+        "processes": [
+          "svchost.exe",
+          "runonce.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-C.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E0139"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S5",
+      "order": 5,
+      "attack_step": "Launch MicrosoftEdgeSH for persistence",
+      "step_description": "svchost creates MicrosoftEdgeSH.exe, potentially used to maintain execution after reboot.",
+      "tactic": "Persistence",
+      "technique_id": "T1547.009",
+      "technique_name": "Shortcut Modification",
+      "entities": {
+        "files": [
+          "MicrosoftEdgeSH.exe"
+        ],
+        "processes": [
+          "svchost.exe",
+          "MicrosoftEdgeSH.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-C.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E0142"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S6",
+      "order": 6,
+      "attack_step": "Alter SearchIndexer registry configuration",
+      "step_description": "SearchIndexer.exe writes to HKLM\\SOFTWARE\\Microsoft\\Windows Search\\CrawlScopeManager, potentially affecting indexing for hidden data.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1112",
+      "technique_name": "Modify Registry",
+      "entities": {
+        "files": [],
+        "processes": [
+          "SearchIndexer.exe"
+        ],
+        "hosts": [
+          "WORKSTATION-C.corp.example"
+        ],
+        "accounts": [
+          "SYSTEM"
+        ],
+        "services": []
+      },
+      "supporting_evidence": [
+        "E0151"
+      ],
+      "confidence": "low"
+    }
+  ],
+  "causal_edges": [
+    {
+      "source": "S1",
+      "target": "S2",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0089"
+      ]
+    },
+    {
+      "source": "S2",
+      "target": "S3",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0117"
+      ]
+    },
+    {
+      "source": "S3",
+      "target": "S4",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0139"
+      ]
+    },
+    {
+      "source": "S4",
+      "target": "S5",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0142"
+      ]
+    },
+    {
+      "source": "S5",
+      "target": "S6",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0151"
+      ]
+    }
+  ],
+  "metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 10122,
+      "raw_observation_tokens_estimate": 20855,
+      "dedup_savings_tokens_estimate": 10733,
+      "clipped_observation_count": 6,
+      "query_history_count": 6,
+      "unique_evidence_count": 87,
+      "full_card_count": 32,
+      "summarized_card_count": 55,
+      "omitted_card_count": 0
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 87,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 35,
+      "unused_observed_evidence_count": 52,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Execute PowerShell commands",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0031",
+            "E0037",
+            "E0039",
+            "E0041",
+            "E0049",
+            "E0050",
+            "E0051",
+            "E0054",
+            "E0055",
+            "E0062",
+            "E0066",
+            "E0067",
+            "E0068",
+            "E0084",
+            "E0086",
+            "E0087",
+            "E0088",
+            "E0093",
+            "E0094",
+            "E0095",
+            "E0096",
+            "E0097",
+            "E0098",
+            "E0112",
+            "E0116",
+            "E0132",
+            "E0136",
+            "E0148",
+            "E0153"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Create temporary PowerShell script file",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0089"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Modify network cache registry keys",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0117",
+            "E0118"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "Persist via RunOnce executable",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0139"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S5",
+          "order": 5,
+          "claim": "Launch MicrosoftEdgeSH for persistence",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0142"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S6",
+          "order": 6,
+          "claim": "Alter SearchIndexer registry configuration",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0151"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0089"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S2",
+          "target": "S3",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0117"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S3",
+          "target": "S4",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0139"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S4",
+          "target": "S5",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0142"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S5",
+          "target": "S6",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0151"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [],
+        "files": [],
+        "processes": [],
+        "urls": [],
+        "ips": [
+          {
+            "value": "1.1.10.77",
+            "evidence_ids": [
+              "E0117",
+              "E0118"
+            ],
+            "count": 2
+          }
+        ],
+        "ports": [],
+        "paths": [
+          {
+            "value": "/Operational",
+            "evidence_ids": [
+              "E0031",
+              "E0037",
+              "E0039",
+              "E0041",
+              "E0042",
+              "E0050",
+              "E0051",
+              "E0055"
+            ],
+            "count": 61
+          }
+        ],
+        "endpoints": [
+          {
+            "value": "/Operational",
+            "evidence_ids": [
+              "E0031",
+              "E0037",
+              "E0039",
+              "E0041",
+              "E0042",
+              "E0050",
+              "E0051",
+              "E0055"
+            ],
+            "count": 61
+          }
+        ],
+        "syscalls": []
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0120",
+          "timestamp": "2020-05-02T08:17:48.497Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0121",
+          "timestamp": "2020-05-02T08:17:48.503Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0122",
+          "timestamp": "2020-05-02T08:17:48.952Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0124",
+          "timestamp": "2020-05-02T08:18:20.525Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0125",
+          "timestamp": "2020-05-02T08:18:36.963Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0128",
+          "timestamp": "2020-05-02T08:19:27.764Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0129",
+          "timestamp": "2020-05-02T08:19:43.684Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0131",
+          "timestamp": "2020-05-02T08:19:49.966Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0132",
+          "timestamp": "2020-05-02T08:19:52.458Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0133",
+          "timestamp": "2020-05-02T08:19:52.459Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0134",
+          "timestamp": "2020-05-02T08:19:56.971Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0135",
+          "timestamp": "2020-05-02T08:19:59.070Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0136",
+          "timestamp": "2020-05-02T08:20:07.367Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0139",
+          "timestamp": "2020-05-02T08:21:00.204Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0142",
+          "timestamp": "2020-05-02T08:21:23.103Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0148",
+          "timestamp": "2020-05-02T08:22:33.895Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0150",
+          "timestamp": "2020-05-02T08:23:27.668Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0151",
+          "timestamp": "2020-05-02T08:23:44.747Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0153",
+          "timestamp": "2020-05-02T08:23:47.055Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0155",
+          "timestamp": "2020-05-02T08:24:00.009Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0156",
+          "timestamp": "2020-05-02T08:24:45.316Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0160",
+          "timestamp": "2020-05-02T08:27:58.438Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0162",
+          "timestamp": "2020-05-02T08:29:08.927Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0164",
+          "timestamp": "2020-05-02T08:29:19.056Z",
+          "card_type": "windows_event",
+          "source_type": "mordor_apt29",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "Execute PowerShell commands",
+          "status": "supported",
+          "evidence_ids": [
+            "E0031",
+            "E0037",
+            "E0039",
+            "E0041",
+            "E0049",
+            "E0050",
+            "E0051",
+            "E0054",
+            "E0055",
+            "E0062",
+            "E0066",
+            "E0067",
+            "E0068",
+            "E0084",
+            "E0086",
+            "E0087",
+            "E0088",
+            "E0093",
+            "E0094",
+            "E0095",
+            "E0096",
+            "E0097",
+            "E0098",
+            "E0112",
+            "E0116",
+            "E0132",
+            "E0136",
+            "E0148",
+            "E0153"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Create temporary PowerShell script file",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0089"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Modify network cache registry keys",
+          "status": "supported",
+          "evidence_ids": [
+            "E0117",
+            "E0118"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "Persist via RunOnce executable",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0139"
+          ]
+        },
+        {
+          "step_id": "S5",
+          "claim": "Launch MicrosoftEdgeSH for persistence",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0142"
+          ]
+        },
+        {
+          "step_id": "S6",
+          "claim": "Alter SearchIndexer registry configuration",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0151"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S2: Create temporary PowerShell script file",
+        "Look for corroborating evidence for S4: Persist via RunOnce executable",
+        "Look for corroborating evidence for S5: Launch MicrosoftEdgeSH for persistence",
+        "Look for corroborating evidence for S6: Alter SearchIndexer registry configuration"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 87,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "openai",
+    "model": "gpt-oss-120b",
+    "temperature": 0.0,
+    "num_predict": null,
+    "max_tokens": null,
+    "num_ctx": null,
+    "thinking": null,
+    "reasoning_effort": null,
+    "response_format": null,
+    "system_wrapper": null,
+    "system_wrapper_present": null,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": null,
+    "output_token": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": null,
+    "total_tokens_total": null,
+    "prompt_tokens_max": null,
+    "output_tokens_max": null,
+    "prompt_tokens_last": null,
+    "output_tokens_last": null,
+    "finish_reason": null,
+    "finish_reasons": [],
+    "model_call_telemetry": [
+      {
+        "prompt_chars": 19238,
+        "output_chars": 1131
+      },
+      {
+        "prompt_chars": 38088,
+        "output_chars": 2254
+      },
+      {
+        "prompt_chars": 51622,
+        "output_chars": 1310
+      },
+      {
+        "prompt_chars": 54506,
+        "output_chars": 1984
+      },
+      {
+        "prompt_chars": 51915,
+        "output_chars": 2882
+      },
+      {
+        "prompt_chars": 55742,
+        "output_chars": 1781
+      },
+      {
+        "prompt_chars": 64839,
+        "output_chars": 12464
+      },
+      {
+        "prompt_chars": 64517,
+        "output_chars": 12390
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 7,
+    "actual_turn_count": 7,
+    "turn_event_count": 7,
+    "query_count": 6,
+    "observed_evidence_count": 87,
+    "action_type_counts": {
+      "query_evidence": 5,
+      "inspect_evidence": 1,
+      "submit": 1
+    },
+    "model_call_count": 8,
+    "model_call_phase_counts": {
+      "controller": 7,
+      "reflection": 1
+    },
+    "controller_call_count": 7,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "submit",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 0,
+    "support_gate_attempt_count": 1,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [
+      {
+        "turn": 7,
+        "blocked": false,
+        "repair_query": "support evidence repair corroborate weak single evidence for S2: Create temporary PowerShell script file corroborate weak single evidence for S4: Persist via RunOnce executable attack chain ordering causal temporal evidence",
+        "missing_chain_with_observed_evidence": false,
+        "blocking_step_count": 0,
+        "blocking_steps": [],
+        "blocking_edge_count": 0,
+        "blocking_edges": [],
+        "weak_high_confidence_step_count": 2,
+        "weak_high_confidence_steps": [
+          {
+            "step_id": "S2",
+            "order": 2,
+            "claim": "Create temporary PowerShell script file",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0089"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S4",
+            "order": 4,
+            "claim": "Persist via RunOnce executable",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0139"
+            ],
+            "unobserved_evidence": []
+          }
+        ],
+        "audit": {
+          "observed_evidence_count": 87,
+          "chain_status": "has_chain",
+          "missing_chain_with_observed_evidence": false,
+          "cited_observed_evidence_count": 34,
+          "unused_observed_evidence_count": 53,
+          "steps": [
+            {
+              "step_id": "S1",
+              "order": 1,
+              "claim": "Execute PowerShell commands",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0037",
+                "E0039",
+                "E0041",
+                "E0044",
+                "E0045",
+                "E0046",
+                "E0053",
+                "E0055",
+                "E0062",
+                "E0066",
+                "E0067",
+                "E0068",
+                "E0084",
+                "E0086",
+                "E0087",
+                "E0088",
+                "E0093",
+                "E0094",
+                "E0095",
+                "E0096",
+                "E0097",
+                "E0098",
+                "E0112",
+                "E0116",
+                "E0132",
+                "E0136",
+                "E0148",
+                "E0153"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S2",
+              "order": 2,
+              "claim": "Create temporary PowerShell script file",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0089"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S3",
+              "order": 3,
+              "claim": "Modify network cache registry keys",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0117",
+                "E0118"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S4",
+              "order": 4,
+              "claim": "Persist via RunOnce executable",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0139"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S5",
+              "order": 5,
+              "claim": "Launch MicrosoftEdgeSH for persistence",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0142"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S6",
+              "order": 6,
+              "claim": "Alter SearchIndexer registry configuration",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0151"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "edges": [
+            {
+              "source": "S1",
+              "target": "S2",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0089"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S2",
+              "target": "S3",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0117"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S3",
+              "target": "S4",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0139"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S4",
+              "target": "S5",
+              "relation": "same_session_sequence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0142"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S5",
+              "target": "S6",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0151"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "unsupported_step_count": 0
+        }
+      }
+    ],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 0,
+    "blocked_unobserved_explicit_id_count": 0,
+    "empty_result_fallback_count": 0,
+    "empty_result_fallback_success_count": 0,
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "mordor-apt29-day2.L-noisy",
+    "incident_id": "mordor-apt29-day2",
+    "dataset": "mordor-apt29",
+    "source_dataset": "Mordor/Security-Datasets APT29",
+    "source_incident_id": "Security-Datasets/compound/apt29/day2",
+    "native_profile": "L-noisy",
+    "noise_tier": "noisy",
+    "length_bucket": "L",
+    "length_bucket_label": "long",
+    "step_unit": "event-level",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0031",
+        "E0037",
+        "E0039",
+        "E0041",
+        "E0042",
+        "E0049",
+        "E0050",
+        "E0051",
+        "E0054",
+        "E0055",
+        "E0062",
+        "E0066",
+        "E0067",
+        "E0068",
+        "E0084",
+        "E0086",
+        "E0087",
+        "E0088",
+        "E0093",
+        "E0094",
+        "E0095",
+        "E0096",
+        "E0097",
+        "E0098",
+        "E0099",
+        "E0101",
+        "E0112",
+        "E0116",
+        "E0132",
+        "E0136",
+        "E0148",
+        "E0153",
+        "E0029",
+        "E0044",
+        "E0045",
+        "E0046",
+        "E0048",
+        "E0053",
+        "E0064",
+        "E0090",
+        "E0092",
+        "E0107",
+        "E0108",
+        "E0109",
+        "E0110",
+        "E0111",
+        "E0120",
+        "E0122",
+        "E0124",
+        "E0125",
+        "E0128",
+        "E0129",
+        "E0131",
+        "E0133",
+        "E0134",
+        "E0135",
+        "E0142",
+        "E0155",
+        "E0156",
+        "E0162",
+        "E0021",
+        "E0026",
+        "E0027",
+        "E0028",
+        "E0035",
+        "E0038",
+        "E0043",
+        "E0100",
+        "E0105",
+        "E0106",
+        "E0119",
+        "E0121",
+        "E0139",
+        "E0151",
+        "E0012",
+        "E0032",
+        "E0060",
+        "E0072",
+        "E0080",
+        "E0081",
+        "E0085",
+        "E0089",
+        "E0117",
+        "E0118",
+        "E0150",
+        "E0160",
+        "E0164"
+      ],
+      "n_selected": 87,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0031",
+            "E0037",
+            "E0039",
+            "E0041",
+            "E0042",
+            "E0049",
+            "E0050",
+            "E0051",
+            "E0054",
+            "E0055",
+            "E0062",
+            "E0066",
+            "E0067",
+            "E0068",
+            "E0084",
+            "E0086",
+            "E0087",
+            "E0088",
+            "E0093",
+            "E0094",
+            "E0095",
+            "E0096",
+            "E0097",
+            "E0098",
+            "E0099",
+            "E0101",
+            "E0112",
+            "E0116",
+            "E0132",
+            "E0136",
+            "E0148",
+            "E0153"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0049",
+              "score": 1.193
+            },
+            {
+              "evidence_id": "E0066",
+              "score": 1.1911
+            },
+            {
+              "evidence_id": "E0096",
+              "score": 1.1905
+            },
+            {
+              "evidence_id": "E0054",
+              "score": 1.1898
+            },
+            {
+              "evidence_id": "E0093",
+              "score": 1.1896
+            },
+            {
+              "evidence_id": "E0086",
+              "score": 1.1895
+            },
+            {
+              "evidence_id": "E0050",
+              "score": 1.1104
+            },
+            {
+              "evidence_id": "E0094",
+              "score": 1.1103
+            },
+            {
+              "evidence_id": "E0051",
+              "score": 1.1093
+            },
+            {
+              "evidence_id": "E0095",
+              "score": 1.1092
+            },
+            {
+              "evidence_id": "E0087",
+              "score": 1.1087
+            },
+            {
+              "evidence_id": "E0067",
+              "score": 1.1083
+            },
+            {
+              "evidence_id": "E0068",
+              "score": 1.1083
+            },
+            {
+              "evidence_id": "E0055",
+              "score": 1.1082
+            },
+            {
+              "evidence_id": "E0088",
+              "score": 1.1077
+            },
+            {
+              "evidence_id": "E0097",
+              "score": 1.1077
+            },
+            {
+              "evidence_id": "E0062",
+              "score": 1.1073
+            },
+            {
+              "evidence_id": "E0112",
+              "score": 1.1071
+            },
+            {
+              "evidence_id": "E0132",
+              "score": 1.107
+            },
+            {
+              "evidence_id": "E0101",
+              "score": 1.1068
+            },
+            {
+              "evidence_id": "E0039",
+              "score": 1.1061
+            },
+            {
+              "evidence_id": "E0037",
+              "score": 1.1058
+            },
+            {
+              "evidence_id": "E0116",
+              "score": 1.1053
+            },
+            {
+              "evidence_id": "E0041",
+              "score": 1.105
+            },
+            {
+              "evidence_id": "E0042",
+              "score": 1.105
+            },
+            {
+              "evidence_id": "E0084",
+              "score": 1.1042
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.1039
+            },
+            {
+              "evidence_id": "E0136",
+              "score": 1.1037
+            },
+            {
+              "evidence_id": "E0153",
+              "score": 1.103
+            },
+            {
+              "evidence_id": "E0098",
+              "score": 1.1028
+            },
+            {
+              "evidence_id": "E0099",
+              "score": 1.102
+            },
+            {
+              "evidence_id": "E0148",
+              "score": 1.1018
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "retrieve Windows event cards showing initial malicious process creation or execution (e.g., PowerShell, cmd.exe, wscript, rundll32), suspicious credential use, or remote connection attempts that could represent the attacker initial foothold",
+          "cleaned_query_intent": "retrieve Windows event cards showing initial malicious process creation or execution (e.g., PowerShell, cmd.exe, wscript, rundll32), suspicious credential use, or remote connection attempts that could represent the attacker initial foothold"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0029",
+            "E0031",
+            "E0044",
+            "E0045",
+            "E0046",
+            "E0048",
+            "E0050",
+            "E0051",
+            "E0053",
+            "E0064",
+            "E0090",
+            "E0092",
+            "E0101",
+            "E0107",
+            "E0108",
+            "E0109",
+            "E0110",
+            "E0111",
+            "E0120",
+            "E0122",
+            "E0124",
+            "E0125",
+            "E0128",
+            "E0129",
+            "E0131",
+            "E0133",
+            "E0134",
+            "E0135",
+            "E0142",
+            "E0155",
+            "E0156",
+            "E0162"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0155",
+              "score": 1.2593
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.2363
+            },
+            {
+              "evidence_id": "E0092",
+              "score": 1.1574
+            },
+            {
+              "evidence_id": "E0107",
+              "score": 1.1574
+            },
+            {
+              "evidence_id": "E0133",
+              "score": 1.1574
+            },
+            {
+              "evidence_id": "E0135",
+              "score": 1.1574
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.1569
+            },
+            {
+              "evidence_id": "E0101",
+              "score": 1.154
+            },
+            {
+              "evidence_id": "E0050",
+              "score": 1.1456
+            },
+            {
+              "evidence_id": "E0051",
+              "score": 1.1449
+            },
+            {
+              "evidence_id": "E0064",
+              "score": 0.9368
+            },
+            {
+              "evidence_id": "E0046",
+              "score": 0.9367
+            },
+            {
+              "evidence_id": "E0053",
+              "score": 0.9357
+            },
+            {
+              "evidence_id": "E0131",
+              "score": 0.9128
+            },
+            {
+              "evidence_id": "E0048",
+              "score": 0.9087
+            },
+            {
+              "evidence_id": "E0044",
+              "score": 0.9078
+            },
+            {
+              "evidence_id": "E0045",
+              "score": 0.9069
+            },
+            {
+              "evidence_id": "E0156",
+              "score": 0.8986
+            },
+            {
+              "evidence_id": "E0162",
+              "score": 0.8903
+            },
+            {
+              "evidence_id": "E0142",
+              "score": 0.8817
+            },
+            {
+              "evidence_id": "E0120",
+              "score": 0.8608
+            },
+            {
+              "evidence_id": "E0090",
+              "score": 0.8315
+            },
+            {
+              "evidence_id": "E0125",
+              "score": 0.8065
+            },
+            {
+              "evidence_id": "E0129",
+              "score": 0.8065
+            },
+            {
+              "evidence_id": "E0122",
+              "score": 0.8048
+            },
+            {
+              "evidence_id": "E0111",
+              "score": 0.6641
+            },
+            {
+              "evidence_id": "E0124",
+              "score": 0.5967
+            },
+            {
+              "evidence_id": "E0109",
+              "score": 0.4976
+            },
+            {
+              "evidence_id": "E0110",
+              "score": 0.4869
+            },
+            {
+              "evidence_id": "E0134",
+              "score": 0.4835
+            },
+            {
+              "evidence_id": "E0128",
+              "score": 0.483
+            },
+            {
+              "evidence_id": "E0108",
+              "score": 0.4826
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "retrieve Windows event cards showing process creation (e.g., Sysmon EventID 1, Security EventID 4688), command line details, file write/read events, and network connection events (e.g., Sysmon EventID 3, 3, 3, or Security EventID 5156) that occur around the timestamps of the PowerShell Operational events (08:01 to 08:24) on host WORKSTATION-C.corp.example",
+          "cleaned_query_intent": "retrieve Windows event cards showing process creation (e.g., Sysmon EventID 1, Security EventID 4688), command line details, file write/read events, and network connection events (e.g., Sysmon EventID 3, 3, 3, or Security EventID 5156) that occur around the timestamps of the PowerShell Operational events (08:01 to 08:24) on host WORKSTATION-C.corp.example"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0021",
+            "E0026",
+            "E0027",
+            "E0028",
+            "E0029",
+            "E0035",
+            "E0037",
+            "E0038",
+            "E0039",
+            "E0041",
+            "E0042",
+            "E0043",
+            "E0053",
+            "E0090",
+            "E0092",
+            "E0100",
+            "E0105",
+            "E0106",
+            "E0108",
+            "E0109",
+            "E0110",
+            "E0111",
+            "E0119",
+            "E0121",
+            "E0128",
+            "E0129",
+            "E0133",
+            "E0134",
+            "E0135",
+            "E0139",
+            "E0151",
+            "E0155"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0027",
+              "score": 1.4664
+            },
+            {
+              "evidence_id": "E0028",
+              "score": 1.4612
+            },
+            {
+              "evidence_id": "E0155",
+              "score": 1.3199
+            },
+            {
+              "evidence_id": "E0105",
+              "score": 1.3062
+            },
+            {
+              "evidence_id": "E0106",
+              "score": 1.3025
+            },
+            {
+              "evidence_id": "E0038",
+              "score": 1.2948
+            },
+            {
+              "evidence_id": "E0133",
+              "score": 1.2579
+            },
+            {
+              "evidence_id": "E0092",
+              "score": 1.2575
+            },
+            {
+              "evidence_id": "E0039",
+              "score": 1.2317
+            },
+            {
+              "evidence_id": "E0037",
+              "score": 1.2314
+            },
+            {
+              "evidence_id": "E0041",
+              "score": 1.2303
+            },
+            {
+              "evidence_id": "E0042",
+              "score": 1.2303
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.1485
+            },
+            {
+              "evidence_id": "E0135",
+              "score": 1.1485
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 1.087
+            },
+            {
+              "evidence_id": "E0151",
+              "score": 0.9961
+            },
+            {
+              "evidence_id": "E0053",
+              "score": 0.9903
+            },
+            {
+              "evidence_id": "E0100",
+              "score": 0.9897
+            },
+            {
+              "evidence_id": "E0043",
+              "score": 0.9861
+            },
+            {
+              "evidence_id": "E0139",
+              "score": 0.984
+            },
+            {
+              "evidence_id": "E0021",
+              "score": 0.9792
+            },
+            {
+              "evidence_id": "E0090",
+              "score": 0.9031
+            },
+            {
+              "evidence_id": "E0035",
+              "score": 0.8211
+            },
+            {
+              "evidence_id": "E0129",
+              "score": 0.8211
+            },
+            {
+              "evidence_id": "E0109",
+              "score": 0.5938
+            },
+            {
+              "evidence_id": "E0111",
+              "score": 0.5851
+            },
+            {
+              "evidence_id": "E0110",
+              "score": 0.5793
+            },
+            {
+              "evidence_id": "E0134",
+              "score": 0.5742
+            },
+            {
+              "evidence_id": "E0128",
+              "score": 0.5734
+            },
+            {
+              "evidence_id": "E0108",
+              "score": 0.5729
+            },
+            {
+              "evidence_id": "E0121",
+              "score": 0.5726
+            },
+            {
+              "evidence_id": "E0119",
+              "score": 0.5641
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "retrieve Windows event cards with Sysmon EventID 1 (process creation) and Security EventID 4688 for the host WORKSTATION-C.corp.example between 2020-05-02T08:00:00Z and 2020-05-02T08:30:00Z to capture attacker process executions and command lines",
+          "cleaned_query_intent": "retrieve Windows event cards with Sysmon EventID 1 (process creation) and Security EventID 4688 for the host WORKSTATION-C.corp.example between 2020-05-02T08:00:00Z and 2020-05-02T08:30:00Z to capture attacker process executions and command lines"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "typed_inspect_evidence_full_cards",
+          "action_type": "inspect_evidence",
+          "selected_evidence_ids": [
+            "E0037",
+            "E0039",
+            "E0043",
+            "E0124",
+            "E0142",
+            "E0151",
+            "E0155"
+          ],
+          "no_hidden_fields_available": true,
+          "explicit_evidence_ids": [
+            "E0037",
+            "E0039",
+            "E0043",
+            "E0124",
+            "E0142",
+            "E0151",
+            "E0155"
+          ],
+          "allowed_explicit_evidence_ids": [
+            "E0037",
+            "E0039",
+            "E0043",
+            "E0124",
+            "E0142",
+            "E0151",
+            "E0155"
+          ],
+          "blocked_unobserved_explicit_evidence_ids": [],
+          "unobserved_explicit_id_request_count": 0,
+          "blocked_unobserved_explicit_id_count": 0,
+          "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+          "original_query_intent": "['E0037', 'E0039', 'E0043', 'E0124', 'E0142', 'E0151', 'E0155']",
+          "cleaned_query_intent": "['E0037', 'E0039', 'E0043', 'E0124', 'E0142', 'E0151', 'E0155']"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0021",
+            "E0026",
+            "E0027",
+            "E0028",
+            "E0029",
+            "E0035",
+            "E0037",
+            "E0038",
+            "E0039",
+            "E0041",
+            "E0042",
+            "E0043",
+            "E0053",
+            "E0090",
+            "E0092",
+            "E0100",
+            "E0105",
+            "E0106",
+            "E0108",
+            "E0109",
+            "E0110",
+            "E0111",
+            "E0119",
+            "E0121",
+            "E0128",
+            "E0129",
+            "E0133",
+            "E0134",
+            "E0135",
+            "E0139",
+            "E0151",
+            "E0155"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0027",
+              "score": 1.4606
+            },
+            {
+              "evidence_id": "E0028",
+              "score": 1.4553
+            },
+            {
+              "evidence_id": "E0155",
+              "score": 1.3141
+            },
+            {
+              "evidence_id": "E0105",
+              "score": 1.3003
+            },
+            {
+              "evidence_id": "E0106",
+              "score": 1.2967
+            },
+            {
+              "evidence_id": "E0038",
+              "score": 1.289
+            },
+            {
+              "evidence_id": "E0133",
+              "score": 1.252
+            },
+            {
+              "evidence_id": "E0092",
+              "score": 1.2516
+            },
+            {
+              "evidence_id": "E0039",
+              "score": 1.2283
+            },
+            {
+              "evidence_id": "E0037",
+              "score": 1.228
+            },
+            {
+              "evidence_id": "E0041",
+              "score": 1.2269
+            },
+            {
+              "evidence_id": "E0042",
+              "score": 1.2269
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.1427
+            },
+            {
+              "evidence_id": "E0135",
+              "score": 1.1427
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 1.0836
+            },
+            {
+              "evidence_id": "E0151",
+              "score": 0.9934
+            },
+            {
+              "evidence_id": "E0100",
+              "score": 0.9869
+            },
+            {
+              "evidence_id": "E0053",
+              "score": 0.9867
+            },
+            {
+              "evidence_id": "E0043",
+              "score": 0.9833
+            },
+            {
+              "evidence_id": "E0139",
+              "score": 0.9812
+            },
+            {
+              "evidence_id": "E0021",
+              "score": 0.9764
+            },
+            {
+              "evidence_id": "E0090",
+              "score": 0.9017
+            },
+            {
+              "evidence_id": "E0035",
+              "score": 0.8183
+            },
+            {
+              "evidence_id": "E0129",
+              "score": 0.8183
+            },
+            {
+              "evidence_id": "E0109",
+              "score": 0.588
+            },
+            {
+              "evidence_id": "E0111",
+              "score": 0.5818
+            },
+            {
+              "evidence_id": "E0110",
+              "score": 0.5738
+            },
+            {
+              "evidence_id": "E0134",
+              "score": 0.5687
+            },
+            {
+              "evidence_id": "E0128",
+              "score": 0.5679
+            },
+            {
+              "evidence_id": "E0108",
+              "score": 0.5674
+            },
+            {
+              "evidence_id": "E0121",
+              "score": 0.5671
+            },
+            {
+              "evidence_id": "E0119",
+              "score": 0.5589
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "retrieve Windows event cards with Sysmon EventID 1 or Security EventID 4688 for host WORKSTATION-C.corp.example between 2020-05-02T08:00:00Z and 2020-05-02T08:30:00Z to capture process creation, command lines, and potential malicious binaries",
+          "cleaned_query_intent": "retrieve Windows event cards with Sysmon EventID 1 or Security EventID 4688 for host WORKSTATION-C.corp.example between 2020-05-02T08:00:00Z and 2020-05-02T08:30:00Z to capture process creation, command lines, and potential malicious binaries"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0012",
+            "E0021",
+            "E0026",
+            "E0027",
+            "E0028",
+            "E0029",
+            "E0032",
+            "E0042",
+            "E0043",
+            "E0053",
+            "E0060",
+            "E0072",
+            "E0080",
+            "E0081",
+            "E0084",
+            "E0085",
+            "E0086",
+            "E0089",
+            "E0099",
+            "E0100",
+            "E0101",
+            "E0105",
+            "E0117",
+            "E0118",
+            "E0139",
+            "E0142",
+            "E0150",
+            "E0151",
+            "E0155",
+            "E0160",
+            "E0162",
+            "E0164"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0027",
+              "score": 1.3685
+            },
+            {
+              "evidence_id": "E0028",
+              "score": 1.3647
+            },
+            {
+              "evidence_id": "E0155",
+              "score": 1.2682
+            },
+            {
+              "evidence_id": "E0105",
+              "score": 1.2598
+            },
+            {
+              "evidence_id": "E0089",
+              "score": 1.1994
+            },
+            {
+              "evidence_id": "E0042",
+              "score": 1.1943
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.1328
+            },
+            {
+              "evidence_id": "E0086",
+              "score": 1.1328
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 1.0778
+            },
+            {
+              "evidence_id": "E0084",
+              "score": 1.0778
+            },
+            {
+              "evidence_id": "E0099",
+              "score": 1.0778
+            },
+            {
+              "evidence_id": "E0101",
+              "score": 1.0778
+            },
+            {
+              "evidence_id": "E0100",
+              "score": 1.0291
+            },
+            {
+              "evidence_id": "E0043",
+              "score": 1.0106
+            },
+            {
+              "evidence_id": "E0072",
+              "score": 0.9912
+            },
+            {
+              "evidence_id": "E0085",
+              "score": 0.9885
+            },
+            {
+              "evidence_id": "E0164",
+              "score": 0.9829
+            },
+            {
+              "evidence_id": "E0139",
+              "score": 0.9811
+            },
+            {
+              "evidence_id": "E0160",
+              "score": 0.9806
+            },
+            {
+              "evidence_id": "E0080",
+              "score": 0.9757
+            },
+            {
+              "evidence_id": "E0081",
+              "score": 0.9756
+            },
+            {
+              "evidence_id": "E0162",
+              "score": 0.9741
+            },
+            {
+              "evidence_id": "E0053",
+              "score": 0.9621
+            },
+            {
+              "evidence_id": "E0021",
+              "score": 0.9586
+            },
+            {
+              "evidence_id": "E0151",
+              "score": 0.9547
+            },
+            {
+              "evidence_id": "E0060",
+              "score": 0.9515
+            },
+            {
+              "evidence_id": "E0142",
+              "score": 0.9477
+            },
+            {
+              "evidence_id": "E0012",
+              "score": 0.9476
+            },
+            {
+              "evidence_id": "E0150",
+              "score": 0.9452
+            },
+            {
+              "evidence_id": "E0117",
+              "score": 0.9368
+            },
+            {
+              "evidence_id": "E0118",
+              "score": 0.9362
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 0.9324
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "retrieve Windows event cards with EventID 1 (Sysmon process creation) or EventID 4688 (Security process creation) on host WORKSTATION-C.corp.example between 2020-05-02T08:00:00Z and 2020-05-02T08:30:00Z, focusing on processes named powershell.exe, cmd.exe, wscript.exe, wmiprvse.exe, svchost.exe, and any child processes",
+          "cleaned_query_intent": "retrieve Windows event cards with EventID 1 (Sysmon process creation) or EventID 4688 (Security process creation) on host WORKSTATION-C.corp.example between 2020-05-02T08:00:00Z and 2020-05-02T08:30:00Z, focusing on processes named powershell.exe, cmd.exe, wscript.exe, wmiprvse.exe, svchost.exe, and any child processes"
+        }
+      ]
+    },
+    "latency_sec": 45.280689001083374
+  }
+}

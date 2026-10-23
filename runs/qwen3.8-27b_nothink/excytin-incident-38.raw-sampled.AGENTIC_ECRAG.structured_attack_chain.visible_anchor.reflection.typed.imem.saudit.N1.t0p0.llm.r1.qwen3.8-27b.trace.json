@@ -1,0 +1,2600 @@
+{
+  "controller_version": "agentic_reconstruction_v3",
+  "config": {
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "grounding_check": true,
+    "json_repair_attempts": 2,
+    "no_new_evidence_patience": 3,
+    "provider": "kimi",
+    "model": "qwen3.8-27b",
+    "temperature": 0.0,
+    "num_predict": 16384,
+    "max_tokens": 16384,
+    "num_ctx": 40960,
+    "thinking": "disabled",
+    "reasoning_effort": null,
+    "response_format": "{\"type\": \"json_object\"}",
+    "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+    "system_wrapper_present": true,
+    "model_digest": null,
+    "model_quant": null,
+    "max_turns": 15,
+    "top_k_per_query": 32,
+    "prompt_profile": "visible_anchor"
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "thought": "No evidence has been observed yet. I need to start by querying for the most common attack-relevant signals such as process creation, network connections, or authentication events to identify the initial foothold and subsequent actions.",
+      "action": "query",
+      "query_intent": "step support evidence Find process creation events, network connections, or authentication events that indicate initial access or execution.",
+      "action_type": "query_evidence",
+      "selected_evidence_ids": [
+        "E0309",
+        "E0327",
+        "E0313",
+        "E0343",
+        "E0043",
+        "E0148",
+        "E0149",
+        "E0150",
+        "E0151",
+        "E0152",
+        "E0153",
+        "E0155",
+        "E0159",
+        "E0160",
+        "E0161",
+        "E0162",
+        "E0172",
+        "E0330",
+        "E0331",
+        "E0332",
+        "E0333",
+        "E0335",
+        "E0336",
+        "E0367",
+        "E0368",
+        "E0154",
+        "E0167",
+        "E0168",
+        "E0225",
+        "E0147",
+        "E0092",
+        "E0095"
+      ],
+      "latency_sec": 1.1791400909423828,
+      "parse_error": null,
+      "json_repair_attempts": 0,
+      "json_repair_success": false
+    },
+    {
+      "turn": 2,
+      "thought": "I have observed a clear sequence of events: 1) A PowerShell script (YreianBackdoor.ps1) launches WINWORD.EXE with a malicious .docm file on vnevado-win10e. 2) This triggers 'Suspicious PowerShell download or encoded command execution' alerts on vnevado-win10e, involving base64 encoded commands and connection to 72.5.72.208. 3) Later, on vnevado-win11a, a PowerShell command downloads 'WinATP-Intro-Fileless.txt' from a blob storage URL. 4) This is followed by 'Suspicious process injection observed' alerts on vnevado-win11a, where PowerShell injects code into Notepad.exe. 5) There is also a 'Suspicious Application Window Discovery' alert on vnevado-win11a. I need to verify if there are more distinct steps, particularly around the initial access or lateral movement, and confirm the causal links between the hosts. The current evidence suggests two main hosts involved: vnevado-win10e and vnevado-win11a. I will query for more details on the initial access and any other distinct actions.",
+      "action": "query",
+      "query_intent": "step support evidence Find evidence of initial access, lateral movement, or other distinct attacker actions on vnevado-win10e and vnevado-win11a, including file drops, registry changes, or network connections not yet captured.",
+      "action_type": "query_evidence",
+      "selected_evidence_ids": [
+        "E0309",
+        "E0327",
+        "E0313",
+        "E0343",
+        "E0148",
+        "E0149",
+        "E0150",
+        "E0151",
+        "E0152",
+        "E0153",
+        "E0155",
+        "E0156",
+        "E0158",
+        "E0159",
+        "E0160",
+        "E0161",
+        "E0162",
+        "E0163",
+        "E0164",
+        "E0166",
+        "E0172",
+        "E0330",
+        "E0154",
+        "E0167",
+        "E0033",
+        "E0036",
+        "E0037",
+        "E0052",
+        "E0141",
+        "E0145",
+        "E0225",
+        "E0038"
+      ],
+      "latency_sec": 10.927071809768677,
+      "parse_error": null,
+      "json_repair_attempts": 0,
+      "json_repair_success": false
+    },
+    {
+      "turn": 3,
+      "thought": "I need to inspect the evidence for the 'Powershell dropped a suspicious file' alert (E0166, E0168) and the 'Suspicious process executed PowerShell command' alert (E0158) to determine if they represent distinct attack steps. E0166 shows a file 'WinATP-Intro-Backdoor.exe' dropped on the desktop, which is a distinct action from the encoded command execution in S2. E0158 is associated with a different AlertId, suggesting a separate event. I also need to check if the 'Suspicious Application Window Discovery' (E0309) is a distinct discovery step on vnevado-win11a.",
+      "action": "query",
+      "query_intent": "inspect_evidence Inspect E0166, E0168, E0158, E0309, E0313, E0343 to determine distinct attack steps and causal links.",
+      "action_type": "inspect_evidence",
+      "selected_evidence_ids": [
+        "E0166",
+        "E0168",
+        "E0158",
+        "E0309",
+        "E0313",
+        "E0343"
+      ],
+      "latency_sec": 10.133476257324219,
+      "parse_error": null,
+      "json_repair_attempts": 0,
+      "json_repair_success": false
+    },
+    {
+      "turn": 4,
+      "thought": "I have identified several distinct attack steps that are currently missing from the chain. Specifically: 1) The execution of the PowerShell script (YreianBackdoor.ps1) which initiated the attack (E0033, E0036, E0037). 2) The download of the malicious document (RS4_WinATP-Intro-Invoice.docm) via Invoke-WebRequest (E0037, E0052, E0145). 3) The dropping of the backdoor executable (WinATP-Intro-Backdoor.exe) on the desktop (E0166, E0168). 4) The discovery of application windows on vnevado-win11a (E0309). 5) The unexpected behavior of Notepad.exe connecting to C2 (E0343). I will now update the working chain to include these fine-grained steps and adjust the causal edges.",
+      "action": "submit",
+      "query_intent": "",
+      "action_type": "submit",
+      "selected_evidence_ids": [],
+      "latency_sec": 17.482563495635986,
+      "parse_error": null,
+      "json_repair_attempts": 0,
+      "json_repair_success": false
+    }
+  ],
+  "observations": [
+    {
+      "turn": 1,
+      "kernel": "ECRAG",
+      "query_intent": "step support evidence Find process creation events, network connections, or authentication events that indicate initial access or execution.",
+      "selected_evidence_ids": [
+        "E0309",
+        "E0327",
+        "E0313",
+        "E0343",
+        "E0043",
+        "E0148",
+        "E0149",
+        "E0150",
+        "E0151",
+        "E0152",
+        "E0153",
+        "E0155",
+        "E0159",
+        "E0160",
+        "E0161",
+        "E0162",
+        "E0172",
+        "E0330",
+        "E0331",
+        "E0332",
+        "E0333",
+        "E0335",
+        "E0336",
+        "E0367",
+        "E0368",
+        "E0154",
+        "E0167",
+        "E0168",
+        "E0225",
+        "E0147",
+        "E0092",
+        "E0095"
+      ],
+      "retrieval_note": {
+        "kernel": "ECRAG",
+        "mode": "step_query_evidence_centric_expand_rerank",
+        "selected_evidence_ids": [
+          "E0309",
+          "E0327",
+          "E0313",
+          "E0343",
+          "E0043",
+          "E0148",
+          "E0149",
+          "E0150",
+          "E0151",
+          "E0152",
+          "E0153",
+          "E0155",
+          "E0159",
+          "E0160",
+          "E0161",
+          "E0162",
+          "E0172",
+          "E0330",
+          "E0331",
+          "E0332",
+          "E0333",
+          "E0335",
+          "E0336",
+          "E0367",
+          "E0368",
+          "E0154",
+          "E0167",
+          "E0168",
+          "E0225",
+          "E0147",
+          "E0092",
+          "E0095"
+        ],
+        "scores": [
+          {
+            "evidence_id": "E0313",
+            "score": 3.1842
+          },
+          {
+            "evidence_id": "E0327",
+            "score": 3.1646
+          },
+          {
+            "evidence_id": "E0309",
+            "score": 3.1539
+          },
+          {
+            "evidence_id": "E0343",
+            "score": 3.0216
+          },
+          {
+            "evidence_id": "E0161",
+            "score": 1.5381
+          },
+          {
+            "evidence_id": "E0149",
+            "score": 1.5341
+          },
+          {
+            "evidence_id": "E0336",
+            "score": 1.4784
+          },
+          {
+            "evidence_id": "E0332",
+            "score": 1.4779
+          },
+          {
+            "evidence_id": "E0367",
+            "score": 1.4736
+          },
+          {
+            "evidence_id": "E0172",
+            "score": 1.4
+          },
+          {
+            "evidence_id": "E0148",
+            "score": 1.3311
+          },
+          {
+            "evidence_id": "E0167",
+            "score": 1.3032
+          },
+          {
+            "evidence_id": "E0154",
+            "score": 1.2958
+          },
+          {
+            "evidence_id": "E0160",
+            "score": 1.2932
+          },
+          {
+            "evidence_id": "E0150",
+            "score": 1.287
+          },
+          {
+            "evidence_id": "E0159",
+            "score": 1.2842
+          },
+          {
+            "evidence_id": "E0155",
+            "score": 1.2838
+          },
+          {
+            "evidence_id": "E0162",
+            "score": 1.2821
+          },
+          {
+            "evidence_id": "E0153",
+            "score": 1.281
+          },
+          {
+            "evidence_id": "E0151",
+            "score": 1.2793
+          },
+          {
+            "evidence_id": "E0152",
+            "score": 1.2787
+          },
+          {
+            "evidence_id": "E0225",
+            "score": 1.25
+          },
+          {
+            "evidence_id": "E0330",
+            "score": 1.2081
+          },
+          {
+            "evidence_id": "E0168",
+            "score": 1.15
+          },
+          {
+            "evidence_id": "E0335",
+            "score": 0.9777
+          },
+          {
+            "evidence_id": "E0333",
+            "score": 0.9774
+          },
+          {
+            "evidence_id": "E0368",
+            "score": 0.9741
+          },
+          {
+            "evidence_id": "E0043",
+            "score": 0.9565
+          },
+          {
+            "evidence_id": "E0147",
+            "score": 0.75
+          },
+          {
+            "evidence_id": "E0331",
+            "score": 0.7143
+          },
+          {
+            "evidence_id": "E0092",
+            "score": 0.5802
+          },
+          {
+            "evidence_id": "E0095",
+            "score": 0.5802
+          }
+        ],
+        "action_type": "query_evidence",
+        "original_query_intent": "Find process creation events, network connections, or authentication events that indicate initial access or execution.",
+        "cleaned_query_intent": "Find process creation events, network connections, or authentication events that indicate initial access or execution."
+      }
+    },
+    {
+      "turn": 2,
+      "kernel": "ECRAG",
+      "query_intent": "step support evidence Find evidence of initial access, lateral movement, or other distinct attacker actions on vnevado-win10e and vnevado-win11a, including file drops, registry changes, or network connections not yet captured.",
+      "selected_evidence_ids": [
+        "E0309",
+        "E0327",
+        "E0313",
+        "E0343",
+        "E0148",
+        "E0149",
+        "E0150",
+        "E0151",
+        "E0152",
+        "E0153",
+        "E0155",
+        "E0156",
+        "E0158",
+        "E0159",
+        "E0160",
+        "E0161",
+        "E0162",
+        "E0163",
+        "E0164",
+        "E0166",
+        "E0172",
+        "E0330",
+        "E0154",
+        "E0167",
+        "E0033",
+        "E0036",
+        "E0037",
+        "E0052",
+        "E0141",
+        "E0145",
+        "E0225",
+        "E0038"
+      ],
+      "retrieval_note": {
+        "kernel": "ECRAG",
+        "mode": "step_query_evidence_centric_expand_rerank",
+        "selected_evidence_ids": [
+          "E0309",
+          "E0327",
+          "E0313",
+          "E0343",
+          "E0148",
+          "E0149",
+          "E0150",
+          "E0151",
+          "E0152",
+          "E0153",
+          "E0155",
+          "E0156",
+          "E0158",
+          "E0159",
+          "E0160",
+          "E0161",
+          "E0162",
+          "E0163",
+          "E0164",
+          "E0166",
+          "E0172",
+          "E0330",
+          "E0154",
+          "E0167",
+          "E0033",
+          "E0036",
+          "E0037",
+          "E0052",
+          "E0141",
+          "E0145",
+          "E0225",
+          "E0038"
+        ],
+        "scores": [
+          {
+            "evidence_id": "E0309",
+            "score": 3.1634
+          },
+          {
+            "evidence_id": "E0313",
+            "score": 3.0712
+          },
+          {
+            "evidence_id": "E0327",
+            "score": 3.0635
+          },
+          {
+            "evidence_id": "E0343",
+            "score": 3.0203
+          },
+          {
+            "evidence_id": "E0156",
+            "score": 1.4934
+          },
+          {
+            "evidence_id": "E0161",
+            "score": 1.4681
+          },
+          {
+            "evidence_id": "E0149",
+            "score": 1.4666
+          },
+          {
+            "evidence_id": "E0158",
+            "score": 1.4
+          },
+          {
+            "evidence_id": "E0172",
+            "score": 1.4
+          },
+          {
+            "evidence_id": "E0163",
+            "score": 1.2688
+          },
+          {
+            "evidence_id": "E0160",
+            "score": 1.2541
+          },
+          {
+            "evidence_id": "E0150",
+            "score": 1.2517
+          },
+          {
+            "evidence_id": "E0225",
+            "score": 1.25
+          },
+          {
+            "evidence_id": "E0166",
+            "score": 1.2463
+          },
+          {
+            "evidence_id": "E0155",
+            "score": 1.2442
+          },
+          {
+            "evidence_id": "E0164",
+            "score": 1.2435
+          },
+          {
+            "evidence_id": "E0152",
+            "score": 1.2407
+          },
+          {
+            "evidence_id": "E0167",
+            "score": 1.2248
+          },
+          {
+            "evidence_id": "E0154",
+            "score": 1.222
+          },
+          {
+            "evidence_id": "E0159",
+            "score": 1.2209
+          },
+          {
+            "evidence_id": "E0151",
+            "score": 1.2187
+          },
+          {
+            "evidence_id": "E0148",
+            "score": 1.2116
+          },
+          {
+            "evidence_id": "E0162",
+            "score": 1.1956
+          },
+          {
+            "evidence_id": "E0153",
+            "score": 1.1952
+          },
+          {
+            "evidence_id": "E0330",
+            "score": 1.15
+          },
+          {
+            "evidence_id": "E0037",
+            "score": 1.0326
+          },
+          {
+            "evidence_id": "E0145",
+            "score": 1.0318
+          },
+          {
+            "evidence_id": "E0052",
+            "score": 1.0308
+          },
+          {
+            "evidence_id": "E0038",
+            "score": 1.0237
+          },
+          {
+            "evidence_id": "E0033",
+            "score": 0.7832
+          },
+          {
+            "evidence_id": "E0036",
+            "score": 0.7828
+          },
+          {
+            "evidence_id": "E0141",
+            "score": 0.7822
+          }
+        ],
+        "action_type": "query_evidence",
+        "original_query_intent": "Find evidence of initial access, lateral movement, or other distinct attacker actions on vnevado-win10e and vnevado-win11a, including file drops, registry changes, or network connections not yet captured.",
+        "cleaned_query_intent": "Find evidence of initial access, lateral movement, or other distinct attacker actions on vnevado-win10e and vnevado-win11a, including file drops, registry changes, or network connections not yet captured."
+      }
+    },
+    {
+      "turn": 3,
+      "kernel": "ECRAG+INSPECT_EVIDENCE",
+      "query_intent": "inspect_evidence Inspect E0166, E0168, E0158, E0309, E0313, E0343 to determine distinct attack steps and causal links.",
+      "selected_evidence_ids": [
+        "E0166",
+        "E0168",
+        "E0158",
+        "E0309",
+        "E0313",
+        "E0343"
+      ],
+      "retrieval_note": {
+        "kernel": "ECRAG",
+        "mode": "typed_inspect_evidence_full_cards",
+        "action_type": "inspect_evidence",
+        "selected_evidence_ids": [
+          "E0166",
+          "E0168",
+          "E0158",
+          "E0309",
+          "E0313",
+          "E0343"
+        ],
+        "no_hidden_fields_available": true,
+        "explicit_evidence_ids": [
+          "E0166",
+          "E0168",
+          "E0158",
+          "E0309",
+          "E0313",
+          "E0343"
+        ],
+        "allowed_explicit_evidence_ids": [
+          "E0166",
+          "E0168",
+          "E0158",
+          "E0309",
+          "E0313",
+          "E0343"
+        ],
+        "blocked_unobserved_explicit_evidence_ids": [],
+        "unobserved_explicit_id_request_count": 0,
+        "blocked_unobserved_explicit_id_count": 0,
+        "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+        "original_query_intent": "Inspect E0166, E0168, E0158, E0309, E0313, E0343 to determine distinct attack steps and causal links.",
+        "cleaned_query_intent": "Inspect E0166, E0168, E0158, E0309, E0313, E0343 to determine distinct attack steps and causal links."
+      }
+    }
+  ],
+  "raw_responses": [
+    {
+      "turn": 1,
+      "phase": "controller",
+      "raw": "{\n  \"thought\": \"No evidence has been observed yet. I need to start by querying for the most common attack-relevant signals such as process creation, network connections, or authentication events to identify the initial foothold and subsequent actions.\",\n  \"action\": \"query_evidence\",\n  \"query_intent\": \"Find process creation events, network connections, or authentication events that indicate initial access or execution.\",\n  \"working_chain\": {\n    \"incident_summary\": \"\",\n    \"attack_chain\": [],\n    \"causal_edges\": []\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 4319,
+        "output_tokens": 119,
+        "total_tokens": 4438,
+        "finish_reason": "stop",
+        "prompt_chars": 18747,
+        "output_chars": 525
+      }
+    },
+    {
+      "turn": 2,
+      "phase": "controller",
+      "raw": "{\n  \"thought\": \"I have observed a clear sequence of events: 1) A PowerShell script (YreianBackdoor.ps1) launches WINWORD.EXE with a malicious .docm file on vnevado-win10e. 2) This triggers 'Suspicious PowerShell download or encoded command execution' alerts on vnevado-win10e, involving base64 encoded commands and connection to 72.5.72.208. 3) Later, on vnevado-win11a, a PowerShell command downloads 'WinATP-Intro-Fileless.txt' from a blob storage URL. 4) This is followed by 'Suspicious process injection observed' alerts on vnevado-win11a, where PowerShell injects code into Notepad.exe. 5) There is also a 'Suspicious Application Window Discovery' alert on vnevado-win11a. I need to verify if there are more distinct steps, particularly around the initial access or lateral movement, and confirm the causal links between the hosts. The current evidence suggests two main hosts involved: vnevado-win10e and vnevado-win11a. I will query for more details on the initial access and any other distinct actions.\",\n  \"action\": \"query_evidence\",\n  \"query_intent\": \"Find evidence of initial access, lateral movement, or other distinct attacker actions on vnevado-win10e and vnevado-win11a, including file drops, registry changes, or network connections not yet captured.\",\n  \"working_chain\": {\n    \"incident_summary\": \"An attack chain involving malicious document execution and PowerShell-based fileless malware deployment across two hosts (vnevado-win10e and vnevado-win11a).\",\n    \"attack_chain\": [\n      {\n        \"step_id\": \"S1\",\n        \"order\": 1,\n        \"attack_step\": \"Execute malicious document via WINWORD.EXE\",\n        \"step_description\": \"WINWORD.EXE was launched with a malicious .docm file (RS4_WinATP-Intro-Invoice.docm) initiated by a PowerShell script (YreianBackdoor.ps1) on vnevado-win10e.\",\n        \"tactic\": \"Execution\",\n        \"technique_id\": \"T1204.002\",\n        \"technique_name\": \"Malicious File\",\n        \"entities\": {\n          \"files\": [\n            \"RS4_WinATP-Intro-Invoice.docm\",\n            \"YreianBackdoor.ps1\"\n          ],\n          \"processes\": [\n            \"WINWORD.EXE\",\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0147\",\n          \"E0043\",\n          \"E0148\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S2\",\n        \"order\": 2,\n        \"attack_step\": \"Execute encoded PowerShell command\",\n        \"step_description\": \"A suspicious PowerShell command with base64 encoded content was executed on vnevado-win10e, connecting to remote IP 72.5.72.208.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"ips\": [\n            \"72.5.72.208\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0153\",\n          \"E0154\",\n          \"E0149\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S3\",\n        \"order\": 3,\n        \"attack_step\": \"Download fileless payload from blob storage\",\n        \"step_description\": \"PowerShell on vnevado-win11a downloaded 'WinATP-Intro-Fileless.txt' from a Microsoft Azure Blob Storage URL.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"files\": [\n            \"WinATP-Intro-Fileless.txt\"\n          ],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"urls\": [\n            \"https://wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/WinATP-Intro-Fileless.txt\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0225\",\n          \"E0330\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S4\",\n        \"order\": 4,\n        \"attack_step\": \"Inject code into Notepad.exe\",\n        \"step_description\": \"Suspicious process injection was observed on vnevado-win11a, where PowerShell injected code into Notepad.exe.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1055\",\n        \"technique_name\": \"Process Injection\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\",\n            \"Notepad.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0327\",\n          \"E0332\",\n          \"E0333\"\n        ],\n        \"confidence\": \"high\"\n      }\n    ],\n    \"causal_edges\": [\n      {\n        \"source\": \"S1\",\n        \"target\": \"S2\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0147\",\n          \"E0153\"\n        ]\n      },\n      {\n        \"source\": \"S2\",\n        \"target\": \"S3\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0153\",\n          \"E0225\"\n        ]\n      },\n      {\n        \"source\": \"S3\",\n        \"target\": \"S4\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0225\",\n          \"E0327\"\n        ]\n      }\n    ]\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 18613,
+        "output_tokens": 1588,
+        "total_tokens": 20201,
+        "finish_reason": "stop",
+        "prompt_chars": 51377,
+        "output_chars": 5337
+      }
+    },
+    {
+      "turn": 3,
+      "phase": "controller",
+      "raw": "{\n  \"thought\": \"I need to inspect the evidence for the 'Powershell dropped a suspicious file' alert (E0166, E0168) and the 'Suspicious process executed PowerShell command' alert (E0158) to determine if they represent distinct attack steps. E0166 shows a file 'WinATP-Intro-Backdoor.exe' dropped on the desktop, which is a distinct action from the encoded command execution in S2. E0158 is associated with a different AlertId, suggesting a separate event. I also need to check if the 'Suspicious Application Window Discovery' (E0309) is a distinct discovery step on vnevado-win11a.\",\n  \"action\": \"inspect_evidence\",\n  \"query_intent\": \"Inspect E0166, E0168, E0158, E0309, E0313, E0343 to determine distinct attack steps and causal links.\",\n  \"working_chain\": {\n    \"incident_summary\": \"An attack chain involving malicious document execution and PowerShell-based fileless malware deployment across two hosts (vnevado-win10e and vnevado-win11a).\",\n    \"attack_chain\": [\n      {\n        \"step_id\": \"S1\",\n        \"order\": 1,\n        \"attack_step\": \"Execute malicious document via WINWORD.EXE\",\n        \"step_description\": \"WINWORD.EXE was launched with a malicious .docm file (RS4_WinATP-Intro-Invoice.docm) initiated by a PowerShell script (YreianBackdoor.ps1) on vnevado-win10e.\",\n        \"tactic\": \"Execution\",\n        \"technique_id\": \"T1204.002\",\n        \"technique_name\": \"Malicious File\",\n        \"entities\": {\n          \"files\": [\n            \"RS4_WinATP-Intro-Invoice.docm\",\n            \"YreianBackdoor.ps1\"\n          ],\n          \"processes\": [\n            \"WINWORD.EXE\",\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0147\",\n          \"E0043\",\n          \"E0148\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S2\",\n        \"order\": 2,\n        \"attack_step\": \"Execute encoded PowerShell command\",\n        \"step_description\": \"A suspicious PowerShell command with base64 encoded content was executed on vnevado-win10e, connecting to remote IP 72.5.72.208.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"ips\": [\n            \"72.5.72.208\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0153\",\n          \"E0154\",\n          \"E0149\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S3\",\n        \"order\": 3,\n        \"attack_step\": \"Download fileless payload from blob storage\",\n        \"step_description\": \"PowerShell on vnevado-win11a downloaded 'WinATP-Intro-Fileless.txt' from a Microsoft Azure Blob Storage URL.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"files\": [\n            \"WinATP-Intro-Fileless.txt\"\n          ],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"urls\": [\n            \"https://wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/WinATP-Intro-Fileless.txt\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0225\",\n          \"E0330\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S4\",\n        \"order\": 4,\n        \"attack_step\": \"Inject code into Notepad.exe\",\n        \"step_description\": \"Suspicious process injection was observed on vnevado-win11a, where PowerShell injected code into Notepad.exe.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1055\",\n        \"technique_name\": \"Process Injection\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\",\n            \"Notepad.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0327\",\n          \"E0332\",\n          \"E0333\"\n        ],\n        \"confidence\": \"high\"\n      }\n    ],\n    \"causal_edges\": [\n      {\n        \"source\": \"S1\",\n        \"target\": \"S2\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0147\",\n          \"E0153\"\n        ]\n      },\n      {\n        \"source\": \"S2\",\n        \"target\": \"S3\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0153\",\n          \"E0225\"\n        ]\n      },\n      {\n        \"source\": \"S3\",\n        \"target\": \"S4\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0225\",\n          \"E0327\"\n        ]\n      }\n    ]\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 22113,
+        "output_tokens": 1482,
+        "total_tokens": 23595,
+        "finish_reason": "stop",
+        "prompt_chars": 61174,
+        "output_chars": 4806
+      }
+    },
+    {
+      "turn": 4,
+      "phase": "controller",
+      "raw": "{\n  \"thought\": \"I have identified several distinct attack steps that are currently missing from the chain. Specifically: 1) The execution of the PowerShell script (YreianBackdoor.ps1) which initiated the attack (E0033, E0036, E0037). 2) The download of the malicious document (RS4_WinATP-Intro-Invoice.docm) via Invoke-WebRequest (E0037, E0052, E0145). 3) The dropping of the backdoor executable (WinATP-Intro-Backdoor.exe) on the desktop (E0166, E0168). 4) The discovery of application windows on vnevado-win11a (E0309). 5) The unexpected behavior of Notepad.exe connecting to C2 (E0343). I will now update the working chain to include these fine-grained steps and adjust the causal edges.\",\n  \"action\": \"submit\",\n  \"query_intent\": \"\",\n  \"working_chain\": {\n    \"incident_summary\": \"An attack chain involving malicious document execution and PowerShell-based fileless malware deployment across two hosts (vnevado-win10e and vnevado-win11a).\",\n    \"attack_chain\": [\n      {\n        \"step_id\": \"S1\",\n        \"order\": 1,\n        \"attack_step\": \"Execute malicious PowerShell script\",\n        \"step_description\": \"A PowerShell script (YreianBackdoor.ps1) was executed on vnevado-win10e, initiating the attack chain.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"files\": [\n            \"YreianBackdoor.ps1\"\n          ],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0033\",\n          \"E0036\",\n          \"E0037\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S2\",\n        \"order\": 2,\n        \"attack_step\": \"Download malicious document\",\n        \"step_description\": \"The PowerShell script downloaded the malicious document 'RS4_WinATP-Intro-Invoice.docm' from a remote server.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"files\": [\n            \"RS4_WinATP-Intro-Invoice.docm\"\n          ],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0037\",\n          \"E0052\",\n          \"E0145\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S3\",\n        \"order\": 3,\n        \"attack_step\": \"Execute malicious document via WINWORD.EXE\",\n        \"step_description\": \"WINWORD.EXE was launched with the malicious .docm file (RS4_WinATP-Intro-Invoice.docm) on vnevado-win10e.\",\n        \"tactic\": \"Execution\",\n        \"technique_id\": \"T1204.002\",\n        \"technique_name\": \"Malicious File\",\n        \"entities\": {\n          \"files\": [\n            \"RS4_WinATP-Intro-Invoice.docm\"\n          ],\n          \"processes\": [\n            \"WINWORD.EXE\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0147\",\n          \"E0043\",\n          \"E0148\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S4\",\n        \"order\": 4,\n        \"attack_step\": \"Drop backdoor executable\",\n        \"step_description\": \"PowerShell dropped a suspicious file 'WinATP-Intro-Backdoor.exe' on the desktop of vnevado-win10e.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1027\",\n        \"technique_name\": \"Obfuscated Files or Information\",\n        \"entities\": {\n          \"files\": [\n            \"WinATP-Intro-Backdoor.exe\"\n          ],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0166\",\n          \"E0168\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S5\",\n        \"order\": 5,\n        \"attack_step\": \"Execute encoded PowerShell command\",\n        \"step_description\": \"A suspicious PowerShell command with base64 encoded content was executed on vnevado-win10e, connecting to remote IP 72.5.72.208.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"ips\": [\n            \"72.5.72.208\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0153\",\n          \"E0154\",\n          \"E0149\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S6\",\n        \"order\": 6,\n        \"attack_step\": \"Download fileless payload from blob storage\",\n        \"step_description\": \"PowerShell on vnevado-win11a downloaded 'WinATP-Intro-Fileless.txt' from a Microsoft Azure Blob Storage URL.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"files\": [\n            \"WinATP-Intro-Fileless.txt\"\n          ],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"urls\": [\n            \"https://wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/WinATP-Intro-Fileless.txt\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0225\",\n          \"E0330\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S7\",\n        \"order\": 7,\n        \"attack_step\": \"Discover application windows\",\n        \"step_description\": \"Suspicious application window discovery was observed on vnevado-win11a, indicating information gathering.\",\n        \"tactic\": \"Discovery\",\n        \"technique_id\": \"T1010\",\n        \"technique_name\": \"Application Window Discovery\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"accounts\": [\n            \"nathans\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0309\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S8\",\n        \"order\": 8,\n        \"attack_step\": \"Inject code into Notepad.exe\",\n        \"step_description\": \"Suspicious process injection was observed on vnevado-win11a, where PowerShell injected code into Notepad.exe.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1055\",\n        \"technique_name\": \"Process Injection\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\",\n            \"Notepad.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"accounts\": [\n            \"nathans\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0327\",\n          \"E0332\",\n          \"E0333\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S9\",\n        \"order\": 9,\n        \"attack_step\": \"Connect to C2 from Notepad.exe\",\n        \"step_description\": \"Unexpected behavior was observed where Notepad.exe, running with no command line arguments, connected to C2 servers 72.5.72.208 and 202.183.149.174.\",\n        \"tactic\": \"Command and Control\",\n        \"technique_id\": \"T1071\",\n        \"technique_name\": \"Application Layer Protocol\",\n        \"entities\": {\n          \"processes\": [\n            \"Notepad.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"ips\": [\n            \"72.5.72.208\",\n            \"202.183.149.174\"\n          ],\n          \"accounts\": [\n            \"nathans\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0343\"\n        ],\n        \"confidence\": \"high\"\n      }\n    ],\n    \"causal_edges\": [\n      {\n        \"source\": \"S1\",\n        \"target\": \"S2\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0033\",\n          \"E0037\"\n        ]\n      },\n      {\n        \"source\": \"S2\",\n        \"target\": \"S3\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0037\",\n          \"E0147\"\n        ]\n      },\n      {\n        \"source\": \"S3\",\n        \"target\": \"S4\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0147\",\n          \"E0166\"\n        ]\n      },\n      {\n        \"source\": \"S4\",\n        \"target\": \"S5\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0166\",\n          \"E0153\"\n        ]\n      },\n      {\n        \"source\": \"S5\",\n        \"target\": \"S6\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0153\",\n          \"E0225\"\n        ]\n      },\n      {\n        \"source\": \"S6\",\n        \"target\": \"S7\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0225\",\n          \"E0309\"\n        ]\n      },\n      {\n        \"source\": \"S7\",\n        \"target\": \"S8\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0309\",\n          \"E0327\"\n        ]\n      },\n      {\n        \"source\": \"S8\",\n        \"target\": \"S9\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0327\",\n          \"E0343\"\n        ]\n      }\n    ]\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 18034,
+        "output_tokens": 2969,
+        "total_tokens": 21003,
+        "finish_reason": "stop",
+        "prompt_chars": 51973,
+        "output_chars": 9566
+      }
+    },
+    {
+      "turn": 4,
+      "phase": "reflection",
+      "raw": "{\n  \"reflection\": {\n    \"issues\": [\n      \"S1 incorrectly identified 'YreianBackdoor.ps1' as the file; evidence E0033/E0036 shows the script is located in C:\\\\Scripts and is executed via powershell.exe, but the specific filename 'YreianBackdoor.ps1' is not explicitly confirmed in the provided evidence snippets, though the path C:\\\\Scripts is visible. More critically, S1 and S2 are merged or poorly separated. E0033 shows 'BrowserLaunchedToOpenUrl' initiated by powershell, while E0037 shows 'Invoke-WebRequest'. These are distinct actions: launching a browser vs downloading a file.\",\n      \"S2 cites E0037 and E0052. E0037 is at 14:31:32, E0052 is at 14:40:29. These are two separate download attempts or events. The current chain merges them or treats them as one step. They should be distinct or clearly supported as repeated actions. However, looking at the timestamps, E0033/E0036/E0037 are a cluster at 14:31. E0052 is later. E0141/E0145/E0147 are a cluster at 15:27. The chain currently mixes these.\",\n      \"S3 cites E0147 (ProcessCreated WINWORD.EXE at 15:27:52) and E0043 (WINWORD.EXE at 14:31:36). These are two separate instances of Word execution. The chain should separate the 14:31 activity from the 15:27 activity if they represent distinct attack phases or repeated attempts. Given the 'raw-sampled' nature, these likely represent two separate execution events of the malicious document.\",\n      \"S4 cites E0166/E0168 (File drop at 15:28:04). This is distinct from the 14:31 events.\",\n      \"S5 cites E0153/E0154/E0149 (PowerShell command at 15:28:03). This is temporally close to S4 but distinct in action (execution vs file drop).\",\n      \"S6 cites E0225 (PowerShell command on win11a at 15:31:26). This is a new host and new action.\",\n      \"S7 cites E0309 (Window Discovery on win11a at 15:49:16).\",\n      \"S8 cites E0327/E0332/E0333 (Process Injection on win11a at 15:49:51).\",\n      \"S9 cites E0343 (Unexpected behavior/C2 on win11a at 15:49:52).\",\n      \"Missing evidence: E0038 (Network connection at 14:31:32), E0141 (Browser launch at 15:27:51), E0150/E0160 (File evidence for docm), E0151/E0159 (Account evidence), E0152/E0155 (Machine evidence), E0161/E0172 (IP evidence), E0330/E0331 (URL/IP for win11a download), E0335/E0336 (Process evidence for win11a), E0367/E0368 (Later process events on win11a at 16:13).\",\n      \"The chain needs to be split into two main temporal clusters on win10e (14:31 and 15:27-15:28) and one cluster on win11a (15:31-15:49).\"\n    ],\n    \"changes\": [\n      \"Split S1 and S2 into distinct steps for the 14:31 activity: Browser Launch (E0033) and Web Request (E0037).\",\n      \"Add a step for the 15:27 activity on win10e: Browser Launch (E0141) and Web Request (E0145).\",\n      \"Separate the Word execution events: 14:31 (E0043) and 15:27 (E0147).\",\n      \"Refine S4/S5 to clearly associate the 15:28 file drop and PowerShell execution on win10e.\",\n      \"Refine S6 to include the URL evidence E0330 for the win11a download.\",\n      \"Ensure all causal edges reflect the temporal sequence and host changes.\"\n    ],\n    \"confidence\": \"medium\"\n  },\n  \"working_chain\": {\n    \"incident_summary\": \"An attack chain involving malicious document execution and PowerShell-based fileless malware deployment across two hosts (vnevado-win10e and vnevado-win11a). The attack began with PowerShell scripts on win10e launching browsers and downloading malicious documents, which were then executed via Word. This led to file drops and further PowerShell execution. The attack then moved to win11a, where PowerShell downloaded a fileless payload, performed discovery, injected code into Notepad, and established C2 connections.\",\n    \"attack_chain\": [\n      {\n        \"step_id\": \"S1\",\n        \"order\": 1,\n        \"attack_step\": \"Launch browser via PowerShell\",\n        \"step_description\": \"PowerShell on vnevado-win10e launched a browser to open a URL, likely as part of the initial access or payload delivery.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0033\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S2\",\n        \"order\": 2,\n        \"attack_step\": \"Download malicious document via PowerShell\",\n        \"step_description\": \"PowerShell on vnevado-win10e executed Invoke-WebRequest to download a file, likely the malicious document.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"files\": [\n            \"RS4_WinATP-Intro-Invoice.docm\"\n          ],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0037\",\n          \"E0052\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S3\",\n        \"order\": 3,\n        \"attack_step\": \"Execute malicious document via WINWORD.EXE\",\n        \"step_description\": \"WINWORD.EXE was launched on vnevado-win10e to open the malicious .docm file, triggering the embedded macro or code.\",\n        \"tactic\": \"Execution\",\n        \"technique_id\": \"T1204.002\",\n        \"technique_name\": \"Malicious File\",\n        \"entities\": {\n          \"files\": [\n            \"RS4_WinATP-Intro-Invoice.docm\"\n          ],\n          \"processes\": [\n            \"WINWORD.EXE\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0043\",\n          \"E0147\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S4\",\n        \"order\": 4,\n        \"attack_step\": \"Drop backdoor executable\",\n        \"step_description\": \"PowerShell dropped a suspicious file 'WinATP-Intro-Backdoor.exe' on the desktop of vnevado-win10e.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1027\",\n        \"technique_name\": \"Obfuscated Files or Information\",\n        \"entities\": {\n          \"files\": [\n            \"WinATP-Intro-Backdoor.exe\"\n          ],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0166\",\n          \"E0168\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S5\",\n        \"order\": 5,\n        \"attack_step\": \"Execute encoded PowerShell command\",\n        \"step_description\": \"A suspicious PowerShell command with base64 encoded content was executed on vnevado-win10e, connecting to remote IP 72.5.72.208.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"ips\": [\n            \"72.5.72.208\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0153\",\n          \"E0154\",\n          \"E0149\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S6\",\n        \"order\": 6,\n        \"attack_step\": \"Download fileless payload from blob storage\",\n        \"step_description\": \"PowerShell on vnevado-win11a downloaded 'WinATP-Intro-Fileless.txt' from a Microsoft Azure Blob Storage URL.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"files\": [\n            \"WinATP-Intro-Fileless.txt\"\n          ],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"urls\": [\n            \"https://wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/WinATP-Intro-Fileless.txt\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0225\",\n          \"E0330\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S7\",\n        \"order\": 7,\n        \"attack_step\": \"Discover application windows\",\n        \"step_description\": \"Suspicious application window discovery was observed on vnevado-win11a, indicating information gathering.\",\n        \"tactic\": \"Discovery\",\n        \"technique_id\": \"T1010\",\n        \"technique_name\": \"Application Window Discovery\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"accounts\": [\n            \"nathans\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0309\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S8\",\n        \"order\": 8,\n        \"attack_step\": \"Inject code into Notepad.exe\",\n        \"step_description\": \"Suspicious process injection was observed on vnevado-win11a, where PowerShell injected code into Notepad.exe.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1055\",\n        \"technique_name\": \"Process Injection\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\",\n            \"Notepad.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"accounts\": [\n            \"nathans\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0327\",\n          \"E0332\",\n          \"E0333\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S9\",\n        \"order\": 9,\n        \"attack_step\": \"Connect to C2 from Notepad.exe\",\n        \"step_description\": \"Unexpected behavior was observed where Notepad.exe, running with no command line arguments, connected to C2 servers 72.5.72.208 and 202.183.149.174.\",\n        \"tactic\": \"Command and Control\",\n        \"technique_id\": \"T1071\",\n        \"technique_name\": \"Application Layer Protocol\",\n        \"entities\": {\n          \"processes\": [\n            \"Notepad.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"ips\": [\n            \"72.5.72.208\",\n            \"202.183.149.174\"\n          ],\n          \"accounts\": [\n            \"nathans\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0343\"\n        ],\n        \"confidence\": \"high\"\n      }\n    ],\n    \"causal_edges\": [\n      {\n        \"source\": \"S1\",\n        \"target\": \"S2\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0033\",\n          \"E0037\"\n        ]\n      },\n      {\n        \"source\": \"S2\",\n        \"target\": \"S3\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0037\",\n          \"E0043\"\n        ]\n      },\n      {\n        \"source\": \"S3\",\n        \"target\": \"S4\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0043\",\n          \"E0166\"\n        ]\n      },\n      {\n        \"source\": \"S4\",\n        \"target\": \"S5\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0166\",\n          \"E0153\"\n        ]\n      },\n      {\n        \"source\": \"S5\",\n        \"target\": \"S6\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0153\",\n          \"E0225\"\n        ]\n      },\n      {\n        \"source\": \"S6\",\n        \"target\": \"S7\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0225\",\n          \"E0309\"\n        ]\n      },\n      {\n        \"source\": \"S7\",\n        \"target\": \"S8\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0309\",\n          \"E0327\"\n        ]\n      },\n      {\n        \"source\": \"S8\",\n        \"target\": \"S9\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0327\",\n          \"E0343\"\n        ]\n      }\n    ]\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 15417,
+        "output_tokens": 3862,
+        "total_tokens": 19279,
+        "finish_reason": "stop",
+        "prompt_chars": 45159,
+        "output_chars": 12219
+      }
+    }
+  ],
+  "reflection_events": [
+    {
+      "turn": 4,
+      "agent_method": "reflection",
+      "latency_sec": 23.04448914527893,
+      "observed_evidence_ids": [
+        "E0309",
+        "E0327",
+        "E0313",
+        "E0343",
+        "E0043",
+        "E0148",
+        "E0149",
+        "E0150",
+        "E0151",
+        "E0152",
+        "E0153",
+        "E0155",
+        "E0159",
+        "E0160",
+        "E0161",
+        "E0162",
+        "E0172",
+        "E0330",
+        "E0331",
+        "E0332",
+        "E0333",
+        "E0335",
+        "E0336",
+        "E0367",
+        "E0368",
+        "E0154",
+        "E0167",
+        "E0168",
+        "E0225",
+        "E0147",
+        "E0092",
+        "E0095",
+        "E0156",
+        "E0158",
+        "E0163",
+        "E0164",
+        "E0166",
+        "E0033",
+        "E0036",
+        "E0037",
+        "E0052",
+        "E0141",
+        "E0145",
+        "E0038"
+      ],
+      "reflection": {
+        "issues": [
+          "S1 incorrectly identified 'YreianBackdoor.ps1' as the file; evidence E0033/E0036 shows the script is located in C:\\Scripts and is executed via powershell.exe, but the specific filename 'YreianBackdoor.ps1' is not explicitly confirmed in the provided evidence snippets, though the path C:\\Scripts is visible. More critically, S1 and S2 are merged or poorly separated. E0033 shows 'BrowserLaunchedToOpenUrl' initiated by powershell, while E0037 shows 'Invoke-WebRequest'. These are distinct actions: launching a browser vs downloading a file.",
+          "S2 cites E0037 and E0052. E0037 is at 14:31:32, E0052 is at 14:40:29. These are two separate download attempts or events. The current chain merges them or treats them as one step. They should be distinct or clearly supported as repeated actions. However, looking at the timestamps, E0033/E0036/E0037 are a cluster at 14:31. E0052 is later. E0141/E0145/E0147 are a cluster at 15:27. The chain currently mixes these.",
+          "S3 cites E0147 (ProcessCreated WINWORD.EXE at 15:27:52) and E0043 (WINWORD.EXE at 14:31:36). These are two separate instances of Word execution. The chain should separate the 14:31 activity from the 15:27 activity if they represent distinct attack phases or repeated attempts. Given the 'raw-sampled' nature, these likely represent two separate execution events of the malicious document.",
+          "S4 cites E0166/E0168 (File drop at 15:28:04). This is distinct from the 14:31 events.",
+          "S5 cites E0153/E0154/E0149 (PowerShell command at 15:28:03). This is temporally close to S4 but distinct in action (execution vs file drop).",
+          "S6 cites E0225 (PowerShell command on win11a at 15:31:26). This is a new host and new action.",
+          "S7 cites E0309 (Window Discovery on win11a at 15:49:16).",
+          "S8 cites E0327/E0332/E0333 (Process Injection on win11a at 15:49:51).",
+          "S9 cites E0343 (Unexpected behavior/C2 on win11a at 15:49:52).",
+          "Missing evidence: E0038 (Network connection at 14:31:32), E0141 (Browser launch at 15:27:51), E0150/E0160 (File evidence for docm), E0151/E0159 (Account evidence), E0152/E0155 (Machine evidence), E0161/E0172 (IP evidence), E0330/E0331 (URL/IP for win11a download), E0335/E0336 (Process evidence for win11a), E0367/E0368 (Later process events on win11a at 16:13).",
+          "The chain needs to be split into two main temporal clusters on win10e (14:31 and 15:27-15:28) and one cluster on win11a (15:31-15:49)."
+        ],
+        "changes": [
+          "Split S1 and S2 into distinct steps for the 14:31 activity: Browser Launch (E0033) and Web Request (E0037).",
+          "Add a step for the 15:27 activity on win10e: Browser Launch (E0141) and Web Request (E0145).",
+          "Separate the Word execution events: 14:31 (E0043) and 15:27 (E0147).",
+          "Refine S4/S5 to clearly associate the 15:28 file drop and PowerShell execution on win10e.",
+          "Refine S6 to include the URL evidence E0330 for the win11a download.",
+          "Ensure all causal edges reflect the temporal sequence and host changes."
+        ],
+        "confidence": "medium"
+      },
+      "parse_error": null,
+      "raw": "{\n  \"reflection\": {\n    \"issues\": [\n      \"S1 incorrectly identified 'YreianBackdoor.ps1' as the file; evidence E0033/E0036 shows the script is located in C:\\\\Scripts and is executed via powershell.exe, but the specific filename 'YreianBackdoor.ps1' is not explicitly confirmed in the provided evidence snippets, though the path C:\\\\Scripts is visible. More critically, S1 and S2 are merged or poorly separated. E0033 shows 'BrowserLaunchedToOpenUrl' initiated by powershell, while E0037 shows 'Invoke-WebRequest'. These are distinct actions: launching a browser vs downloading a file.\",\n      \"S2 cites E0037 and E0052. E0037 is at 14:31:32, E0052 is at 14:40:29. These are two separate download attempts or events. The current chain merges them or treats them as one step. They should be distinct or clearly supported as repeated actions. However, looking at the timestamps, E0033/E0036/E0037 are a cluster at 14:31. E0052 is later. E0141/E0145/E0147 are a cluster at 15:27. The chain currently mixes these.\",\n      \"S3 cites E0147 (ProcessCreated WINWORD.EXE at 15:27:52) and E0043 (WINWORD.EXE at 14:31:36). These are two separate instances of Word execution. The chain should separate the 14:31 activity from the 15:27 activity if they represent distinct attack phases or repeated attempts. Given the 'raw-sampled' nature, these likely represent two separate execution events of the malicious document.\",\n      \"S4 cites E0166/E0168 (File drop at 15:28:04). This is distinct from the 14:31 events.\",\n      \"S5 cites E0153/E0154/E0149 (PowerShell command at 15:28:03). This is temporally close to S4 but distinct in action (execution vs file drop).\",\n      \"S6 cites E0225 (PowerShell command on win11a at 15:31:26). This is a new host and new action.\",\n      \"S7 cites E0309 (Window Discovery on win11a at 15:49:16).\",\n      \"S8 cites E0327/E0332/E0333 (Process Injection on win11a at 15:49:51).\",\n      \"S9 cites E0343 (Unexpected behavior/C2 on win11a at 15:49:52).\",\n      \"Missing evidence: E0038 (Network connection at 14:31:32), E0141 (Browser launch at 15:27:51), E0150/E0160 (File evidence for docm), E0151/E0159 (Account evidence), E0152/E0155 (Machine evidence), E0161/E0172 (IP evidence), E0330/E0331 (URL/IP for win11a download), E0335/E0336 (Process evidence for win11a), E0367/E0368 (Later process events on win11a at 16:13).\",\n      \"The chain needs to be split into two main temporal clusters on win10e (14:31 and 15:27-15:28) and one cluster on win11a (15:31-15:49).\"\n    ],\n    \"changes\": [\n      \"Split S1 and S2 into distinct steps for the 14:31 activity: Browser Launch (E0033) and Web Request (E0037).\",\n      \"Add a step for the 15:27 activity on win10e: Browser Launch (E0141) and Web Request (E0145).\",\n      \"Separate the Word execution events: 14:31 (E0043) and 15:27 (E0147).\",\n      \"Refine S4/S5 to clearly associate the 15:28 file drop and PowerShell execution on win10e.\",\n      \"Refine S6 to include the URL evidence E0330 for the win11a download.\",\n      \"Ensure all causal edges reflect the temporal sequence and host changes.\"\n    ],\n    \"confidence\": \"medium\"\n  },\n  \"working_chain\": {\n    \"incident_summary\": \"An attack chain involving malicious document execution and PowerShell-based fileless malware deployment across two hosts (vnevado-win10e and vnevado-win11a). The attack began with PowerShell scripts on win10e launching browsers and downloading malicious documents, which were then executed via Word. This led to file drops and further PowerShell execution. The attack then moved to win11a, where PowerShell downloaded a fileless payload, performed discovery, injected code into Notepad, and established C2 connections.\",\n    \"attack_chain\": [\n      {\n        \"step_id\": \"S1\",\n        \"order\": 1,\n        \"attack_step\": \"Launch browser via PowerShell\",\n        \"step_description\": \"PowerShell on vnevado-win10e launched a browser to open a URL, likely as part of the initial access or payload delivery.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"files\": [],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0033\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S2\",\n        \"order\": 2,\n        \"attack_step\": \"Download malicious document via PowerShell\",\n        \"step_description\": \"PowerShell on vnevado-win10e executed Invoke-WebRequest to download a file, likely the malicious document.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"files\": [\n            \"RS4_WinATP-Intro-Invoice.docm\"\n          ],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0037\",\n          \"E0052\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S3\",\n        \"order\": 3,\n        \"attack_step\": \"Execute malicious document via WINWORD.EXE\",\n        \"step_description\": \"WINWORD.EXE was launched on vnevado-win10e to open the malicious .docm file, triggering the embedded macro or code.\",\n        \"tactic\": \"Execution\",\n        \"technique_id\": \"T1204.002\",\n        \"technique_name\": \"Malicious File\",\n        \"entities\": {\n          \"files\": [\n            \"RS4_WinATP-Intro-Invoice.docm\"\n          ],\n          \"processes\": [\n            \"WINWORD.EXE\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0043\",\n          \"E0147\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S4\",\n        \"order\": 4,\n        \"attack_step\": \"Drop backdoor executable\",\n        \"step_description\": \"PowerShell dropped a suspicious file 'WinATP-Intro-Backdoor.exe' on the desktop of vnevado-win10e.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1027\",\n        \"technique_name\": \"Obfuscated Files or Information\",\n        \"entities\": {\n          \"files\": [\n            \"WinATP-Intro-Backdoor.exe\"\n          ],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"accounts\": [\n            \"samuelf\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0166\",\n          \"E0168\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S5\",\n        \"order\": 5,\n        \"attack_step\": \"Execute encoded PowerShell command\",\n        \"step_description\": \"A suspicious PowerShell command with base64 encoded content was executed on vnevado-win10e, connecting to remote IP 72.5.72.208.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win10e\"\n          ],\n          \"ips\": [\n            \"72.5.72.208\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0153\",\n          \"E0154\",\n          \"E0149\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S6\",\n        \"order\": 6,\n        \"attack_step\": \"Download fileless payload from blob storage\",\n        \"step_description\": \"PowerShell on vnevado-win11a downloaded 'WinATP-Intro-Fileless.txt' from a Microsoft Azure Blob Storage URL.\",\n        \"tactic\": \"Command and Scripting Interpreter\",\n        \"technique_id\": \"T1059.001\",\n        \"technique_name\": \"PowerShell\",\n        \"entities\": {\n          \"files\": [\n            \"WinATP-Intro-Fileless.txt\"\n          ],\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"urls\": [\n            \"https://wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/WinATP-Intro-Fileless.txt\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0225\",\n          \"E0330\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S7\",\n        \"order\": 7,\n        \"attack_step\": \"Discover application windows\",\n        \"step_description\": \"Suspicious application window discovery was observed on vnevado-win11a, indicating information gathering.\",\n        \"tactic\": \"Discovery\",\n        \"technique_id\": \"T1010\",\n        \"technique_name\": \"Application Window Discovery\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"accounts\": [\n            \"nathans\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0309\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S8\",\n        \"order\": 8,\n        \"attack_step\": \"Inject code into Notepad.exe\",\n        \"step_description\": \"Suspicious process injection was observed on vnevado-win11a, where PowerShell injected code into Notepad.exe.\",\n        \"tactic\": \"Defense Evasion\",\n        \"technique_id\": \"T1055\",\n        \"technique_name\": \"Process Injection\",\n        \"entities\": {\n          \"processes\": [\n            \"powershell.exe\",\n            \"Notepad.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"accounts\": [\n            \"nathans\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0327\",\n          \"E0332\",\n          \"E0333\"\n        ],\n        \"confidence\": \"high\"\n      },\n      {\n        \"step_id\": \"S9\",\n        \"order\": 9,\n        \"attack_step\": \"Connect to C2 from Notepad.exe\",\n        \"step_description\": \"Unexpected behavior was observed where Notepad.exe, running with no command line arguments, connected to C2 servers 72.5.72.208 and 202.183.149.174.\",\n        \"tactic\": \"Command and Control\",\n        \"technique_id\": \"T1071\",\n        \"technique_name\": \"Application Layer Protocol\",\n        \"entities\": {\n          \"processes\": [\n            \"Notepad.exe\"\n          ],\n          \"hosts\": [\n            \"vnevado-win11a\"\n          ],\n          \"ips\": [\n            \"72.5.72.208\",\n            \"202.183.149.174\"\n          ],\n          \"accounts\": [\n            \"nathans\"\n          ]\n        },\n        \"supporting_evidence\": [\n          \"E0343\"\n        ],\n        \"confidence\": \"high\"\n      }\n    ],\n    \"causal_edges\": [\n      {\n        \"source\": \"S1\",\n        \"target\": \"S2\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0033\",\n          \"E0037\"\n        ]\n      },\n      {\n        \"source\": \"S2\",\n        \"target\": \"S3\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0037\",\n          \"E0043\"\n        ]\n      },\n      {\n        \"source\": \"S3\",\n        \"target\": \"S4\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0043\",\n          \"E0166\"\n        ]\n      },\n      {\n        \"source\": \"S4\",\n        \"target\": \"S5\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0166\",\n          \"E0153\"\n        ]\n      },\n      {\n        \"source\": \"S5\",\n        \"target\": \"S6\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0153\",\n          \"E0225\"\n        ]\n      },\n      {\n        \"source\": \"S6\",\n        \"target\": \"S7\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0225\",\n          \"E0309\"\n        ]\n      },\n      {\n        \"source\": \"S7\",\n        \"target\": \"S8\",\n        \"relation\": \"temporal_after\",\n        \"supporting_evidence\": [\n          \"E0309\",\n          \"E0327\"\n        ]\n      },\n      {\n        \"source\": \"S8\",\n        \"target\": \"S9\",\n        \"relation\": \"enables\",\n        \"supporting_evidence\": [\n          \"E0327\",\n          \"E0343\"\n        ]\n      }\n    ]\n  }\n}",
+      "model_call": {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 15417,
+        "output_tokens": 3862,
+        "total_tokens": 19279,
+        "finish_reason": "stop",
+        "prompt_chars": 45159,
+        "output_chars": 12219
+      }
+    }
+  ],
+  "json_repair_events": [],
+  "synthesis_events": [],
+  "support_gate_events": [
+    {
+      "turn": 4,
+      "blocked": false,
+      "repair_query": "support evidence repair corroborate weak single evidence for S7: Discover application windows corroborate weak single evidence for S9: Connect to C2 from Notepad.exe attack chain ordering causal temporal evidence",
+      "missing_chain_with_observed_evidence": false,
+      "blocking_step_count": 0,
+      "blocking_steps": [],
+      "blocking_edge_count": 0,
+      "blocking_edges": [],
+      "weak_high_confidence_step_count": 2,
+      "weak_high_confidence_steps": [
+        {
+          "step_id": "S7",
+          "order": 7,
+          "claim": "Discover application windows",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0309"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S9",
+          "order": 9,
+          "claim": "Connect to C2 from Notepad.exe",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0343"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "audit": {
+        "observed_evidence_count": 44,
+        "chain_status": "has_chain",
+        "missing_chain_with_observed_evidence": false,
+        "cited_observed_evidence_count": 20,
+        "unused_observed_evidence_count": 24,
+        "steps": [
+          {
+            "step_id": "S1",
+            "order": 1,
+            "claim": "Execute malicious PowerShell script",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0033",
+              "E0036",
+              "E0037"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S2",
+            "order": 2,
+            "claim": "Download malicious document",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0037",
+              "E0052",
+              "E0145"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S3",
+            "order": 3,
+            "claim": "Execute malicious document via WINWORD.EXE",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0147",
+              "E0043",
+              "E0148"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S4",
+            "order": 4,
+            "claim": "Drop backdoor executable",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0166",
+              "E0168"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S5",
+            "order": 5,
+            "claim": "Execute encoded PowerShell command",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0153",
+              "E0154",
+              "E0149"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S6",
+            "order": 6,
+            "claim": "Download fileless payload from blob storage",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0225",
+              "E0330"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S7",
+            "order": 7,
+            "claim": "Discover application windows",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0309"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S8",
+            "order": 8,
+            "claim": "Inject code into Notepad.exe",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0327",
+              "E0332",
+              "E0333"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S9",
+            "order": 9,
+            "claim": "Connect to C2 from Notepad.exe",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0343"
+            ],
+            "unobserved_evidence": []
+          }
+        ],
+        "edges": [
+          {
+            "source": "S1",
+            "target": "S2",
+            "relation": "enables",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0033",
+              "E0037"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "source": "S2",
+            "target": "S3",
+            "relation": "enables",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0037",
+              "E0147"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "source": "S3",
+            "target": "S4",
+            "relation": "enables",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0147",
+              "E0166"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "source": "S4",
+            "target": "S5",
+            "relation": "temporal_after",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0166",
+              "E0153"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "source": "S5",
+            "target": "S6",
+            "relation": "temporal_after",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0153",
+              "E0225"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "source": "S6",
+            "target": "S7",
+            "relation": "temporal_after",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0225",
+              "E0309"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "source": "S7",
+            "target": "S8",
+            "relation": "temporal_after",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0309",
+              "E0327"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "source": "S8",
+            "target": "S9",
+            "relation": "enables",
+            "support_status": "supported",
+            "supporting_evidence": [
+              "E0327",
+              "E0343"
+            ],
+            "unobserved_evidence": []
+          }
+        ],
+        "unsupported_step_count": 0
+      }
+    }
+  ],
+  "final_metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 4968,
+      "raw_observation_tokens_estimate": 13643,
+      "dedup_savings_tokens_estimate": 8675,
+      "clipped_observation_count": 3,
+      "query_history_count": 3,
+      "unique_evidence_count": 44,
+      "full_card_count": 6,
+      "summarized_card_count": 38,
+      "omitted_card_count": 0
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 44,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 17,
+      "unused_observed_evidence_count": 27,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Launch browser via PowerShell",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0033"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Download malicious document via PowerShell",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0037",
+            "E0052"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Execute malicious document via WINWORD.EXE",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0043",
+            "E0147"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "Drop backdoor executable",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0166",
+            "E0168"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S5",
+          "order": 5,
+          "claim": "Execute encoded PowerShell command",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0153",
+            "E0154",
+            "E0149"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S6",
+          "order": 6,
+          "claim": "Download fileless payload from blob storage",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0225",
+            "E0330"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S7",
+          "order": 7,
+          "claim": "Discover application windows",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0309"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S8",
+          "order": 8,
+          "claim": "Inject code into Notepad.exe",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0327",
+            "E0332",
+            "E0333"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S9",
+          "order": 9,
+          "claim": "Connect to C2 from Notepad.exe",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0343"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0033",
+            "E0037"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S2",
+          "target": "S3",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0037",
+            "E0043"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S3",
+          "target": "S4",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0043",
+            "E0166"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S4",
+          "target": "S5",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0166",
+            "E0153"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S5",
+          "target": "S6",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0153",
+            "E0225"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S6",
+          "target": "S7",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0225",
+            "E0309"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S7",
+          "target": "S8",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0309",
+            "E0327"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S8",
+          "target": "S9",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0327",
+            "E0343"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [
+          {
+            "value": "User",
+            "evidence_ids": [
+              "E0151",
+              "E0159",
+              "E0164"
+            ],
+            "count": 3
+          },
+          {
+            "value": "root",
+            "evidence_ids": [
+              "E0043",
+              "E0148",
+              "E0147"
+            ],
+            "count": 3
+          }
+        ],
+        "files": [
+          {
+            "value": "WinATP-Intro-Fileless.txt",
+            "evidence_ids": [
+              "E0330",
+              "E0225"
+            ],
+            "count": 2
+          },
+          {
+            "value": "winatp-intro-fileless.txt",
+            "evidence_ids": [
+              "E0327"
+            ],
+            "count": 1
+          }
+        ],
+        "processes": [],
+        "urls": [],
+        "ips": [
+          {
+            "value": "72.5.72.208",
+            "evidence_ids": [
+              "E0309",
+              "E0327",
+              "E0313",
+              "E0343",
+              "E0149",
+              "E0161",
+              "E0172",
+              "E0331"
+            ],
+            "count": 10
+          },
+          {
+            "value": "210.15.83.119",
+            "evidence_ids": [
+              "E0152",
+              "E0155",
+              "E0163",
+              "E0038"
+            ],
+            "count": 4
+          },
+          {
+            "value": "152.201.148.64",
+            "evidence_ids": [
+              "E0038"
+            ],
+            "count": 1
+          },
+          {
+            "value": "202.183.149.174",
+            "evidence_ids": [
+              "E0343"
+            ],
+            "count": 1
+          }
+        ],
+        "ports": [],
+        "paths": [
+          {
+            "value": "//wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/WinATP-Intro-Fileless.txt",
+            "evidence_ids": [
+              "E0330",
+              "E0225"
+            ],
+            "count": 2
+          },
+          {
+            "value": "//wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/winatp-intro-fileless.txt",
+            "evidence_ids": [
+              "E0327"
+            ],
+            "count": 1
+          }
+        ],
+        "endpoints": [
+          {
+            "value": "//wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/WinATP-Intro-Fileless.txt",
+            "evidence_ids": [
+              "E0330",
+              "E0225"
+            ],
+            "count": 2
+          },
+          {
+            "value": "//wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/winatp-intro-fileless.txt",
+            "evidence_ids": [
+              "E0327"
+            ],
+            "count": 1
+          }
+        ],
+        "syscalls": []
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0158",
+          "timestamp": "2024-06-26 15:28:04.095641+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0159",
+          "timestamp": "2024-06-26 15:28:04.095641+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0160",
+          "timestamp": "2024-06-26 15:28:04.095641+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0161",
+          "timestamp": "2024-06-26 15:28:04.095641+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0162",
+          "timestamp": "2024-06-26 15:28:04.095641+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0163",
+          "timestamp": "2024-06-26 15:28:04.095641+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0164",
+          "timestamp": "2024-06-26 15:28:04.095641+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0166",
+          "timestamp": "2024-06-26 15:28:04.095641+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0167",
+          "timestamp": "2024-06-26 15:28:04.095641+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0168",
+          "timestamp": "2024-06-26 15:28:04.095641+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0172",
+          "timestamp": "2024-06-26 15:28:04.273651+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0225",
+          "timestamp": "2024-06-26 15:31:26.530785+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:DeviceEvents",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0309",
+          "timestamp": "2024-06-26 15:49:16.784267+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0313",
+          "timestamp": "2024-06-26 15:49:42.990638+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0327",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0330",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0331",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0332",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0333",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0335",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0336",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0343",
+          "timestamp": "2024-06-26 15:49:52.034147+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0367",
+          "timestamp": "2024-06-26 16:13:56.115283+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0368",
+          "timestamp": "2024-06-26 16:13:56.115283+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "Launch browser via PowerShell",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0033"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Download malicious document via PowerShell",
+          "status": "supported",
+          "evidence_ids": [
+            "E0037",
+            "E0052"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Execute malicious document via WINWORD.EXE",
+          "status": "supported",
+          "evidence_ids": [
+            "E0043",
+            "E0147"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "Drop backdoor executable",
+          "status": "supported",
+          "evidence_ids": [
+            "E0166",
+            "E0168"
+          ]
+        },
+        {
+          "step_id": "S5",
+          "claim": "Execute encoded PowerShell command",
+          "status": "supported",
+          "evidence_ids": [
+            "E0153",
+            "E0154",
+            "E0149"
+          ]
+        },
+        {
+          "step_id": "S6",
+          "claim": "Download fileless payload from blob storage",
+          "status": "supported",
+          "evidence_ids": [
+            "E0225",
+            "E0330"
+          ]
+        },
+        {
+          "step_id": "S7",
+          "claim": "Discover application windows",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0309"
+          ]
+        },
+        {
+          "step_id": "S8",
+          "claim": "Inject code into Notepad.exe",
+          "status": "supported",
+          "evidence_ids": [
+            "E0327",
+            "E0332",
+            "E0333"
+          ]
+        },
+        {
+          "step_id": "S9",
+          "claim": "Connect to C2 from Notepad.exe",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0343"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S1: Launch browser via PowerShell",
+        "Look for corroborating evidence for S7: Discover application windows",
+        "Look for corroborating evidence for S9: Connect to C2 from Notepad.exe"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 44,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "kimi",
+    "model": "qwen3.8-27b",
+    "temperature": 0.0,
+    "num_predict": 16384,
+    "max_tokens": 16384,
+    "num_ctx": 40960,
+    "thinking": "disabled",
+    "reasoning_effort": null,
+    "response_format": "{\"type\": \"json_object\"}",
+    "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+    "system_wrapper_present": true,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": 22113,
+    "output_token": 3862,
+    "prompt_tokens_total": 78496,
+    "output_tokens_total": 10020,
+    "total_tokens_total": 88516,
+    "prompt_tokens_max": 22113,
+    "output_tokens_max": 3862,
+    "prompt_tokens_last": 15417,
+    "output_tokens_last": 3862,
+    "finish_reason": "stop",
+    "finish_reasons": [
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop"
+    ],
+    "model_call_telemetry": [
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 4319,
+        "output_tokens": 119,
+        "total_tokens": 4438,
+        "finish_reason": "stop",
+        "prompt_chars": 18747,
+        "output_chars": 525
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 18613,
+        "output_tokens": 1588,
+        "total_tokens": 20201,
+        "finish_reason": "stop",
+        "prompt_chars": 51377,
+        "output_chars": 5337
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 22113,
+        "output_tokens": 1482,
+        "total_tokens": 23595,
+        "finish_reason": "stop",
+        "prompt_chars": 61174,
+        "output_chars": 4806
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 18034,
+        "output_tokens": 2969,
+        "total_tokens": 21003,
+        "finish_reason": "stop",
+        "prompt_chars": 51973,
+        "output_chars": 9566
+      },
+      {
+        "provider": "kimi",
+        "model": "qwen3.8-27b",
+        "response_model": "qwen3.8-27b",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": "{\"type\": \"json_object\"}",
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 15417,
+        "output_tokens": 3862,
+        "total_tokens": 19279,
+        "finish_reason": "stop",
+        "prompt_chars": 45159,
+        "output_chars": 12219
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 4,
+    "actual_turn_count": 4,
+    "turn_event_count": 4,
+    "query_count": 3,
+    "observed_evidence_count": 44,
+    "action_type_counts": {
+      "query_evidence": 2,
+      "inspect_evidence": 1,
+      "submit": 1
+    },
+    "model_call_count": 5,
+    "model_call_phase_counts": {
+      "controller": 4,
+      "reflection": 1
+    },
+    "controller_call_count": 4,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "submit",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 0,
+    "support_gate_attempt_count": 1,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [
+      {
+        "turn": 4,
+        "blocked": false,
+        "repair_query": "support evidence repair corroborate weak single evidence for S7: Discover application windows corroborate weak single evidence for S9: Connect to C2 from Notepad.exe attack chain ordering causal temporal evidence",
+        "missing_chain_with_observed_evidence": false,
+        "blocking_step_count": 0,
+        "blocking_steps": [],
+        "blocking_edge_count": 0,
+        "blocking_edges": [],
+        "weak_high_confidence_step_count": 2,
+        "weak_high_confidence_steps": [
+          {
+            "step_id": "S7",
+            "order": 7,
+            "claim": "Discover application windows",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0309"
+            ],
+            "unobserved_evidence": []
+          },
+          {
+            "step_id": "S9",
+            "order": 9,
+            "claim": "Connect to C2 from Notepad.exe",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0343"
+            ],
+            "unobserved_evidence": []
+          }
+        ],
+        "audit": {
+          "observed_evidence_count": 44,
+          "chain_status": "has_chain",
+          "missing_chain_with_observed_evidence": false,
+          "cited_observed_evidence_count": 20,
+          "unused_observed_evidence_count": 24,
+          "steps": [
+            {
+              "step_id": "S1",
+              "order": 1,
+              "claim": "Execute malicious PowerShell script",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0033",
+                "E0036",
+                "E0037"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S2",
+              "order": 2,
+              "claim": "Download malicious document",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0037",
+                "E0052",
+                "E0145"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S3",
+              "order": 3,
+              "claim": "Execute malicious document via WINWORD.EXE",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0147",
+                "E0043",
+                "E0148"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S4",
+              "order": 4,
+              "claim": "Drop backdoor executable",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0166",
+                "E0168"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S5",
+              "order": 5,
+              "claim": "Execute encoded PowerShell command",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0153",
+                "E0154",
+                "E0149"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S6",
+              "order": 6,
+              "claim": "Download fileless payload from blob storage",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0225",
+                "E0330"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S7",
+              "order": 7,
+              "claim": "Discover application windows",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0309"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S8",
+              "order": 8,
+              "claim": "Inject code into Notepad.exe",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0327",
+                "E0332",
+                "E0333"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S9",
+              "order": 9,
+              "claim": "Connect to C2 from Notepad.exe",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0343"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "edges": [
+            {
+              "source": "S1",
+              "target": "S2",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0033",
+                "E0037"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S2",
+              "target": "S3",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0037",
+                "E0147"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S3",
+              "target": "S4",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0147",
+                "E0166"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S4",
+              "target": "S5",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0166",
+                "E0153"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S5",
+              "target": "S6",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0153",
+                "E0225"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S6",
+              "target": "S7",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0225",
+                "E0309"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S7",
+              "target": "S8",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0309",
+                "E0327"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S8",
+              "target": "S9",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0327",
+                "E0343"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "unsupported_step_count": 0
+        }
+      }
+    ],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 0,
+    "blocked_unobserved_explicit_id_count": 0,
+    "empty_result_fallback_count": 0,
+    "empty_result_fallback_success_count": 0,
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "excytin-incident-38.raw-sampled",
+    "incident_id": "excytin-incident-38.raw-sampled",
+    "dataset": "excytin",
+    "source_dataset": "ExCyTIn-Bench/SecRL",
+    "source_incident_id": "incident_38",
+    "native_profile": "raw-sampled",
+    "noise_tier": "raw",
+    "length_bucket": "S",
+    "length_bucket_label": "short",
+    "step_unit": "alert-node",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0309",
+        "E0327",
+        "E0313",
+        "E0343",
+        "E0043",
+        "E0148",
+        "E0149",
+        "E0150",
+        "E0151",
+        "E0152",
+        "E0153",
+        "E0155",
+        "E0159",
+        "E0160",
+        "E0161",
+        "E0162",
+        "E0172",
+        "E0330",
+        "E0331",
+        "E0332",
+        "E0333",
+        "E0335",
+        "E0336",
+        "E0367",
+        "E0368",
+        "E0154",
+        "E0167",
+        "E0168",
+        "E0225",
+        "E0147",
+        "E0092",
+        "E0095",
+        "E0156",
+        "E0158",
+        "E0163",
+        "E0164",
+        "E0166",
+        "E0033",
+        "E0036",
+        "E0037",
+        "E0052",
+        "E0141",
+        "E0145",
+        "E0038"
+      ],
+      "n_selected": 44,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0309",
+            "E0327",
+            "E0313",
+            "E0343",
+            "E0043",
+            "E0148",
+            "E0149",
+            "E0150",
+            "E0151",
+            "E0152",
+            "E0153",
+            "E0155",
+            "E0159",
+            "E0160",
+            "E0161",
+            "E0162",
+            "E0172",
+            "E0330",
+            "E0331",
+            "E0332",
+            "E0333",
+            "E0335",
+            "E0336",
+            "E0367",
+            "E0368",
+            "E0154",
+            "E0167",
+            "E0168",
+            "E0225",
+            "E0147",
+            "E0092",
+            "E0095"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0313",
+              "score": 3.1842
+            },
+            {
+              "evidence_id": "E0327",
+              "score": 3.1646
+            },
+            {
+              "evidence_id": "E0309",
+              "score": 3.1539
+            },
+            {
+              "evidence_id": "E0343",
+              "score": 3.0216
+            },
+            {
+              "evidence_id": "E0161",
+              "score": 1.5381
+            },
+            {
+              "evidence_id": "E0149",
+              "score": 1.5341
+            },
+            {
+              "evidence_id": "E0336",
+              "score": 1.4784
+            },
+            {
+              "evidence_id": "E0332",
+              "score": 1.4779
+            },
+            {
+              "evidence_id": "E0367",
+              "score": 1.4736
+            },
+            {
+              "evidence_id": "E0172",
+              "score": 1.4
+            },
+            {
+              "evidence_id": "E0148",
+              "score": 1.3311
+            },
+            {
+              "evidence_id": "E0167",
+              "score": 1.3032
+            },
+            {
+              "evidence_id": "E0154",
+              "score": 1.2958
+            },
+            {
+              "evidence_id": "E0160",
+              "score": 1.2932
+            },
+            {
+              "evidence_id": "E0150",
+              "score": 1.287
+            },
+            {
+              "evidence_id": "E0159",
+              "score": 1.2842
+            },
+            {
+              "evidence_id": "E0155",
+              "score": 1.2838
+            },
+            {
+              "evidence_id": "E0162",
+              "score": 1.2821
+            },
+            {
+              "evidence_id": "E0153",
+              "score": 1.281
+            },
+            {
+              "evidence_id": "E0151",
+              "score": 1.2793
+            },
+            {
+              "evidence_id": "E0152",
+              "score": 1.2787
+            },
+            {
+              "evidence_id": "E0225",
+              "score": 1.25
+            },
+            {
+              "evidence_id": "E0330",
+              "score": 1.2081
+            },
+            {
+              "evidence_id": "E0168",
+              "score": 1.15
+            },
+            {
+              "evidence_id": "E0335",
+              "score": 0.9777
+            },
+            {
+              "evidence_id": "E0333",
+              "score": 0.9774
+            },
+            {
+              "evidence_id": "E0368",
+              "score": 0.9741
+            },
+            {
+              "evidence_id": "E0043",
+              "score": 0.9565
+            },
+            {
+              "evidence_id": "E0147",
+              "score": 0.75
+            },
+            {
+              "evidence_id": "E0331",
+              "score": 0.7143
+            },
+            {
+              "evidence_id": "E0092",
+              "score": 0.5802
+            },
+            {
+              "evidence_id": "E0095",
+              "score": 0.5802
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find process creation events, network connections, or authentication events that indicate initial access or execution.",
+          "cleaned_query_intent": "Find process creation events, network connections, or authentication events that indicate initial access or execution."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0309",
+            "E0327",
+            "E0313",
+            "E0343",
+            "E0148",
+            "E0149",
+            "E0150",
+            "E0151",
+            "E0152",
+            "E0153",
+            "E0155",
+            "E0156",
+            "E0158",
+            "E0159",
+            "E0160",
+            "E0161",
+            "E0162",
+            "E0163",
+            "E0164",
+            "E0166",
+            "E0172",
+            "E0330",
+            "E0154",
+            "E0167",
+            "E0033",
+            "E0036",
+            "E0037",
+            "E0052",
+            "E0141",
+            "E0145",
+            "E0225",
+            "E0038"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0309",
+              "score": 3.1634
+            },
+            {
+              "evidence_id": "E0313",
+              "score": 3.0712
+            },
+            {
+              "evidence_id": "E0327",
+              "score": 3.0635
+            },
+            {
+              "evidence_id": "E0343",
+              "score": 3.0203
+            },
+            {
+              "evidence_id": "E0156",
+              "score": 1.4934
+            },
+            {
+              "evidence_id": "E0161",
+              "score": 1.4681
+            },
+            {
+              "evidence_id": "E0149",
+              "score": 1.4666
+            },
+            {
+              "evidence_id": "E0158",
+              "score": 1.4
+            },
+            {
+              "evidence_id": "E0172",
+              "score": 1.4
+            },
+            {
+              "evidence_id": "E0163",
+              "score": 1.2688
+            },
+            {
+              "evidence_id": "E0160",
+              "score": 1.2541
+            },
+            {
+              "evidence_id": "E0150",
+              "score": 1.2517
+            },
+            {
+              "evidence_id": "E0225",
+              "score": 1.25
+            },
+            {
+              "evidence_id": "E0166",
+              "score": 1.2463
+            },
+            {
+              "evidence_id": "E0155",
+              "score": 1.2442
+            },
+            {
+              "evidence_id": "E0164",
+              "score": 1.2435
+            },
+            {
+              "evidence_id": "E0152",
+              "score": 1.2407
+            },
+            {
+              "evidence_id": "E0167",
+              "score": 1.2248
+            },
+            {
+              "evidence_id": "E0154",
+              "score": 1.222
+            },
+            {
+              "evidence_id": "E0159",
+              "score": 1.2209
+            },
+            {
+              "evidence_id": "E0151",
+              "score": 1.2187
+            },
+            {
+              "evidence_id": "E0148",
+              "score": 1.2116
+            },
+            {
+              "evidence_id": "E0162",
+              "score": 1.1956
+            },
+            {
+              "evidence_id": "E0153",
+              "score": 1.1952
+            },
+            {
+              "evidence_id": "E0330",
+              "score": 1.15
+            },
+            {
+              "evidence_id": "E0037",
+              "score": 1.0326
+            },
+            {
+              "evidence_id": "E0145",
+              "score": 1.0318
+            },
+            {
+              "evidence_id": "E0052",
+              "score": 1.0308
+            },
+            {
+              "evidence_id": "E0038",
+              "score": 1.0237
+            },
+            {
+              "evidence_id": "E0033",
+              "score": 0.7832
+            },
+            {
+              "evidence_id": "E0036",
+              "score": 0.7828
+            },
+            {
+              "evidence_id": "E0141",
+              "score": 0.7822
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find evidence of initial access, lateral movement, or other distinct attacker actions on vnevado-win10e and vnevado-win11a, including file drops, registry changes, or network connections not yet captured.",
+          "cleaned_query_intent": "Find evidence of initial access, lateral movement, or other distinct attacker actions on vnevado-win10e and vnevado-win11a, including file drops, registry changes, or network connections not yet captured."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "typed_inspect_evidence_full_cards",
+          "action_type": "inspect_evidence",
+          "selected_evidence_ids": [
+            "E0166",
+            "E0168",
+            "E0158",
+            "E0309",
+            "E0313",
+            "E0343"
+          ],
+          "no_hidden_fields_available": true,
+          "explicit_evidence_ids": [
+            "E0166",
+            "E0168",
+            "E0158",
+            "E0309",
+            "E0313",
+            "E0343"
+          ],
+          "allowed_explicit_evidence_ids": [
+            "E0166",
+            "E0168",
+            "E0158",
+            "E0309",
+            "E0313",
+            "E0343"
+          ],
+          "blocked_unobserved_explicit_evidence_ids": [],
+          "unobserved_explicit_id_request_count": 0,
+          "blocked_unobserved_explicit_id_count": 0,
+          "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+          "original_query_intent": "Inspect E0166, E0168, E0158, E0309, E0313, E0343 to determine distinct attack steps and causal links.",
+          "cleaned_query_intent": "Inspect E0166, E0168, E0158, E0309, E0313, E0343 to determine distinct attack steps and causal links."
+        }
+      ]
+    },
+    "latency_sec": 62.92169952392578
+  },
+  "latency_sec": 62.92169952392578
+}
