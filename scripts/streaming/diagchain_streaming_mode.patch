@@ -1,0 +1,722 @@
+diff --git a/attack_chain_generation/chain_reconstruction_benchmark/agentic_reconstruction.py b/attack_chain_generation/chain_reconstruction_benchmark/agentic_reconstruction.py
+index 40bb79c..60082dc 100644
+--- a/attack_chain_generation/chain_reconstruction_benchmark/agentic_reconstruction.py
++++ b/attack_chain_generation/chain_reconstruction_benchmark/agentic_reconstruction.py
+@@ -16,11 +16,18 @@ from dataclasses import dataclass, field
+ from pathlib import Path
+ from typing import Any, Callable, Literal
+ 
++import math
++from collections import defaultdict
++
++from sklearn.feature_extraction.text import TfidfVectorizer
++
+ from evidence_centric_rag import (
+     format_evidence_table,
+     retrieve_for_step,
+     sort_ids_chronological,
+ )
++from run_chain_reconstruction_paper_systems import RetrievalState
++from stream_order import build_stream_order, load_stream_order
+ from run_chain_reconstruction_paper_systems import (
+     DEEPSEEK_BASE_URL,
+     KIMI_BASE_URL,
+@@ -86,6 +93,15 @@ class AgenticRunConfig:
+     zhipu_base_url: str = ZHIPU_BASE_URL
+     sssaicode_base_url: str = SSSAICODE_BASE_URL
+     xcode_claude_base_url: str = XCODE_CLAUDE_BASE_URL
++    # Streaming delivery: cards arrive in time order one window per turn instead of being searchable up front.
++    stream: bool = False
++    stream_windows: int = 12
++    stream_window_cap: int = 32
++    stream_order_dir: str = ""
++    stream_schedule: str = "uniform"  # uniform | phased
++    stream_phases: str = "3,4,7"  # phased: windows per phase (turns 1-3, 4-7, 8-14)
++    stream_phase_weights: str = "1,2,3"  # phased: relative cards per window in each phase
++    stream_visibility: str = "push"  # push: newest window shown in the prompt | search: index only, agent must query
+ 
+ 
+ @dataclass
+@@ -110,6 +126,7 @@ class AgentTurn:
+     parse_error: str | None = None
+     json_repair_attempts: int = 0
+     json_repair_success: bool = False
++    current_assessment: str = ""
+ 
+ 
+ def empty_chain() -> dict[str, Any]:
+@@ -471,6 +488,61 @@ class PaperRetrievalKernel:
+         return selected
+ 
+ 
++
++def plan_stream_windows(
++    n: int,
++    *,
++    windows: int,
++    cap: int,
++    schedule: str = "uniform",
++    phases: str = "3,4,7",
++    weights: str = "1,2,3",
++) -> list[int]:
++    """Number of cards delivered on each stream window.
++
++    uniform: ``windows`` equal windows of ceil(n / windows) cards (at most ``cap``), remainder last.
++    phased:  slow start. ``phases`` gives how many windows each phase has and ``weights`` the relative
++             number of cards per window in that phase (default 3 windows at weight 1, 4 at weight 2,
++             7 at weight 3 = 14 windows, so turn 15 is a quiet turn for the final submit). Every window
++             carries at least one card and at most ``cap``; cards that do not fit are never delivered.
++    """
++    cap = max(1, int(cap))
++    if n <= 0:
++        return []
++    if schedule == "uniform":
++        windows = max(1, int(windows))
++        size = max(1, min(cap, math.ceil(n / windows)))
++        sizes = [size] * (n // size)
++        if n % size:
++            sizes.append(n % size)
++        return sizes
++    if schedule != "phased":
++        raise ValueError(f"unknown stream schedule: {schedule}")
++    counts = [int(x) for x in str(phases).split(",") if x.strip()]
++    wts = [float(x) for x in str(weights).split(",") if x.strip()]
++    if len(counts) != len(wts) or not counts or min(counts) < 1 or min(wts) <= 0:
++        raise ValueError("stream phases and weights must be non-empty, equal length and positive")
++    per_window = [w for c, w in zip(counts, wts) for _ in range(c)]
++    total_windows = len(per_window)
++    if n <= total_windows:
++        return [1] * n
++    total_weight = sum(per_window)
++    targets = [n * w / total_weight for w in per_window]
++    sizes = [min(cap, max(1, math.floor(t))) for t in targets]
++    while sum(sizes) > n:  # guard: many sub-one targets rounded up to one card
++        i = max(range(total_windows), key=lambda k: (sizes[k], k))
++        sizes[i] -= 1
++    leftover = n - sum(sizes)
++    while leftover > 0:
++        open_windows = [i for i in range(total_windows) if sizes[i] < cap]
++        if not open_windows:
++            break
++        i = max(open_windows, key=lambda k: (targets[k] - sizes[k], k))
++        sizes[i] += 1
++        leftover -= 1
++    return sizes
++
++
+ class AgenticController:
+     """Fixed thought/action/observation loop with structured-chain memory."""
+ 
+@@ -480,6 +552,9 @@ class AgenticController:
+         self.config = config
+         self._last_memory_budget_summary: dict[str, Any] = {"enabled": False}
+         self._last_model_call_telemetry: dict[str, Any] = {}
++        self.stream_state: dict[str, Any] | None = None
++        if getattr(config, "stream", False):
++            self._init_stream()
+ 
+     def run(self) -> tuple[dict[str, Any], dict[str, Any]]:
+         if self.config.planner == "heuristic":
+@@ -492,6 +567,8 @@ class AgenticController:
+             return "submit", "submit"
+         if action == "give_up":
+             return "give_up", "give_up"
++        if self.stream_state is not None and action in {"observe", "wait"}:
++            return "observe", "observe"
+         if self.config.action_mode == "typed":
+             typed_actions = {"query_evidence", "expand_entity", "inspect_evidence", "check_ordering"}
+             if action in typed_actions:
+@@ -512,6 +589,12 @@ class AgenticController:
+         no_new_evidence_streak = 0
+ 
+         for turn in range(1, self.config.max_turns + 1):
++            if self.stream_state is not None and not self.stream_state["exhausted"]:
++                stream_obs = self._stream_advance(turn)
++                if self.config.stream_visibility == "push":
++                    observations.append(stream_obs)
++                if stream_obs.selected_evidence_ids:
++                    no_new_evidence_streak = 0
+             prompt = self._build_controller_prompt(turn, working_chain, observations, free_text_notes)
+             decision, call_records, elapsed, parse_error, repair_attempts, repair_success, repair_events = (
+                 self._call_and_parse_controller_prompt(prompt, turn)
+@@ -576,6 +659,8 @@ class AgenticController:
+             thought = str(decision.get("thought") or "")
+             action, action_type = self._normalize_agent_action(decision.get("action") or "query")
+             query_intent = str(decision.get("query_intent") or "")
++            if self.stream_state is not None:
++                self._record_stream_assessment(turn, normalize_text(decision.get("current_assessment") or ""))
+             if self.config.working_memory_mode == "structured_attack_chain":
+                 working_chain = normalize_prediction(decision.get("working_chain", working_chain))
+             elif self.config.working_memory_mode == "free_text_notes":
+@@ -601,6 +686,29 @@ class AgenticController:
+                 termination_reason = "give_up"
+                 break
+ 
++            if (
++                self.stream_state is not None
++                and not self.stream_state["exhausted"]
++                and turn < self.config.max_turns
++                and (action == "observe" or action == "submit")
++            ):
++                # Feed still live: a submit is only a checkpoint of the current conclusion; observe waits for the next window.
++                wait_type = "checkpoint_submit" if action == "submit" else "observe"
++                self._record_stream_wait(turn, wait_type)
++                turns.append(
++                    AgentTurn(
++                        turn=turn,
++                        thought=thought,
++                        action="observe",
++                        query_intent=query_intent,
++                        action_type=wait_type,
++                        latency_sec=elapsed,
++                        json_repair_attempts=repair_attempts,
++                        json_repair_success=repair_success,
++                    )
++                )
++                continue
++
+             if action == "submit" or turn == self.config.max_turns:
+                 if (
+                     action == "submit"
+@@ -1098,7 +1206,7 @@ Final answer contract for working_chain:
+ {final_answer_contract}
+ 
+ Incident metadata without full evidence:
+-{json.dumps(visible_incident_stub(self.st.incident_input, action_mode=self.config.action_mode), ensure_ascii=False, indent=2)}
++{json.dumps(self._visible_stub(), ensure_ascii=False, indent=2)}
+ 
+ OBSERVED_EVIDENCE_IDS:
+ {json.dumps(observed_ids, ensure_ascii=False)}
+@@ -1869,7 +1977,7 @@ Final answer contract for revised working_chain:
+ {final_answer_contract}
+ 
+ Incident metadata without full evidence:
+-{json.dumps(visible_incident_stub(self.st.incident_input, action_mode=self.config.action_mode), ensure_ascii=False, indent=2)}
++{json.dumps(self._visible_stub(), ensure_ascii=False, indent=2)}
+ 
+ OBSERVED_EVIDENCE_IDS:
+ {json.dumps(observed_ids, ensure_ascii=False)}
+@@ -1912,15 +2020,16 @@ Agent constraints:
+ - Keep working_chain schema-compatible with the attack-chain JSON shape.
+ - Add or revise steps only when supported by observed evidence IDs.
+ - Prefer another query when key causal links, step evidence, or ordering are still uncertain.
+-- If retrieval/inspection stops revealing new evidence, synthesize the most defensible coarse-grained chain from observed telemetry; do not leave working_chain empty after evidence has been observed.
++{self._no_new_evidence_constraint()}
+ - Submit by turn {self.config.max_turns}; current turn is {turn}.
+ {memory_instructions}
++{self._stream_prompt_block(turn)}
+ 
+ Final answer contract for working_chain:
+ {final_answer_contract}
+ 
+ Incident metadata without full evidence:
+-{json.dumps(visible_incident_stub(self.st.incident_input, action_mode=self.config.action_mode), ensure_ascii=False, indent=2)}
++{json.dumps(self._visible_stub(), ensure_ascii=False, indent=2)}
+ 
+ Current working_chain:
+ {json.dumps(working_chain, ensure_ascii=False, indent=2)}
+@@ -1938,6 +2047,268 @@ Retrieved evidence memory:
+ {evidence_memory}
+ """
+ 
++    # ------------------------------------------------------------------ streaming delivery
++    def _init_stream(self) -> None:
++        full_st = self.st
++        incident_input = full_st.incident_input
++        order_data = load_stream_order(self.config.stream_order_dir or None, incident_input)
++        order_source = "precomputed"
++        if order_data is None:
++            order_data = build_stream_order(incident_input, None)
++            order_source = "computed_without_clock_alignment"
++        order = [eid for eid in order_data.get("order", []) if eid in full_st.cards_by_id]
++        n = len(order)
++        window_sizes = plan_stream_windows(
++            n,
++            windows=int(self.config.stream_windows),
++            cap=int(self.config.stream_window_cap),
++            schedule=self.config.stream_schedule,
++            phases=self.config.stream_phases,
++            weights=self.config.stream_phase_weights,
++        )
++        window_size = max(window_sizes) if window_sizes else 1
++        self.full_st = full_st
++        self.stream_state = {
++            "order": order,
++            "cursor": 0,
++            "window_size": window_size,
++            "window_sizes": window_sizes,
++            "schedule": self.config.stream_schedule,
++            "visibility": self.config.stream_visibility,
++            "windows_total": len(window_sizes),
++            "window_index": 0,
++            "cards_total": n,
++            "exhausted": n == 0,
++            "order_source": order_source,
++            "source_offsets_sec": order_data.get("source_offsets_sec", {}),
++            "events": [],
++        }
++        self._set_prefix_state([])
++
++    def _set_prefix_state(self, arrived_ids: list[str]) -> None:
++        """Expose only cards that have already arrived to every retrieval path."""
++        full = self.full_st
++        arrived = set(arrived_ids)
++        incident_input = dict(full.incident_input)
++        incident_input["evidence_cards"] = [
++            card for card in full.incident_input.get("evidence_cards", []) if str(card.get("evidence_id")) in arrived
++        ]
++        docs = [doc for doc in full.docs if isinstance(doc, dict) and str(doc.get("doc_id")) in arrived]
++        doc_texts = [str(doc.get("text", "")) for doc in docs]
++        vectorizer = TfidfVectorizer(ngram_range=(1, 2), lowercase=True)
++        tfidf_matrix = None
++        if doc_texts:
++            try:
++                tfidf_matrix = vectorizer.fit_transform(doc_texts)
++            except ValueError as exc:
++                if "empty vocabulary" not in str(exc):
++                    raise
++        nodes = [
++            node
++            for node in full.graph.get("nodes", [])
++            if node.get("node_type") != "event" or str(node.get("id")) in arrived
++        ]
++        node_ids = {str(node.get("id")) for node in nodes}
++        edges = [
++            edge
++            for edge in full.graph.get("edges", [])
++            if str(edge.get("source")) in node_ids and str(edge.get("target")) in node_ids
++        ]
++        graph = {**full.graph, "nodes": nodes, "edges": edges}
++        cards_by_id = {eid: card for eid, card in full.cards_by_id.items() if eid in arrived}
++        docs_by_id = {str(doc["doc_id"]): str(doc.get("text", "")) for doc in docs if "doc_id" in doc}
++        nodes_by_id = {str(node.get("id")): node for node in nodes}
++        adjacency: dict[str, list[tuple[str, str]]] = defaultdict(list)
++        for edge in edges:
++            src = str(edge.get("source"))
++            dst = str(edge.get("target"))
++            rel = str(edge.get("type", "related"))
++            adjacency[src].append((dst, rel))
++            adjacency[dst].append((src, rel))
++        st = RetrievalState(
++            incident_input, docs, doc_texts, vectorizer, tfidf_matrix, graph, cards_by_id, docs_by_id, nodes_by_id, adjacency
++        )
++        self.st = st
++        self.kernel.st = st
++
++    def _stream_advance(self, turn: int) -> KernelObservation:
++        state = self.stream_state
++        assert state is not None
++        start = state["cursor"]
++        sizes = state.get("window_sizes") or []
++        size = sizes[state["window_index"]] if state["window_index"] < len(sizes) else 0
++        new_ids = state["order"][start : start + size]
++        state["cursor"] = start + len(new_ids)
++        state["window_index"] += 1
++        state["exhausted"] = state["cursor"] >= len(state["order"])
++        self._set_prefix_state(state["order"][: state["cursor"]])
++        index = state["window_index"]
++        header = (
++            f"STREAM_WINDOW {index}: {len(new_ids)} new evidence cards arrived in time order "
++            f"(cards arrived so far: {state['cursor']})."
++        )
++        context = header + "\n" + format_evidence_table(
++            new_ids, self.st, max_chars_per_card=self.config.max_observation_chars
++        )
++        note = {
++            "kernel": "STREAM",
++            "mode": "stream_window",
++            "action_type": "stream_window",
++            "window_index": index,
++            "window_size": len(new_ids),
++            "new_evidence_ids": list(new_ids),
++            "arrived_total": state["cursor"],
++            "stream_exhausted": state["exhausted"],
++            "selected_evidence_ids": list(new_ids),
++        }
++        state["events"].append(
++            {
++                "turn": turn,
++                "window_index": index,
++                "new_evidence_ids": list(new_ids),
++                "arrived_total": state["cursor"],
++                "cards_total": state["cards_total"],
++                "stream_exhausted": state["exhausted"],
++                "current_assessment": "",
++            }
++        )
++        return KernelObservation(
++            turn=turn,
++            kernel="STREAM",
++            query_intent=f"stream window {index}",
++            selected_evidence_ids=list(new_ids),
++            context=context,
++            retrieval_note=note,
++        )
++
++    def _record_stream_assessment(self, turn: int, assessment: str) -> None:
++        state = self.stream_state
++        if state is None:
++            return
++        if state["events"] and state["events"][-1]["turn"] == turn:
++            state["events"][-1]["current_assessment"] = assessment
++            return
++        state["events"].append(
++            {
++                "turn": turn,
++                "window_index": state["window_index"],
++                "new_evidence_ids": [],
++                "arrived_total": state["cursor"],
++                "cards_total": state["cards_total"],
++                "stream_exhausted": state["exhausted"],
++                "current_assessment": assessment,
++            }
++        )
++
++    def _record_stream_wait(self, turn: int, wait_type: str) -> None:
++        state = self.stream_state
++        if state is None:
++            return
++        if not state["events"] or state["events"][-1]["turn"] != turn:
++            self._record_stream_assessment(turn, "")
++        state["events"][-1]["wait_type"] = wait_type
++
++    def _stream_prompt_block(self, turn: int) -> str:
++        state = self.stream_state
++        if state is None:
++            return ""
++        last = state["events"][-1] if state["events"] else None
++        search_only = self.config.stream_visibility == "search"
++        if last is not None and last["turn"] == turn and last["new_evidence_ids"]:
++            arrival = (
++                f"This turn {len(last['new_evidence_ids'])} new cards arrived (stream window {last['window_index']}); "
++                f"{state['cursor']} cards have arrived in total."
++            )
++            if search_only:
++                arrival += " They are NOT shown: you must find them with typed lookups over the arrived cards."
++        else:
++            arrival = f"No new cards arrived this turn; the feed is quiet. {state['cursor']} cards have arrived in total."
++        if search_only:
++            delivery = (
++                "- Evidence cards are not searchable up front. They arrive in time order, one window per turn, and enter "
++                "the search index only. Nothing is shown automatically: the only way to read a card is a typed lookup "
++                "(query_evidence, expand_entity, inspect_evidence, check_ordering) over the cards that have arrived, "
++                "so keep querying for new activity every turn."
++            )
++        else:
++            delivery = (
++                "- Evidence cards are not searchable up front. They arrive in time order, one window per turn, and the newest "
++                "window is shown in full under FULL_EVIDENCE_CARDS_NEWEST_WINDOW in the retrieved evidence memory."
++            )
++        return "\n".join(
++            [
++                "",
++                "Streaming mode:",
++                f"- {arrival}",
++                delivery,
++                "- You cannot see or search cards that have not arrived yet. Typed actions only operate on cards that have "
++                "already arrived, and the stream keeps advancing every turn whatever action you take.",
++                "- The attack may still be in progress: more cards may arrive in later turns. While cards are still "
++                "arriving, use observe to wait for the next window or a typed lookup over arrived cards; a submit "
++                "while cards are still arriving is recorded as a checkpoint of your current conclusion and the "
++                "investigation continues. Once the feed is quiet, submit is final.",
++                "- Revise working_chain incrementally as cards arrive. Keep earlier steps unless new evidence contradicts them.",
++                "- Also fill current_assessment every turn: one or two sentences on what the attacker appears to be doing "
++                "right now, the attack stage, and what you expect to see next.",
++            ]
++        )
++
++    def _visible_stub(self) -> dict[str, Any]:
++        stub = visible_incident_stub(self.st.incident_input, action_mode=self.config.action_mode)
++        state = self.stream_state
++        if state is not None:
++            stub.pop("log_sampling", None)
++            stub["evidence_environment"] = {
++                "mode": "streaming",
++                "cards_arrived_so_far": state["cursor"],
++                "stream_window_index": state["window_index"],
++                "access_pattern": (
++                    "Evidence cards arrive in time order one window per turn and are only searchable, never shown "
++                    "automatically; typed retrieval actions work only over cards that have already arrived."
++                    if self.config.stream_visibility == "search"
++                    else "Evidence cards arrive in time order one window per turn; typed retrieval actions work only over "
++                    "cards that have already arrived."
++                ),
++            }
++        return stub
++
++    def _stream_summary(self) -> dict[str, Any]:
++        state = self.stream_state
++        if state is None:
++            return {"enabled": False}
++        total = state["cards_total"]
++        return {
++            "enabled": True,
++            "window_size": state["window_size"],
++            "windows_total": state["windows_total"],
++            "windows_delivered": state["window_index"],
++            "cards_total": total,
++            "cards_arrived": state["cursor"],
++            "coverage_at_submit": (state["cursor"] / total) if total else None,
++            "stream_exhausted": state["exhausted"],
++            "order_source": state["order_source"],
++            "source_offsets_sec": state["source_offsets_sec"],
++            "stream_windows_config": self.config.stream_windows,
++            "stream_window_cap": self.config.stream_window_cap,
++            "schedule": state.get("schedule", "uniform"),
++            "visibility": state.get("visibility", "push"),
++            "window_sizes": list(state.get("window_sizes") or []),
++            "stream_phases": self.config.stream_phases,
++            "stream_phase_weights": self.config.stream_phase_weights,
++        }
++
++    def _no_new_evidence_constraint(self) -> str:
++        if self.stream_state is not None and not self.stream_state["exhausted"]:
++            return (
++                "- Cards are still arriving. Do not submit merely because lookups over arrived cards return nothing new; "
++                "keep observing until the feed goes quiet or you are confident the attack has concluded. "
++                "Do not leave working_chain empty after evidence has been observed."
++            )
++        return (
++            "- If retrieval/inspection stops revealing new evidence, synthesize the most defensible coarse-grained chain "
++            "from observed telemetry; do not leave working_chain empty after evidence has been observed."
++        )
++
+     def _response_shape_for_memory_mode(self) -> str:
+         base = {
+             "thought": "brief private-facing summary of what evidence is missing or why you are done",
+@@ -1945,6 +2316,10 @@ Retrieved evidence memory:
+             "query_intent": "short natural-language retrieval query; empty only when submitting",
+             "working_chain": empty_chain(),
+         }
++        if self.stream_state is not None:
++            base["current_assessment"] = (
++                "one or two sentences: what the attacker appears to be doing right now, the attack stage, and what you expect next"
++            )
+         if self.config.working_memory_mode == "free_text_notes":
+             base["free_text_notes"] = "persistent notes you carry across turns; summarize observed evidence and open questions"
+         elif self.config.working_memory_mode == "none":
+@@ -2001,6 +2376,11 @@ Retrieved evidence memory:
+                     "- submit: stop and submit working_chain as the final answer.",
+                     "- give_up: stop when continued querying is unlikely to recover a defensible chain.",
+                 ]
++                + (
++                    ["- observe: take no lookup this turn and wait for the next stream window (streaming mode only)."]
++                    if self.stream_state is not None and not self.stream_state["exhausted"]
++                    else []
++                )
+             )
+         return (
+             "- query: request more evidence from the retrieval kernel using query_intent.\n"
+@@ -2331,7 +2711,16 @@ Retrieved evidence memory:
+     def _format_compressed_evidence_memory(self, observations: list[KernelObservation]) -> str:
+         clipped = observations[-self.config.max_memory_cards :]
+         unique_ids = canonical_evidence_ids_from_observations(clipped)
+-        latest_ids = list(dict.fromkeys(clipped[-1].selected_evidence_ids)) if clipped else []
++        latest_sources = [clipped[-1]] if clipped else []
++        if (
++            self.stream_state is not None
++            and len(clipped) >= 2
++            and clipped[-1].kernel == "STREAM"
++            and clipped[-2].kernel != "STREAM"
++        ):
++            # Streaming: show the newest window and the agent's latest lookup result in full.
++            latest_sources.append(clipped[-2])
++        latest_ids = list(dict.fromkeys(eid for source in latest_sources for eid in source.selected_evidence_ids))
+         latest_set = set(latest_ids)
+         older_ids = [evidence_id for evidence_id in unique_ids if evidence_id not in latest_set]
+ 
+@@ -2717,6 +3106,7 @@ Retrieved evidence memory:
+                 "empty_result_fallback_success_count": sum(
+                     1 for obs in observations if obs.retrieval_note.get("empty_result_fallback", {}).get("succeeded")
+                 ),
++                "stream": self._stream_summary(),
+                 "prompt_profile": self.config.prompt_profile,
+                 "benchmark_case_id": self.st.incident_input.get("benchmark_case_id"),
+                 "incident_id": self.st.incident_input.get("incident_id"),
+@@ -2838,7 +3228,15 @@ Retrieved evidence memory:
+                 "max_turns": self.config.max_turns,
+                 "top_k_per_query": self.config.top_k_per_query,
+                 "prompt_profile": self.config.prompt_profile,
++                "stream": self.config.stream,
++                "stream_windows": self.config.stream_windows,
++                "stream_window_cap": self.config.stream_window_cap,
++                "stream_schedule": self.config.stream_schedule,
++                "stream_phases": self.config.stream_phases,
++                "stream_phase_weights": self.config.stream_phase_weights,
++                "stream_visibility": self.config.stream_visibility,
+             },
++            "stream_events": list(self.stream_state["events"]) if self.stream_state is not None else [],
+             "turns": [turn.__dict__ for turn in turns],
+             "observations": [
+                 {
+@@ -2899,6 +3297,14 @@ def default_agentic_config(
+     timeout: int,
+     working_memory_mode: WorkingMemoryMode = "structured_attack_chain",
+     oracle_mode: OracleMode = "none",
++    stream: bool = False,
++    stream_windows: int = 12,
++    stream_window_cap: int = 32,
++    stream_order_dir: str = "",
++    stream_schedule: str = "uniform",
++    stream_phases: str = "3,4,7",
++    stream_phase_weights: str = "1,2,3",
++    stream_visibility: str = "push",
+ ) -> AgenticRunConfig:
+     resolved_model = model or default_model(provider)
+     return AgenticRunConfig(
+@@ -2922,6 +3328,14 @@ def default_agentic_config(
+         max_turns=max_turns,
+         top_k_per_query=top_k_per_query,
+         timeout=timeout,
++        stream=stream,
++        stream_windows=stream_windows,
++        stream_window_cap=stream_window_cap,
++        stream_order_dir=stream_order_dir,
++        stream_schedule=stream_schedule,
++        stream_phases=stream_phases,
++        stream_phase_weights=stream_phase_weights,
++        stream_visibility=stream_visibility,
+     )
+ 
+ 
+diff --git a/attack_chain_generation/chain_reconstruction_benchmark/run_agentic_experiment_matrix.py b/attack_chain_generation/chain_reconstruction_benchmark/run_agentic_experiment_matrix.py
+index 4808f75..96b5df6 100644
+--- a/attack_chain_generation/chain_reconstruction_benchmark/run_agentic_experiment_matrix.py
++++ b/attack_chain_generation/chain_reconstruction_benchmark/run_agentic_experiment_matrix.py
+@@ -630,6 +630,15 @@ def result_row(
+         "top_k_per_query": args.top_k_per_query,
+         "prompt_profile": metadata.get("prompt_profile", prompt_profile),
+         "turns_used": metadata.get("turns_used"),
++        "stream_enabled": (metadata.get("stream") or {}).get("enabled"),
++        "stream_schedule": (metadata.get("stream") or {}).get("schedule"),
++        "stream_visibility": (metadata.get("stream") or {}).get("visibility"),
++        "stream_window_size": (metadata.get("stream") or {}).get("window_size"),
++        "stream_windows_total": (metadata.get("stream") or {}).get("windows_total"),
++        "stream_windows_delivered": (metadata.get("stream") or {}).get("windows_delivered"),
++        "stream_cards_total": (metadata.get("stream") or {}).get("cards_total"),
++        "stream_cards_arrived": (metadata.get("stream") or {}).get("cards_arrived"),
++        "stream_coverage_at_submit": (metadata.get("stream") or {}).get("coverage_at_submit"),
+         "actual_turn_count": metadata.get("actual_turn_count"),
+         "turn_event_count": metadata.get("turn_event_count"),
+         "query_count": metadata.get("query_count"),
+@@ -895,6 +904,14 @@ def main() -> None:
+     parser.add_argument("--include-partial-grid", action="store_true")
+     parser.add_argument("--incident-contains", default=None)
+     parser.add_argument("--output-dir", type=Path, default=ROOT / "results" / "agentic_matrix")
++    parser.add_argument("--stream", action="store_true", help="Streaming delivery mode (see run_agentic_reconstruction.py).")
++    parser.add_argument("--stream-windows", type=int, default=12)
++    parser.add_argument("--stream-window-cap", type=int, default=32)
++    parser.add_argument("--stream-schedule", choices=["uniform", "phased"], default="uniform")
++    parser.add_argument("--stream-phases", default="3,4,7")
++    parser.add_argument("--stream-phase-weights", default="1,2,3")
++    parser.add_argument("--stream-visibility", choices=["push", "search"], default="push")
++    parser.add_argument("--stream-order-dir", type=Path, default=ROOT / "data/stream_orders")
+     parser.add_argument("--resume", action="store_true")
+     parser.add_argument("--strict-exit", action="store_true")
+     args = parser.parse_args()
+@@ -933,6 +950,12 @@ def main() -> None:
+                                 scaffold_parts.append("saudit")
+                             if args.memory_compression != "on":
+                                 scaffold_parts.append(f"mem{args.memory_compression}")
++                            if args.stream:
++                                scaffold_parts.append(
++                                    "stream"
++                                    + ("" if args.stream_schedule == "uniform" else args.stream_schedule)
++                                    + ("" if args.stream_visibility == "push" else args.stream_visibility)
++                                )
+                             scaffold_slug = ".".join(scaffold_parts) if scaffold_parts else "basic"
+                             stem = (
+                                 f"{slug}.AGENTIC_{kernel}.{memory_mode}.{prompt_profile}."
+@@ -1064,6 +1087,26 @@ def main() -> None:
+                                     cmd.append("--support-audit")
+                                 if args.grounding_check:
+                                     cmd.append("--grounding-check")
++                                if args.stream:
++                                    cmd.extend(
++                                        [
++                                            "--stream",
++                                            "--stream-windows",
++                                            str(args.stream_windows),
++                                            "--stream-window-cap",
++                                            str(args.stream_window_cap),
++                                            "--stream-order-dir",
++                                            str(args.stream_order_dir),
++                                            "--stream-schedule",
++                                            args.stream_schedule,
++                                            "--stream-phases",
++                                            args.stream_phases,
++                                            "--stream-phase-weights",
++                                            args.stream_phase_weights,
++                                            "--stream-visibility",
++                                            args.stream_visibility,
++                                        ]
++                                    )
+                                 sample_returncodes.append(run(cmd, log_path=sample_run_log))
+                                 sample_pred_paths.append(sample_pred_path)
+                                 sample_trace_paths.append(sample_trace_path)
+diff --git a/attack_chain_generation/chain_reconstruction_benchmark/run_agentic_reconstruction.py b/attack_chain_generation/chain_reconstruction_benchmark/run_agentic_reconstruction.py
+index c7c7717..442e8c8 100644
+--- a/attack_chain_generation/chain_reconstruction_benchmark/run_agentic_reconstruction.py
++++ b/attack_chain_generation/chain_reconstruction_benchmark/run_agentic_reconstruction.py
+@@ -99,6 +99,33 @@ def main() -> None:
+         action="store_true",
+         help="Deterministically remove final-chain steps that are not supported by observed evidence IDs.",
+     )
++    parser.add_argument(
++        "--stream",
++        action="store_true",
++        help="Streaming delivery: cards arrive in time order one window per turn; retrieval only sees arrived cards.",
++    )
++    parser.add_argument("--stream-windows", type=int, default=12, help="Target number of stream windows per case.")
++    parser.add_argument("--stream-window-cap", type=int, default=32, help="Maximum cards delivered per turn.")
++    parser.add_argument(
++        "--stream-schedule",
++        choices=["uniform", "phased"],
++        default="uniform",
++        help="uniform: equal windows. phased: slow start (few cards in early turns, more later).",
++    )
++    parser.add_argument("--stream-phases", default="3,4,7", help="phased: windows per phase, e.g. 3,4,7 (14 windows).")
++    parser.add_argument("--stream-phase-weights", default="1,2,3", help="phased: relative cards per window per phase.")
++    parser.add_argument(
++        "--stream-visibility",
++        choices=["push", "search"],
++        default="push",
++        help="push: newest window is shown in the prompt. search: new cards only enter the index; the agent must query.",
++    )
++    parser.add_argument(
++        "--stream-order-dir",
++        type=Path,
++        default=ROOT / "data/stream_orders",
++        help="Directory of precomputed <case>.stream_order.json files (see stream_order.py).",
++    )
+     parser.add_argument("--out", type=Path, default=None)
+     parser.add_argument("--trace-out", type=Path, default=None)
+     args = parser.parse_args()
+@@ -124,6 +151,14 @@ def main() -> None:
+         timeout=args.timeout,
+         working_memory_mode=args.working_memory_mode,
+         oracle_mode=args.oracle_mode,
++        stream=args.stream,
++        stream_windows=args.stream_windows,
++        stream_window_cap=args.stream_window_cap,
++        stream_order_dir=str(args.stream_order_dir) if args.stream else "",
++        stream_schedule=args.stream_schedule,
++        stream_phases=args.stream_phases,
++        stream_phase_weights=args.stream_phase_weights,
++        stream_visibility=args.stream_visibility,
+     )
+     safe_model = safe_name(config.model)
+     incident_stem = args.incident_input.name.replace(".input.json", "")
+@@ -136,6 +171,12 @@ def main() -> None:
+         scaffold_parts.append("saudit")
+     if args.memory_compression != "on":
+         scaffold_parts.append(f"mem{args.memory_compression}")
++    if args.stream:
++        scaffold_parts.append(
++            "stream"
++            + ("" if args.stream_schedule == "uniform" else args.stream_schedule)
++            + ("" if args.stream_visibility == "push" else args.stream_visibility)
++        )
+     scaffold_suffix = "." + ".".join(scaffold_parts) if scaffold_parts else ""
+     out = args.out or (
+         ROOT

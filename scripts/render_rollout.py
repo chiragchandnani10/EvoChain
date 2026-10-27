@@ -1,5 +1,5 @@
-"""Render a DiagChain agent trace into a readable markdown rollout."""
-import json, sys, textwrap
+"""Render a DiagChain agent trace into a readable markdown rollout (supports streaming-mode traces)."""
+import json, sys
 from pathlib import Path
 
 prefix = Path(sys.argv[1])            # path without .trace.json
@@ -15,17 +15,55 @@ cards_by_id = {c["evidence_id"]: c for c in inc.get("evidence_cards", []) if isi
 L = []
 w = L.append
 cfg = trace.get("config", {})
-w(f"# Agent rollout: {prefix.name.split('.')[0]}")
+stream_meta = (trace.get("final_metadata") or {}).get("stream") or {}
+stream_events = trace.get("stream_events") or []
+streaming = bool(stream_meta.get("enabled"))
+
+w(f"# Agent rollout: {prefix.name.split('.')[0]}" + (" (streaming delivery)" if streaming else ""))
 w(f"model=`{cfg.get('model')}` provider=`{cfg.get('provider')}` kernel=`{cfg.get('retrieval_kernel')}` "
   f"method=`{cfg.get('agent_method')}` action_mode=`{cfg.get('action_mode')}` max_turns={cfg.get('max_turns')} top_k={cfg.get('top_k_per_query')}")
 w(f"latency_sec={trace.get('latency_sec'):.1f}\n")
 
+if streaming:
+    cov = stream_meta.get("coverage_at_submit")
+    w("## Streaming summary\n")
+    sched = stream_meta.get("schedule") or "uniform"
+    sizes = stream_meta.get("window_sizes") or []
+    per_turn = (f"{stream_meta.get('window_size')} per turn" if sched == "uniform"
+                else f"on a {sched} schedule ({', '.join(map(str, sizes))} per turn)")
+    vis = stream_meta.get("visibility") or "push"
+    if vis == "search":
+        w("**Search-only visibility:** new cards enter the time-gated search index but are never shown to the agent; "
+          "it only sees what its own typed lookups return. Card IDs listed per turn below are what became searchable.\n")
+    w(f"Cards arrive in time order, {per_turn}, {stream_meta.get('windows_total')} windows in total. "
+      f"Delivered {stream_meta.get('windows_delivered')} windows ({stream_meta.get('cards_arrived')} of {stream_meta.get('cards_total')} cards, "
+      f"coverage {cov:.0%}) before the final submit. Feed exhausted: {stream_meta.get('stream_exhausted')}. "
+      f"Clock offsets applied per source: {len([v for v in (stream_meta.get('source_offsets_sec') or {}).values() if v])}.\n")
+    w("### Live assessment per turn\n")
+    w("| turn | new cards | arrived | agent action | current assessment |\n|---|---|---|---|---|")
+    acts = {t.get("turn"): (t.get("action_type") or t.get("action")) for t in trace.get("turns", [])}
+    for e in stream_events:
+        new = ", ".join(e.get("new_evidence_ids") or []) or "(quiet)"
+        w(f"| {e.get('turn')} | {new[:60]} | {e.get('arrived_total')}/{e.get('cards_total')} | {acts.get(e.get('turn'), '')} | {str(e.get('current_assessment') or '')[:300]} |")
+    w("")
+
 obs = trace.get("observations", [])
 raw = trace.get("raw_responses", [])
+events_by_turn = {e.get("turn"): e for e in stream_events}
 w("## Turns\n")
 for t in trace.get("turns", []):
     n = t.get("turn")
     w(f"### Turn {n}: action=`{t.get('action_type') or t.get('action')}`  (latency {t.get('latency_sec', 0):.1f}s)")
+    ev = events_by_turn.get(n)
+    if ev is not None:
+        if ev.get("new_evidence_ids"):
+            verb = "became searchable (not shown to the agent)" if (stream_meta.get("visibility") == "search") else "arrived"
+            w(f"**Stream window {ev.get('window_index')}:** {len(ev['new_evidence_ids'])} new cards {verb} "
+              f"({', '.join(ev['new_evidence_ids'])}); {ev.get('arrived_total')} of {ev.get('cards_total')} arrived so far.")
+        else:
+            w(f"**Stream:** no new cards this turn (feed quiet); {ev.get('arrived_total')} of {ev.get('cards_total')} arrived.")
+        if ev.get("current_assessment"):
+            w(f"**Current assessment:** {ev['current_assessment']}")
     if t.get("thought"):
         w(f"**Thought:** {t['thought']}")
     if t.get("query_intent"):
@@ -35,20 +73,22 @@ for t in trace.get("turns", []):
         w(f"**Retrieved evidence:** {', '.join(ids)}")
     if t.get("parse_error"):
         w(f"**Parse error:** {t['parse_error']}")
-    # matching observation
     for o in obs:
         if o.get("turn") == n:
+            is_stream = o.get("kernel") == "STREAM"
             cards = [cards_by_id.get(i, {"evidence_id": i}) for i in (o.get("selected_evidence_ids") or [])]
-            if o.get("retrieval_note"): w(f"_Retrieval note: {o['retrieval_note']}_")
+            if o.get("retrieval_note") and not is_stream:
+                w(f"_Retrieval note: {o['retrieval_note']}_")
             if cards:
-                w(f"\n<details><summary>Observation: {len(cards)} evidence cards</summary>\n")
+                label = "Stream window cards" if is_stream else "Observation"
+                w(f"\n<details><summary>{label}: {len(cards)} evidence cards</summary>\n")
                 for c in cards[:40]:
                     if isinstance(c, dict):
                         w(f"- `{c.get('evidence_id')}` [{c.get('card_type','')}] {str(c.get('content',''))[:220]}")
                     else:
                         w(f"- {str(c)[:220]}")
                 w("\n</details>")
-            else:
+            elif not is_stream:
                 keys = [k for k in o.keys() if k != "turn"]
                 w(f"_Observation keys: {keys}_")
     w("")
@@ -112,6 +152,3 @@ for k, note in [
     if k in m: w(f"| {k} | {fmt(m[k])} | {note} |")
 out.write_text("\n".join(L))
 print(f"wrote {out} ({len(L)} lines)")
-print("pred keys:", list(pred.keys())[:12]); print("gt keys:", list(gt.keys())[:12])
-print("obs[0] keys:", list(obs[0].keys()) if obs else None)
-print("raw[0] keys:", list(raw[0].keys()) if raw and isinstance(raw[0], dict) else type(raw[0]) if raw else None)

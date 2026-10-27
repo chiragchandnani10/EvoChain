@@ -10,6 +10,9 @@ max 15 turns, top-k 32 per query, temperature 0.
 | `runs/gpt-oss-120b` | gpt-oss-120b | Jetstream vLLM (OpenAI Responses API) | model default (always reasons) | 69/69 |
 | `runs/qwen3.8-27b_nothink` | qwen3.8-27b | UIUC Lumen (chat completions) | disabled via `chat_template_kwargs.enable_thinking=false` | 69/69 |
 | `runs/qwen3.8-27b_thinking_partial` | qwen3.8-27b | UIUC Lumen (chat completions) | server default (on) | 1/69, stopped (too slow) |
+| `runs/gpt-oss-120b_stream_uniform_push` | gpt-oss-120b | Jetstream vLLM | model default | 69/69, streaming delivery (uniform windows, pushed) |
+| `runs/gpt-oss-120b_stream_phased_push` | gpt-oss-120b | Jetstream vLLM | model default | 69/69, streaming delivery (phased slow-start, pushed) |
+| `runs/gpt-oss-120b_stream_phased_search` | gpt-oss-120b | Jetstream vLLM | model default | 69/69, streaming delivery (phased, search-only) |
 
 ## Results
 
@@ -48,6 +51,101 @@ Observations:
 - The thinking-on qwen run was stopped after one case: with reasoning enabled the submit and reflection calls hit the 16384-token output cap and each case took 4-5 minutes versus about 45 seconds without thinking.
 
 Per-case readable rollouts for every case and model are collected under [`rollouts/`](rollouts/README.md).
+
+## Streaming delivery (gpt-oss-120b only)
+
+Direction C of the "Evolving DiagChain" plan: instead of every evidence card being searchable at turn 1, the cards of a case are released in time order over the 15-turn budget, so the agent has to form a hypothesis early and revise it as logs arrive. Everything else is unchanged from the paper configuration above (same ECRAG kernel, typed actions, reflection, support audit, grounding check, 15 turns, top-k 32, temperature 0, same scorer).
+
+How the stream works:
+
+- One global timeline per case is built from the card timestamps (`scripts/streaming/stream_order.py`). Six AutoLabel scenarios have an eight-hour clock offset between the container log and the packet capture; it is estimated from gold step co-membership and corrected before ordering. The agent only ever sees the resulting order, never the total card count.
+- One window of cards is released per turn whether the agent acts or not. ECRAG lookups are time-gated: the retrieval index is rebuilt each turn from the cards that have arrived, so no action can reach a card before the stream delivers it.
+- A new `observe` action waits for the next window. A `submit` while cards are still arriving is recorded as a checkpoint and the run continues; `submit` is final once the feed is quiet or at turn 15. Every turn the agent writes a `current_assessment` (what the attacker is doing now, which stage, what it expects next), stored in the trace.
+- Three variants were run, all on gpt-oss-120b, 69 of 69 cases ok each:
+
+| run directory | schedule | visibility | windows | cards per turn (113-card noisy case) |
+|---|---|---|---|---|
+| `runs/gpt-oss-120b_stream_uniform_push` | uniform | push: newest window shown in full in the prompt | 12 | 10 every turn |
+| `runs/gpt-oss-120b_stream_phased_push` | phased (slide's turns 1-3 / 4-7 / 8-14, turn 15 quiet) | push | 14 | 3, 3, 3, 7, 7, 7, 7, 10, 11, 11, 11, 11, 11, 11 |
+| `runs/gpt-oss-120b_stream_phased_search` | phased | search-only: cards enter the index but are never shown; the agent only reads what its own lookups return (the slide's strict "search only returns logs up to the current clock") | 14 | same as phased push |
+
+At most 32 cards are released per turn, so every case except the two 1500-card Mordor raw cases is fully delivered (coverage at submit 0.98 overall, 0.94 on the raw tier).
+
+### Paper headline metrics, streaming versus search-based (all 69 cases)
+
+| gpt-oss-120b run | retrieval | grouping | ordering | grounding | attr. gap | turns |
+|---|---|---|---|---|---|---|
+| search-based (paper setting) | 0.783 | 0.625 | 0.819 | 0.631 | 0.274 | 4.0 |
+| **stream, uniform push** | **0.987** | **0.561** | **0.880** | **0.682** | **0.380** | **12.5** |
+| **stream, phased push** | **0.984** | **0.565** | **0.887** | **0.620** | **0.375** | **13.7** |
+| **stream, phased search-only** | **0.715** | **0.583** | **0.859** | **0.648** | **0.211** | **14.0** |
+
+Retrieval coverage in the two push runs is 1.0 by construction: a pushed window counts as observed, and the whole case is delivered. The search-only run is the one where retrieval again measures what the agent found by itself.
+
+### By noise tier (23 cases per tier)
+
+| gpt-oss-120b run | tier | retrieval | grouping | ordering | grounding | attr. gap | turns |
+|---|---|---|---|---|---|---|---|
+| search-based (paper setting) | clean (evidence-only) | 0.921 | 0.678 | 0.884 | 0.775 | 0.190 | 2.8 |
+| stream, uniform push | clean (evidence-only) | 1.000 | 0.647 | 0.940 | 0.755 | 0.190 | 10.4 |
+| stream, phased push | clean (evidence-only) | 1.000 | 0.682 | 0.912 | 0.759 | 0.149 | 12.1 |
+| stream, phased search-only | clean (evidence-only) | 0.856 | 0.616 | 0.954 | 0.702 | 0.209 | 12.6 |
+| search-based (paper setting) | noisy (mixed-log) | 0.805 | 0.609 | 0.849 | 0.633 | 0.355 | 4.3 |
+| stream, uniform push | noisy (mixed-log) | 1.000 | 0.507 | 0.895 | 0.654 | 0.401 | 12.9 |
+| stream, phased push | noisy (mixed-log) | 1.000 | 0.488 | 0.933 | 0.566 | 0.392 | 14.1 |
+| stream, phased search-only | noisy (mixed-log) | 0.741 | 0.550 | 0.857 | 0.629 | 0.251 | 14.5 |
+| search-based (paper setting) | raw (raw-log) | 0.622 | 0.586 | 0.725 | 0.486 | 0.278 | 5.0 |
+| stream, uniform push | raw (raw-log) | 0.962 | 0.531 | 0.804 | 0.636 | 0.547 | 14.2 |
+| stream, phased push | raw (raw-log) | 0.952 | 0.527 | 0.815 | 0.535 | 0.583 | 14.9 |
+| stream, phased search-only | raw (raw-log) | 0.548 | 0.583 | 0.767 | 0.613 | 0.172 | 14.8 |
+
+### Online metrics (how the agent behaves while the attack unfolds)
+
+Computed per case from the trace by `scripts/streaming/stream_online_metrics.py` and stored as `stream_online_metrics.csv` in each run directory. Detection rate: share of gold steps that ever appeared in the agent's working chain (matched by cited evidence). Latency: turns between the last supporting card of a gold step arriving and the step appearing in the working chain. Slice recall: at each turn, the share of gold steps whose evidence had fully arrived that the working chain already covered, averaged over turns (the slide's "answer key per time slice"). Premature commitment: share of steps committed at a checkpoint submit that the final chain no longer cites. Revisions: turns on which a previously present step was dropped.
+
+| gpt-oss-120b run | tier | detection rate | latency (turns) | slice recall | premature commit | revisions | observe | checkpoints | lookups |
+|---|---|---|---|---|---|---|---|---|---|
+| stream, uniform push | all | 0.627 | 0.65 | 0.733 | 0.033 | 0.6 | 0.9 | 2.4 | 8.3 |
+| stream, uniform push | clean | 0.734 | 0.41 | 0.869 | 0.029 | 0.2 | 1.0 | 2.5 | 6.0 |
+| stream, uniform push | noisy | 0.669 | 0.33 | 0.753 | 0.021 | 0.6 | 0.8 | 3.1 | 8.1 |
+| stream, uniform push | raw | 0.479 | 1.26 | 0.584 | 0.052 | 1.0 | 0.9 | 1.7 | 10.8 |
+| stream, phased push | all | 0.649 | 0.44 | 0.812 | 0.063 | 0.6 | 1.2 | 3.2 | 8.4 |
+| stream, phased push | clean | 0.787 | 0.33 | 0.947 | 0.010 | 0.2 | 1.1 | 3.5 | 6.6 |
+| stream, phased push | noisy | 0.665 | 0.15 | 0.838 | 0.040 | 0.6 | 1.5 | 3.7 | 7.9 |
+| stream, phased push | raw | 0.495 | 0.86 | 0.651 | 0.142 | 1.1 | 1.0 | 2.3 | 10.6 |
+| stream, phased search-only | all | 0.509 | 1.98 | 0.544 | 0.038 | 0.3 | 0.4 | 1.9 | 10.6 |
+| stream, phased search-only | clean | 0.644 | 1.39 | 0.690 | 0.011 | 0.2 | 0.6 | 2.0 | 9.0 |
+| stream, phased search-only | noisy | 0.532 | 2.55 | 0.456 | 0.021 | 0.3 | 0.4 | 1.8 | 11.2 |
+| stream, phased search-only | raw | 0.351 | 2.02 | 0.484 | 0.072 | 0.4 | 0.3 | 2.0 | 11.4 |
+
+Observations:
+
+- Pushing the cards removes the retrieval problem and improves ordering and grounding over the search-based run (ordering 0.82 to 0.88, grounding 0.63 to 0.68 with uniform push), but grouping drops from 0.63 to 0.56: with every card in front of it, gpt-oss turns benign log lines into extra steps instead of filtering them, and attribution gap rises because it observes far more gold cards than it cites.
+- The phased schedule mainly changes the clean tier, where the first turns carry one card each: grouping on clean cases rises to 0.68 and the attribution gap falls to 0.15, and the agent commits to steps faster (latency 0.44 turns versus 0.65). On noisy and raw cases the later windows are as large as before and the results are within noise of uniform push.
+- Search-only is the honest streaming setting. Retrieval coverage drops to 0.72 (0.55 on raw), below the search-based run's 0.78, because the agent has to notice that new cards arrived and query for them; it spends 10.6 lookups per case doing so. Grouping (0.58) and attribution gap (0.21) are the best of the three streaming variants, and grounding (0.65) stays above the search-based run. Detection latency doubles to about 2 turns and slice recall halves, which is the cost of not seeing the feed.
+- Premature commitment is low everywhere (1 to 6 percent of checkpointed steps are later dropped; up to 14 percent on raw cases with phased push). The agent rarely flips its story; it mostly adds steps as cards arrive.
+- Streaming uses the full turn budget (12 to 14 turns on average versus 4 for the search-based run), because the feed keeps delivering and submits during the feed are only checkpoints.
+
+Example of the live assessment, python-demo (clean, 45 cards), phased push run:
+
+| turn | new cards | action | current assessment |
+|---|---|---|---|
+| 1 | 1 | observe | Attacker may be scanning or establishing a connection between internal hosts; awaiting additional logs to determine intent and subsequent actions. |
+| 2 | 2 | expand_entity | The attacker appears to be establishing internal communication, possibly for lateral movement or C2. I expect to see authentication attempts, command execution, or file accesses in subsequent logs. |
+| 3 | 2 | expand_entity | Attacker appears to be communicating between two internal hosts; next I expect to see evidence of authentication, command execution, or data access that clarifies the intent of this traffic. |
+| 4 | 3 | expand_entity | The attacker appears to be moving laterally, delivering data to a compromised Python web app (S2) and then using an admin account to execute dynamic code within that app (S3). Expect further evidence of file writes, credential access, or outbound exfiltration. |
+| 5 | 3 | checkpoint_submit | The attacker has successfully logged in as admin, executed malicious Python code that created a flag file, indicating remote code execution and a potential persistence foothold; no further activity is observed, so the attack may be concluding. |
+| 6 | 3 | observe | The attacker has moved from remote code execution and creating a marker file to harvesting credential data by reading /etc/passwd, indicating progression toward credential theft and potential privilege escalation. |
+| 7 | 3 | inspect_evidence | Attacker has established a C2 channel, executed malicious Python code to create a flag file for persistence, then harvested credential data by reading /etc/passwd; expect possible exfiltration or further lateral movement evidence next. |
+| 8 | 4 | checkpoint_submit | The attacker has moved from establishing network connectivity to executing malicious Python code, persisting via a flag file, harvesting credential data, and later performing additional directory‑change commands. Expect possible further file manipulation or da |
+| 9 | 4 | observe | The attacker, using the admin account, is executing malicious Python code inside the web app to enumerate the environment, create a marker file, harvest /etc/passwd, and further explore the filesystem. I expect additional logs in upcoming windows that may corr |
+| 10 | 4 | checkpoint_submit | The attacker has escalated from initial code execution to credential harvesting (reading /etc/passwd and SSH private keys) and is now exfiltrating data via a sendto syscall. Expect possible cleanup or further lateral movement evidence in subsequent logs. |
+| 11 | 4 | observe | The attacker is in the discovery phase, enumerating directories and extracting credential files. Next we may see further data collection or cleanup actions before the session ends. |
+| 12 | 4 | expand_entity | The attacker is actively executing Python code within the compromised app, performing discovery, credential harvesting, and exfiltration. I am gathering more admin and python logs to solidify the weakly‑supported steps before final submission. |
+| 13 | 4 | checkpoint_submit | The attacker is finalizing data collection by reading an additional file (important_data.txt) after directory enumeration and credential harvesting; next we would expect further exfiltration or cleanup, but no further evidence observed yet. |
+| 14 | 4 | submit | The attacker is actively enumerating the host filesystem, harvesting credentials, and exfiltrating data. After reading the important data file, the next likely steps are further data exfiltration or lateral movement using the stolen SSH keys. |
+
+Per-case rollouts with the full live-assessment table for every turn are under [`rollouts/`](rollouts/README.md) (`rollouts/gpt-oss-120b_stream_*`). `table3_comparison_gptoss_streaming.csv` has the aggregate numbers above; `scripts/streaming/` has the code (`diagchain_streaming_mode.patch` against DiagChain's agent, `stream_order.py`, the launchers, the metrics scripts, the unit tests and the precomputed stream orders).
 
 ## Per-case files
 For each case `<case>` in a run directory:
