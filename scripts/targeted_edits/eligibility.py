@@ -76,10 +76,12 @@ def eligible_steps(label_rows: list[dict[str, str]], query_rows: list[dict[str, 
                 row[f"{edit}_eligible_{m}"] = ok
                 row[f"{edit}_eligible_all"] = row[f"{edit}_eligible_all"] and ok
             row["sep_eligible_all"] = row["sep_eligible_all"] and RULES["sd"](lab)
-            n_found = sum(1 for ids in found.get((m, case), []) if ids & set(proof))
-            row[f"queries_found_{m}"] = n_found
-            n_found_total += n_found
-        row["queries_found_total"] = n_found_total
+            if query_rows is not None:
+                n_found = sum(1 for ids in found.get((m, case), []) if ids & set(proof))
+                row[f"queries_found_{m}"] = n_found
+                n_found_total += n_found
+        if query_rows is not None:
+            row["queries_found_total"] = n_found_total
         out.append(row)
     return out
 
@@ -112,7 +114,8 @@ def select_cases(
         c["la_found_steps"] += bool(_truthy(r["la_eligible_all"]) and int(r.get("queries_found_total") or 0) > 0)
     cands = [
         c for c in per_case.values()
-        if c["noise_tier"] in tiers and c["n_evidence_cards"] <= max_cards and (c["la_steps"] + c["sd_steps"]) > 0
+        # 1.4: at least one strict-eligible step for EACH edit
+        if c["noise_tier"] in tiers and c["n_evidence_cards"] <= max_cards and c["la_steps"] >= 1 and c["sd_steps"] >= 1
     ]
     buckets: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for c in cands:
@@ -137,7 +140,10 @@ def select_cases(
                 for c in buckets[key]:
                     if c in chosen or (not allow_repeat and c["source_incident_id"] in used_incidents):
                         continue
-                    c["selection_reason"] = f"best remaining in {key[0]}/{key[1]}" + (" (2nd tier of incident)" if allow_repeat and c["source_incident_id"] in used_incidents else "")
+                    c["selection_reason"] = (
+                        f"{c['la_steps']} LA + {c['sd_steps']} SD strict-eligible of {c['n_gold_steps']} steps; "
+                        f"best remaining in {key[0]}/{key[1]}"
+                    ) + (" (2nd tier of incident)" if allow_repeat and c["source_incident_id"] in used_incidents else "")
                     chosen.append(c)
                     used_incidents.add(c["source_incident_id"])
                     progress = True
