@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from .common import (
-    DEFAULT_MANIFEST,
+    add_benchmark_arg,
+    set_benchmark_dir,
     Manifest,
     as_evidence_ids,
     load_json,
@@ -267,9 +268,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--model", action="append", default=[], help="one name per --run-dir, same order")
     ap.add_argument("--rq2-step-outcomes", type=Path, help="label from DiagChain's released step_outcomes.csv instead")
     ap.add_argument("--rq2-models", default="GPT-5.5,Qwen3-32B")
-    ap.add_argument("--manifest", default=DEFAULT_MANIFEST, type=Path)
+    ap.add_argument("--manifest", default=None, type=Path)
     ap.add_argument("--out", required=True, type=Path)
+    add_benchmark_arg(ap)
     args = ap.parse_args(argv)
+    set_benchmark_dir(args.benchmark_dir)
     if len(args.run_dir) != len(args.model):
         ap.error("give one --model per --run-dir")
     manifest = Manifest(args.manifest)

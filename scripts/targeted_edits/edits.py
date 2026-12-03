@@ -28,7 +28,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from .common import DEFAULT_MANIFEST, Manifest, load_json, read_csv, sorted_steps, split_ids, step_evidence_ids, write_csv, write_json
+from .common import add_benchmark_arg, set_benchmark_dir, Manifest, load_json, read_csv, sorted_steps, split_ids, step_evidence_ids, write_csv, write_json
 from .donors import DonorPool, build_pool
 from .generator import Insertion, write_variant
 
@@ -284,7 +284,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--selected", required=True, type=Path)
     ap.add_argument("--eligible", required=True, type=Path)
     ap.add_argument("--query-log", type=Path)
-    ap.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    ap.add_argument("--manifest", type=Path, default=None)
     ap.add_argument("--out-root", type=Path, default=None)
     ap.add_argument("--conditions", default=",".join(DEFAULT_CONDITIONS))
     ap.add_argument("--target-fraction", type=float, default=0.5)
@@ -292,7 +292,9 @@ def main(argv: list[str] | None = None) -> None:
                     help="targeted steps per case per edit (caps inserted volume: LA-heavy adds <= 20 x this)")
     ap.add_argument("--seed", type=int, default=562)
     ap.add_argument("--noop", action="store_true", help="also write a NOOP condition (no donors) for the 2.6 check")
+    add_benchmark_arg(ap)
     args = ap.parse_args(argv)
+    set_benchmark_dir(args.benchmark_dir)
 
     manifest = Manifest(args.manifest)
     out_root = args.out_root or (manifest.path.parent / "mutations" / f"targeted_edits_{date.today():%Y%m%d}")

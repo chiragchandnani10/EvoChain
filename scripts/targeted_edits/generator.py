@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .common import WORKSPACE, card_key, case_slug, format_eid, load_json, remap_ids, workspace_relative, write_json
+from .common import workspace_dir, card_key, case_slug, format_eid, load_json, remap_ids, workspace_relative, write_json
 from .donors import DonorPool
 
 
@@ -170,7 +170,7 @@ def write_variant(
 
     row = copy.deepcopy(manifest_row)
     for field, p in paths.items():
-        row[field] = workspace_relative(p) if p.resolve().is_relative_to(WORKSPACE.resolve()) else str(p)
+        row[field] = workspace_relative(p) if p.resolve().is_relative_to(workspace_dir().resolve()) else str(p)
     n_added = len(added)
     row.update({
         "benchmark_case_id": variant_case,

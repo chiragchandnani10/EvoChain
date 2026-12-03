@@ -5,22 +5,67 @@ that every stage (labeler, query log, generator, replay) agrees on them.
 """
 from __future__ import annotations
 
+import argparse
 import ast
 import csv
 import json
+import os
 import re
 import sys
 from pathlib import Path
 from typing import Any, Iterable
 
-ROOT = Path(__file__).resolve().parents[1]          # chain_reconstruction_benchmark/
-WORKSPACE = ROOT.parents[1]                         # repo root
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-DEFAULT_MANIFEST = ROOT / "data" / "main_experiment_manifest.json"
 EID_RE = re.compile(r"^E\d{4,}$")
 TOP_K = 32
+BENCHMARK_ENV = "DIAGCHAIN_BENCHMARK"
+BENCHMARK_REL = Path("attack_chain_generation") / "chain_reconstruction_benchmark"
+
+
+# ------------------------------------------------------------ benchmark dir
+# This package lives in the results repo, not in DiagChain. The DiagChain
+# benchmark directory (attack_chain_generation/chain_reconstruction_benchmark
+# inside a DiagChain checkout) comes from --benchmark-dir or $DIAGCHAIN_BENCHMARK.
+_BENCHMARK_DIR: Path | None = None
+
+
+def set_benchmark_dir(path: Path | str | None = None) -> Path:
+    """Fix the benchmark dir (arg, else env) and put it on sys.path for imports."""
+    global _BENCHMARK_DIR
+    raw = path or os.environ.get(BENCHMARK_ENV)
+    if not raw:
+        raise SystemExit(
+            f"DiagChain benchmark dir not set: pass --benchmark-dir or set ${BENCHMARK_ENV} "
+            f"to <DiagChain checkout>/{BENCHMARK_REL}"
+        )
+    bdir = Path(raw).expanduser().resolve()
+    if not (bdir / "evidence_centric_rag.py").exists() and (bdir / BENCHMARK_REL / "evidence_centric_rag.py").exists():
+        bdir = bdir / BENCHMARK_REL  # accept the DiagChain checkout root too
+    if not (bdir / "evidence_centric_rag.py").exists():
+        raise SystemExit(f"{bdir} is not a DiagChain benchmark dir (no evidence_centric_rag.py)")
+    _BENCHMARK_DIR = bdir
+    if str(bdir) not in sys.path:
+        sys.path.insert(0, str(bdir))
+    return bdir
+
+
+def benchmark_dir() -> Path:
+    return _BENCHMARK_DIR or set_benchmark_dir()
+
+
+def workspace_dir() -> Path:
+    """The DiagChain checkout root (manifest paths are relative to it)."""
+    return benchmark_dir().parents[1]
+
+
+def default_manifest() -> Path:
+    return benchmark_dir() / "data" / "main_experiment_manifest.json"
+
+
+def add_benchmark_arg(ap: argparse.ArgumentParser) -> None:
+    ap.add_argument(
+        "--benchmark-dir", type=Path, default=None,
+        help=f"DiagChain {BENCHMARK_REL} dir (or checkout root); default ${BENCHMARK_ENV}",
+    )
 
 
 # --------------------------------------------------------------------------- io
@@ -80,7 +125,7 @@ def resolve_path(value: str | Path | None, *search_dirs: Path) -> Path | None:
     if not value:
         return None
     raw = Path(str(value))
-    candidates = [raw] if raw.is_absolute() else [WORKSPACE / raw, ROOT / raw, Path.cwd() / raw]
+    candidates = [raw] if raw.is_absolute() else [workspace_dir() / raw, benchmark_dir() / raw, Path.cwd() / raw]
     for cand in candidates:
         if cand.exists():
             return cand
@@ -93,7 +138,7 @@ def resolve_path(value: str | Path | None, *search_dirs: Path) -> Path | None:
 
 def workspace_relative(path: Path) -> str:
     try:
-        return str(path.resolve().relative_to(WORKSPACE.resolve()))
+        return str(path.resolve().relative_to(workspace_dir().resolve()))
     except ValueError:
         return str(path)
 
@@ -187,8 +232,8 @@ def remap_ids(obj: Any, id_map: dict[str, str]) -> Any:
 class Manifest:
     """Index over a benchmark manifest (main 69 or a mutation manifest)."""
 
-    def __init__(self, path: Path | str = DEFAULT_MANIFEST):
-        self.path = Path(path)
+    def __init__(self, path: Path | str | None = None):
+        self.path = Path(path) if path else default_manifest()
         self.obj = load_json(self.path)
         self.rows: list[dict[str, Any]] = list(self.obj["incidents"] if isinstance(self.obj, dict) else self.obj)
         self.by_case = {str(r.get("benchmark_case_id") or r.get("incident_id")): r for r in self.rows}

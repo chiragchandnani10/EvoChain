@@ -17,7 +17,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from .common import DEFAULT_MANIFEST, Manifest, as_evidence_ids, load_json, parse_listish, read_csv, resolve_path, write_csv
+from .common import add_benchmark_arg, set_benchmark_dir, Manifest, as_evidence_ids, load_json, parse_listish, read_csv, resolve_path, write_csv
 
 REPLAYABLE_MODES = {"step_query_evidence_centric_expand_rerank", "empty_result_fallback"}
 FIELDS = [
@@ -89,9 +89,11 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run-dir", action="append", required=True, type=Path)
     ap.add_argument("--model", action="append", required=True)
-    ap.add_argument("--manifest", default=DEFAULT_MANIFEST, type=Path)
+    ap.add_argument("--manifest", default=None, type=Path)
     ap.add_argument("--out", required=True, type=Path)
+    add_benchmark_arg(ap)
     args = ap.parse_args(argv)
+    set_benchmark_dir(args.benchmark_dir)
     manifest = Manifest(args.manifest)
     rows = []
     for run_dir, model in zip(args.run_dir, args.model, strict=True):

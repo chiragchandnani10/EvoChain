@@ -21,7 +21,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .common import TOP_K, Manifest, load_json, resolve_path, write_csv, write_json
+from .common import TOP_K, add_benchmark_arg, set_benchmark_dir, Manifest, load_json, resolve_path, write_csv, write_json
 
 FIELDS = [
     "case", "condition", "step_id", "role", "n_queries", "proof_ids", "orig_found",
@@ -127,7 +127,9 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--out-root", required=True, type=Path)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--min-frac", type=float, default=0.5)
+    add_benchmark_arg(ap)
     args = ap.parse_args(argv)
+    set_benchmark_dir(args.benchmark_dir)
     rows = replay(args.out_root, min_frac=args.min_frac)
     out = args.out or args.out_root / "replay_report.csv"
     write_csv(out, rows, ["case", "condition"] + [f for f in FIELDS if f not in ("case", "condition")])

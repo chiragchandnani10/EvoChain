@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from .common import DEFAULT_MANIFEST, Manifest, read_csv, split_ids, write_csv
+from .common import add_benchmark_arg, set_benchmark_dir, Manifest, read_csv, split_ids, write_csv
 
 OK_LABELS = {"E1", "E2", "E3", "E4", "OK"}
 RULES = {
@@ -168,8 +168,10 @@ def main(argv: list[str] | None = None) -> None:
     c.add_argument("--n-cases", type=int, default=10)
     c.add_argument("--min-steps", type=int, default=20)
     c.add_argument("--max-cards", type=int, default=1000)
-    c.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    c.add_argument("--manifest", type=Path, default=None)
+    add_benchmark_arg(ap)
     args = ap.parse_args(argv)
+    set_benchmark_dir(args.benchmark_dir)
     if args.cmd == "steps":
         rows = eligible_steps(read_csv(args.labels), read_csv(args.query_log) if args.query_log else None)
         write_csv(args.out, rows)
