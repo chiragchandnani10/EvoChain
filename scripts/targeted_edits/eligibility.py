@@ -86,6 +86,27 @@ def eligible_steps(label_rows: list[dict[str, str]], query_rows: list[dict[str, 
     return out
 
 
+def fixed_cases(elig: list[dict[str, Any]], choice: list[dict[str, str]]) -> list[dict[str, Any]]:
+    """Build the selection table for a hand-chosen list (rows: case, reason), in that order."""
+    per_case: dict[str, dict[str, Any]] = {}
+    for r in elig:
+        c = per_case.setdefault(r["case"], {
+            "case": r["case"], "source_incident_id": r["source_incident_id"], "noise_tier": r["noise_tier"],
+            "dataset": r["dataset"], "n_evidence_cards": int(r["n_evidence_cards"]), "n_gold_steps": int(r["n_gold_steps"]),
+            "la_steps": 0, "sd_steps": 0,
+        })
+        c["la_steps"] += _truthy(r["la_eligible_all"])
+        c["sd_steps"] += _truthy(r["sd_eligible_all"])
+    out = []
+    for ch in choice:
+        c = dict(per_case[ch["case"]])
+        c["selection_reason"] = (
+            f"{c['la_steps']} LA + {c['sd_steps']} SD strict-eligible of {c['n_gold_steps']} steps; {ch['reason']}"
+        )
+        out.append(c)
+    return out
+
+
 def select_cases(
     elig: list[dict[str, Any]],
     *,
@@ -175,6 +196,7 @@ def main(argv: list[str] | None = None) -> None:
     c.add_argument("--min-steps", type=int, default=20)
     c.add_argument("--max-cards", type=int, default=1000)
     c.add_argument("--manifest", type=Path, default=None)
+    c.add_argument("--cases", type=Path, help="CSV (case, reason) of a hand-chosen list; skips the greedy pick")
     add_benchmark_arg(ap)
     args = ap.parse_args(argv)
     set_benchmark_dir(args.benchmark_dir)
@@ -188,7 +210,10 @@ def main(argv: list[str] | None = None) -> None:
         for r in rows:
             for k in ("n_evidence_cards", "n_gold_steps"):
                 r[k] = int(r[k])
-        chosen = select_cases(rows, n_cases=args.n_cases, min_steps=args.min_steps, max_cards=args.max_cards)
+        if args.cases:
+            chosen = fixed_cases(rows, read_csv(args.cases))
+        else:
+            chosen = select_cases(rows, n_cases=args.n_cases, min_steps=args.min_steps, max_cards=args.max_cards)
         write_csv(args.out, chosen)
         print(Counter((c["dataset"], c["noise_tier"]) for c in chosen))
         print(f"{len(chosen)} cases, LA steps={sum(c['la_steps'] for c in chosen)}, "

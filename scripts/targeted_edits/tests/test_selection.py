@@ -51,3 +51,13 @@ def test_mixes_sources_and_tiers(selected):
     assert {c["dataset"] for c in selected} == {"autolabel", "excytin", "mordor-apt29"}
     assert {c["noise_tier"] for c in selected} == {"clean", "noisy"}
     assert any(int(c["n_gold_steps"]) >= 20 for c in selected), "include some long cases"
+
+
+def test_selection_rebuilds_from_case_choice(selected):
+    """selected_cases.csv is exactly what case_choice.csv (the decision record) produces."""
+    from targeted_edits.eligibility import fixed_cases
+
+    rebuilt = fixed_cases(read_csv(OUT / "eligible_steps.csv"), read_csv(OUT / "case_choice.csv"))
+    assert [c["case"] for c in rebuilt] == [c["case"] for c in selected]
+    for a, b in zip(rebuilt, selected):
+        assert {k: str(v) for k, v in a.items()} == {k: b[k] for k in a}
