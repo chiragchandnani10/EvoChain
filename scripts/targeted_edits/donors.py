@@ -1,19 +1,25 @@
-"""Donor pool: real, harmless records taken from the same incident's raw tier.
+"""Benign donor pool (Dec 3 design; ReportWriting 2.2, 2.3; EVO-21, EVO-19).
 
-Every inserted card is a real log line that the clean / noisy case left out.
-Nothing is synthesized, so inserted cards look exactly like the incident's own
-logs. A donor is rejected when it
-  * is already in the case (same origin, line and content),
-  * is cited by the gold chain of any tier of the incident,
-  * (optional, off by default) comes from a log file / table the case does not
-    already contain - excytin clean/noisy cases have no same-table donors left, or
-  * contains a rare token that also appears in the case's gold proof cards
-    (payloads, attacker file names, one-off URLs). Rare = present in at most
-    ``rare_df`` raw cards. This keeps unlabeled attack activity out.
+Donors are real, unmodified log lines that the case left out, taken from a
+benign source:
+
+* **clean case** -> its **noisy sibling's background**. DiagChain sampled those
+  lines 40-700 lines outside the attack span ("mostly benign distractors").
+* **noisy case** (only excytin-incident-55.alert-evidence here) -> its raw tier.
+  For ExCyTIn the raw lines not in the case come from other tables (email,
+  logon, cloud-app events).
+* Never the AutoLabel raw tier: it is the attack window and may contain
+  unlabeled attack activity.
+
+A line is rejected when it is already in the case, is cited by the answer key of
+any tier of the incident, sits inside the attack span of its log file (between
+the first and last proof line of that file, in any tier), or contains a rare token
+that also appears in the case's proof cards (payloads, attacker file names).
 """
 from __future__ import annotations
 
 import re
+from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -37,40 +43,48 @@ def content_tokens(text: str) -> set[str]:
 @dataclass
 class DonorPool:
     case: str
-    source_incident_id: str
-    raw_case: str
-    raw_cards: list[dict[str, Any]]                 # raw tier in raw order
-    raw_pos: dict[tuple, int]                       # card_key -> raw position
-    donors: list[dict[str, Any]]                    # accepted donor cards (raw order)
+    source_case: str                         # benchmark case the donors come from
+    source_kind: str                         # "noisy_sibling_background" | "raw_tier"
+    donors: list[dict[str, Any]]             # accepted donors, in the source's card order
     rejected: dict[str, int] = field(default_factory=dict)
     attack_tokens: set[str] = field(default_factory=set)
 
-    def position(self, card: dict[str, Any]) -> int | None:
-        return self.raw_pos.get(card_key(card))
+
+def _incident_rows(manifest: Manifest, source_incident_id: str) -> list[dict[str, Any]]:
+    return [r for r in manifest.rows if r.get("source_incident_id") == source_incident_id]
+
+
+def _proof_cards(row: dict[str, Any]) -> list[dict[str, Any]]:
+    inc = load_json(resolve_path(row["input"]))
+    gt = load_json(resolve_path(row["ground_truth"]))
+    by_id = {c["evidence_id"]: c for c in inc.get("evidence_cards", [])}
+    ids: set[str] = set()
+    for step in sorted_steps(gt):
+        ids |= step_evidence_ids(step)
+    for edge in gt.get("causal_edges", []) or []:
+        if isinstance(edge, dict):
+            ids |= step_evidence_ids(edge)
+    return [by_id[e] for e in sorted(ids) if e in by_id]
 
 
 def gold_keys_for_incident(manifest: Manifest, source_incident_id: str) -> set[tuple]:
-    """card_keys of every gold-cited card in any tier of the incident."""
-    keys: set[tuple] = set()
-    for row in manifest.rows:
-        if row.get("source_incident_id") != source_incident_id:
-            continue
-        inc = load_json(resolve_path(row["input"]))
-        gt = load_json(resolve_path(row["ground_truth"]))
-        cards = {c["evidence_id"]: c for c in inc.get("evidence_cards", [])}
-        proof = set()
-        for step in sorted_steps(gt):
-            proof |= step_evidence_ids(step)
-        for edge in gt.get("causal_edges", []) or []:
-            if isinstance(edge, dict):
-                proof |= step_evidence_ids(edge)
-        keys |= {card_key(cards[e]) for e in proof if e in cards}
-    return keys
+    """card_keys of every answer-key card in any tier of the incident."""
+    return {card_key(c) for row in _incident_rows(manifest, source_incident_id) for c in _proof_cards(row)}
 
 
-def attack_tokens(gold_cards: list[dict[str, Any]], raw_cards: list[dict[str, Any]], *, rare_df: int) -> set[str]:
+def attack_spans(manifest: Manifest, source_incident_id: str) -> dict[str, tuple[int, int]]:
+    """Per log file: (first, last) line cited by any tier's answer key."""
+    lines: dict[str, list[int]] = defaultdict(list)
+    for row in _incident_rows(manifest, source_incident_id):
+        for c in _proof_cards(row):
+            if isinstance(c.get("line"), int):
+                lines[str(c.get("origin"))].append(c["line"])
+    return {o: (min(v), max(v)) for o, v in lines.items()}
+
+
+def attack_tokens(gold_cards: list[dict[str, Any]], reference_cards: list[dict[str, Any]], *, rare_df: int) -> set[str]:
     df: dict[str, int] = {}
-    for card in raw_cards:
+    for card in reference_cards:
         for tok in content_tokens(str(card.get("content") or "")):
             df[tok] = df.get(tok, 0) + 1
     toks = set()
@@ -81,47 +95,51 @@ def attack_tokens(gold_cards: list[dict[str, Any]], raw_cards: list[dict[str, An
     return toks
 
 
-def build_pool(
-    manifest: Manifest,
-    case: str,
-    incident: dict[str, Any],
-    gt: dict[str, Any],
-    *,
-    rare_df: int | None = None,
-    same_origin_only: bool = False,
-) -> DonorPool:
+def donor_source(manifest: Manifest, case: str) -> tuple[dict[str, Any], str]:
     row = manifest.row(case)
-    if row.get("noise_tier") == "raw":
-        raise ValueError(f"{case}: raw-tier cases have no donors (every raw line is already in the case)")
+    src, tier = str(row.get("source_incident_id")), row.get("noise_tier")
+    if tier == "clean":
+        sib = manifest.tier_row(src, "noisy")
+        if sib is None:
+            raise ValueError(f"{case}: no noisy sibling")
+        return sib, "noisy_sibling_background"
+    if tier == "noisy":
+        if row.get("dataset") == "autolabel":
+            raise ValueError(f"{case}: AutoLabel noisy cases have no benign source (raw tier is the attack window)")
+        raw = manifest.tier_row(src, "raw")
+        if raw is None:
+            raise ValueError(f"{case}: no raw tier")
+        return raw, "raw_tier"
+    raise ValueError(f"{case}: {tier} cases can't take donors")
+
+
+def build_pool(manifest: Manifest, case: str, *, rare_df: int | None = None) -> DonorPool:
+    row = manifest.row(case)
     src = str(row.get("source_incident_id"))
-    raw_row = manifest.tier_row(src, "raw")
-    if raw_row is None:
-        raise ValueError(f"{case}: no raw tier for {src}")
-    raw_cards = load_json(resolve_path(raw_row["input"]))["evidence_cards"]
-    raw_pos = {card_key(c): i for i, c in enumerate(raw_cards)}
-
-    case_cards = incident["evidence_cards"]
+    source_row, kind = donor_source(manifest, case)
+    source_cards = load_json(resolve_path(source_row["input"]))["evidence_cards"]
+    case_cards = load_json(resolve_path(row["input"]))["evidence_cards"]
     case_keys = {card_key(c) for c in case_cards}
-    by_id = {c["evidence_id"]: c for c in case_cards}
-    proof_ids = set().union(*[step_evidence_ids(s) for s in sorted_steps(gt)]) if sorted_steps(gt) else set()
-    gold_cards = [by_id[e] for e in proof_ids if e in by_id]
-    if rare_df is None:
-        rare_df = max(2, len(raw_cards) // 100)
-    toks = attack_tokens(gold_cards, raw_cards, rare_df=rare_df)
     gold_keys = gold_keys_for_incident(manifest, src)
+    spans = attack_spans(manifest, src)
+    reference = source_cards + case_cards
+    if rare_df is None:
+        rare_df = max(2, len(reference) // 100)
+    toks = attack_tokens(_proof_cards(row), reference, rare_df=rare_df)
 
-    case_origins = {origin_file(c) for c in case_cards}
-    donors, rejected = [], {"in_case": 0, "gold_any_tier": 0, "attack_token": 0, "other_origin": 0}
-    for card in raw_cards:
+    donors: list[dict[str, Any]] = []
+    rejected = {"in_case": 0, "gold_any_tier": 0, "inside_attack_span": 0, "attack_token": 0}
+    for card in source_cards:
         key = card_key(card)
+        span = spans.get(str(card.get("origin")))
         if key in case_keys:
             rejected["in_case"] += 1
         elif key in gold_keys:
             rejected["gold_any_tier"] += 1
-        elif same_origin_only and origin_file(card) not in case_origins:
-            rejected["other_origin"] += 1
+        elif span and isinstance(card.get("line"), int) and span[0] <= card["line"] <= span[1]:
+            rejected["inside_attack_span"] += 1
         elif content_tokens(str(card.get("content") or "")) & toks:
             rejected["attack_token"] += 1
         else:
             donors.append(card)
-    return DonorPool(case, src, str(raw_row["benchmark_case_id"]), raw_cards, raw_pos, donors, rejected, toks)
+    return DonorPool(case, str(source_row["benchmark_case_id"]), kind, donors, rejected, toks)

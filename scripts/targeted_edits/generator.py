@@ -32,7 +32,10 @@ to the new card count. Condition labels live in the manifest row and the meta
 file only.
 
     python -m targeted_edits.generator --cases ../targeted_edits_out/selected_cases.csv \
-        --conditions NOOP [--out-dir <benchmark>/data/mutations/targeted_edits]
+        --conditions NOOP,RAND-8,RAND-2 [--out-dir <benchmark>/data/mutations/targeted_edits]
+
+Each condition is built on the cases whose ``edits`` column has its edit code
+(RAND and NM: NM cases; CLK: CLK cases; NOOP: all).
 """
 from __future__ import annotations
 
@@ -352,6 +355,32 @@ Planner = Callable[..., dict[str, Any]]
 PLANNERS: dict[str, Planner] = {
     "NOOP": lambda *a, **k: {},  # renumber and rebuild only (EVO-18)
 }
+# Modules that register planners (imported on first use; they import this module).
+PLANNER_MODULES = ("rand_control",)
+# Which cases each edit uses: the code in selected_cases.csv's ``edits`` column.
+CASE_EDIT = {"NOOP": None, "RAND": "NM", "NM": "NM", "CLK": "CLK", "LA": "LA"}
+
+
+def load_planners() -> None:
+    import importlib
+
+    pkg = __package__ or "targeted_edits"
+    for mod in PLANNER_MODULES:
+        importlib.import_module(f"{pkg}.{mod}")
+    # Under `python -m`, this file runs as __main__ while planners register in the
+    # package's copy of the module; merge so both see them.
+    canonical = importlib.import_module(f"{pkg}.generator")
+    if canonical.PLANNERS is not PLANNERS:
+        PLANNERS.update(canonical.PLANNERS)
+
+
+def planner_name(condition: str) -> str:
+    return condition if condition in PLANNERS else condition.split("-")[0]
+
+
+def cases_for(condition: str, selected: list[dict[str, str]]) -> list[str]:
+    code = CASE_EDIT.get(planner_name(condition))
+    return [r["case"] for r in selected if code is None or code in str(r.get("edits") or "").split("+")]
 
 
 def require_inside_benchmark(out_dir: Path) -> None:
@@ -369,15 +398,17 @@ def build_condition(
     context: dict[str, Any] | None = None,
 ) -> Path:
     require_inside_benchmark(out_dir)
-    planner_name = condition.split("-")[0] if condition not in PLANNERS else condition
-    if planner_name not in PLANNERS:
+    load_planners()
+    name = planner_name(condition)
+    if name not in PLANNERS:
         raise SystemExit(f"no planner for condition {condition!r} (known: {sorted(PLANNERS)})")
-    planner = PLANNERS[planner_name]
+    planner = PLANNERS[name]
+    context = {"manifest": manifest, **(context or {})}
     rows = []
     for case in cases:
         row = manifest.row(case)
         inc, gt = load_json(manifest.path_of(case, "input")), load_json(manifest.path_of(case, "ground_truth"))
-        plan = planner(case, row, inc, gt, condition=condition, context=context or {})
+        plan = planner(case, row, inc, gt, condition=condition, context=context)
         built = build_case(inc, gt, added=plan.get("added", ()), transform=plan.get("transform"))
         rows.append(write_case(out_dir, condition, row, inc, gt, built,
                                extra_meta=plan.get("meta"), allow_content_change=plan.get("allow_content_change", False)))
@@ -402,16 +433,19 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--conditions", default="NOOP")
     ap.add_argument("--out-dir", type=Path, default=None, help=f"default <benchmark>/{DEFAULT_OUT}")
     ap.add_argument("--manifest", type=Path, default=None)
+    ap.add_argument("--targets", type=Path, default=None, help="targets.csv (default: results repo targeted_edits_out/)")
     add_benchmark_arg(ap)
     args = ap.parse_args(argv)
     set_benchmark_dir(args.benchmark_dir)
     out_dir = (args.out_dir or benchmark_dir() / DEFAULT_OUT).resolve()
     require_inside_benchmark(out_dir)
     manifest = Manifest(args.manifest)
-    cases = [r["case"] for r in read_csv(args.cases)]
-    print("wrote", write_original_manifest(cases, manifest, out_dir))
+    selected = read_csv(args.cases)
+    print("wrote", write_original_manifest([r["case"] for r in selected], manifest, out_dir))
+    context = {"targets": args.targets} if args.targets else {}
     for cond in [c.strip() for c in args.conditions.split(",") if c.strip()]:
-        path = build_condition(cond, cases, manifest, out_dir)
+        cases = cases_for(cond, selected)
+        path = build_condition(cond, cases, manifest, out_dir, context=context)
         print(f"{cond}: {len(cases)} cases, checks and audits passed -> {path}")
 
 
