@@ -365,7 +365,7 @@ PLANNERS: dict[str, Planner] = {
     "NOOP": lambda *a, **k: {},  # renumber and rebuild only (EVO-18)
 }
 # Modules that register planners (imported on first use; they import this module).
-PLANNER_MODULES = ("rand_control", "near_miss", "clocks")
+PLANNER_MODULES = ("rand_control", "near_miss", "clocks", "lookalike")
 # Which cases each edit uses: the code in selected_cases.csv's ``edits`` column.
 CASE_EDIT = {"NOOP": None, "RAND": "NM", "NM": "NM", "CLK": "CLK", "LA": "LA"}
 

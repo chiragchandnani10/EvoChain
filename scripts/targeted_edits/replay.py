@@ -1,31 +1,38 @@
-"""Ticket 4.2 - replay check (no LLM, ~seconds).
+"""Replay check (EVO-26): no LLM, seconds per case. Run on x86_64 only.
 
-Re-sends each step's logged queries to ECRAG (top 32) on the original case
-and on every variant, and checks the edit did what it was built to do:
+Re-sends the logged searches (1.3; any tier of the same incident) that find a
+step's proof on the unedited case to ECRAG (top 32) on each edited case, and
+checks the edit did what it was built to do:
 
-  LA pass : proof drops out of the top 32 for >= 50% of the queries that found it,
-            AND a precise query (the proof card's own text) still finds it.
-  SD pass : for >= 50% of those queries a decoy aimed at the step is in the
-            top 32 AND the proof is still there.
-  control : non-targeted eligible steps should keep their proof (spillover).
-  RAND    : how often random insertions alone push a targeted proof out.
+  near-miss  target : a copy aimed at the step is in the top 32 alongside the
+                      proof for >= half of those searches (fails if the copies
+                      never show up, or push the proof out)
+  coarse clocks     : the proof never drops out (only IDs and times changed)
+  random control    : no pass or fail; the same numbers are recorded
+  non-targeted step : the proof stays for >= half of the searches (no spillover)
 
-    python -m targeted_edits.replay --out-root data/mutations/targeted_edits_20261203 \
-        --out replay_report.csv [--min-frac 0.5]
+Look-alike logs are their own search-only experiment (lookalike.py).
+
+    python -m targeted_edits.replay [--out ../targeted_edits_out/replay_report.csv]
 """
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
+import platform
+from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .common import TOP_K, add_benchmark_arg, set_benchmark_dir, Manifest, load_json, resolve_path, write_csv, write_json
+from .common import (
+    TOP_K, Manifest, add_benchmark_arg, benchmark_dir, load_json, read_csv, resolve_path, set_benchmark_dir,
+    sorted_steps, step_evidence_ids, write_csv,
+)
 
+CONDITIONS = ["NM-light", "NM-heavy", "RAND-2", "RAND-8", "CLK-light", "CLK-heavy"]
 FIELDS = [
-    "case", "condition", "step_id", "role", "n_queries", "proof_ids", "orig_found",
-    "variant_found", "pushed_frac", "decoy_with_proof_frac", "precise_found", "n_inserted", "passed",
+    "case", "condition", "step_id", "role", "searches_before", "proof_after", "copy_alongside",
+    "copy_without_proof", "same_results", "passed", "platform",
 ]
 
 
@@ -39,105 +46,119 @@ def state_for(row: dict[str, Any]):
     return _state(*(str(resolve_path(row[k])) for k in ("input", "retrieval_docs", "input_graph")))
 
 
+@lru_cache(maxsize=200_000)
+def _ids(key: tuple, query: str, top_k: int) -> tuple[str, ...]:
+    from evidence_centric_rag import retrieve_for_step, sort_ids_chronological
+    st = _state(*key)
+    return tuple(sort_ids_chronological([e for e, _ in retrieve_for_step(query, st, top_k=top_k, expand=True)], st))
+
+
 def ecrag_ids(st, query: str, top_k: int = TOP_K) -> list[str]:
     """Exactly what PaperRetrievalKernel('ECRAG').query returns as selected ids."""
     from evidence_centric_rag import retrieve_for_step, sort_ids_chronological
     return sort_ids_chronological([e for e, _ in retrieve_for_step(query, st, top_k=top_k, expand=True)], st)
 
 
-def check_step(
-    st_orig, st_var, target: dict[str, Any], orig_proof: list[str], added: list[dict[str, Any]],
-    *, condition: str, min_frac: float,
-) -> dict[str, Any]:
-    proof = set(target["proof_ids"])                 # variant ids
-    oproof = set(orig_proof)                         # original ids
-    decoys = {a["evidence_id"] for a in added if a["target_step"] == str(target["step_id"])}
-    qs = [q["query"] for q in target["queries"]]
-    found_orig, pushed, decoy_ok = 0, 0, 0
-    for q in qs:
-        if not set(ecrag_ids(st_orig, q)) & oproof:
-            continue
-        found_orig += 1
-        got = set(ecrag_ids(st_var, q))
-        if not got & proof:
-            pushed += 1
-        elif got & decoys:
-            decoy_ok += 1
-    precise = None
-    if proof:
-        first = sorted(proof)[0]
-        text = str(st_var.cards_by_id[first].get("content") or "")
-        precise = bool(set(ecrag_ids(st_var, text)) & proof)
-    pushed_frac = pushed / found_orig if found_orig else None
-    decoy_frac = decoy_ok / found_orig if found_orig else None
-    role = target["role"]
-    if role == "target" and condition.startswith("LA"):
-        passed = pushed_frac is not None and pushed_frac >= min_frac and bool(precise)
-    elif role == "target" and condition.startswith("SD"):
-        passed = decoy_frac is not None and decoy_frac >= min_frac
+def _key(row: dict[str, Any]) -> tuple:
+    return tuple(str(resolve_path(row[k])) for k in ("input", "retrieval_docs", "input_graph"))
+
+
+def step_roles(condition: str, case: str) -> dict[str, str]:
+    from .targets import load_targets
+
+    edit = "CLK" if condition.startswith("CLK") else "NM"
+    return {t["step_id"]: role for role in ("target", "control") for t in load_targets(edit=edit, case=case, role=role)}
+
+
+def check_step(condition: str, role: str, searches: list[str], orig_key: tuple, var_key: tuple,
+               proof: set[str], new_proof: set[str], copies: set[str], id_map: dict[str, str]) -> dict[str, Any]:
+    before = [q for q in searches if set(_ids(orig_key, q, TOP_K)) & proof]
+    after = alongside = without = same = 0
+    for q in before:
+        got = set(_ids(var_key, q, TOP_K))
+        has_proof, has_copy = bool(got & new_proof), bool(got & copies)
+        after += has_proof
+        alongside += has_proof and has_copy
+        without += has_copy and not has_proof
+        same += {id_map.get(e) for e in _ids(orig_key, q, TOP_K)} == got
+    n = len(before)
+    if not n:
+        passed = ""
+    elif condition.startswith("RAND"):
+        passed = ""
     elif role == "control":
-        passed = pushed_frac is None or pushed_frac < min_frac      # no spillover
+        passed = after * 2 >= n
+    elif condition.startswith("NM"):
+        passed = alongside * 2 >= n
+    elif condition.startswith("CLK"):
+        passed = after == n
     else:
-        passed = ""                                                # RAND probes are descriptive
-    return {
-        "step_id": target["step_id"], "role": role, "n_queries": len(qs),
-        "proof_ids": sorted(proof), "orig_found": found_orig,
-        "variant_found": found_orig - pushed, "pushed_frac": _r(pushed_frac),
-        "decoy_with_proof_frac": _r(decoy_frac), "precise_found": precise,
-        "n_inserted": target.get("n_inserted", 0), "passed": passed,
-    }
+        passed = ""
+    return {"searches_before": n, "proof_after": after, "copy_alongside": alongside if copies else "",
+            "copy_without_proof": without if copies else "", "same_results": same, "passed": passed}
 
 
-def _r(x):
-    return "" if x is None else round(x, 3)
+def replay(out_dir: Path, manifest: Manifest, conditions: list[str] = CONDITIONS) -> list[dict[str, Any]]:
+    from .lookalike import logged_searches
 
-
-def replay(out_root: Path, *, min_frac: float = 0.5) -> list[dict[str, Any]]:
-    orig = Manifest(out_root / "Original_manifest.json")
-    allm = Manifest(out_root / "all_conditions_manifest.json")
+    query_log = read_csv(Path(__file__).resolve().parents[2] / "targeted_edits_out" / "query_log.csv")
     rows = []
-    for vrow in allm.rows:
-        cond = vrow["targeted_edit_condition"]
-        case = vrow["original_benchmark_case_id"]
-        targets = load_json(vrow["targets"]) if vrow.get("targets") else []
-        if not targets:
-            continue
-        inv = {new: old for old, new in load_json(vrow["id_map"]).items()}
-        added = load_json(vrow["added_cards"])
-        st_o, st_v = state_for(orig.row(case)), state_for(vrow)
-        for t in targets:
-            res = check_step(st_o, st_v, t, [inv[e] for e in t["proof_ids"]], added,
-                             condition=cond, min_frac=min_frac)
-            rows.append({"case": case, "condition": cond, **res})
+    for cond in conditions:
+        for vrow in load_json(out_dir / f"{cond}_manifest.json")["incidents"]:
+            case = vrow["original_benchmark_case_id"]
+            meta = load_json(resolve_path(vrow["build_meta"]))
+            id_map = meta["id_map"]
+            gt = load_json(manifest.path_of(case, "ground_truth"))
+            searches = logged_searches(manifest, case, query_log)
+            by_step: dict[str, set[str]] = defaultdict(set)
+            for a in meta["added"]:
+                if a.get("target_step"):
+                    by_step[a["target_step"]].add(a["evidence_id"])
+            roles = step_roles(cond, case)
+            for step in sorted_steps(gt):
+                sid = str(step["step_id"])
+                if sid not in roles:
+                    continue
+                proof = step_evidence_ids(step)
+                res = check_step(cond, roles[sid], searches, _key(manifest.row(case)), _key(vrow), proof,
+                                 {id_map[e] for e in proof}, by_step.get(sid, set()), id_map)
+                rows.append({"case": case, "condition": cond, "step_id": sid, "role": roles[sid], **res,
+                             "platform": platform.machine()})
     return rows
 
 
-def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    agg: dict[tuple[str, str], dict[str, int]] = defaultdict(lambda: {"n": 0, "testable": 0, "passed": 0})
+def summarize(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    agg: dict[str, Counter] = defaultdict(Counter)
     for r in rows:
-        a = agg[(r["condition"], r["role"])]
-        a["n"] += 1
-        a["testable"] += bool(r["orig_found"])
+        a = agg[f"{r['condition']}/{r['role']}"]
+        a["steps"] += 1
+        a["testable"] += bool(r["searches_before"])
         a["passed"] += r["passed"] is True
-    return {f"{c}/{role}": v for (c, role), v in sorted(agg.items())}
+        a["failed"] += r["passed"] is False
+        a["searches"] += r["searches_before"]
+        a["proof_after"] += r["proof_after"]
+        a["copy_alongside"] += r["copy_alongside"] or 0
+    return {k: dict(v) for k, v in sorted(agg.items())}
 
 
 def main(argv: list[str] | None = None) -> None:
+    import json
+
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out-root", required=True, type=Path)
-    ap.add_argument("--out", type=Path)
-    ap.add_argument("--min-frac", type=float, default=0.5)
+    ap.add_argument("--out-dir", type=Path, default=None, help="built conditions (default <benchmark>/data/mutations/targeted_edits)")
+    ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[2] / "targeted_edits_out" / "replay_report.csv")
+    ap.add_argument("--conditions", default=",".join(CONDITIONS))
     add_benchmark_arg(ap)
     args = ap.parse_args(argv)
     set_benchmark_dir(args.benchmark_dir)
-    rows = replay(args.out_root, min_frac=args.min_frac)
-    out = args.out or args.out_root / "replay_report.csv"
-    write_csv(out, rows, ["case", "condition"] + [f for f in FIELDS if f not in ("case", "condition")])
+    out_dir = args.out_dir or benchmark_dir() / "data" / "mutations" / "targeted_edits"
+    rows = replay(out_dir, Manifest(), args.conditions.split(","))
+    write_csv(args.out, rows, FIELDS)
     summary = summarize(rows)
-    write_json(out.with_suffix(".summary.json"), summary)
+    (args.out.with_suffix(".summary.json")).write_text(json.dumps(summary, indent=2))
     for k, v in summary.items():
-        print(f"{k:28} {v}")
-    print(f"-> {out}")
+        print(f"{k:22} {v}")
+    print(f"-> {args.out} ({platform.machine()})")
 
 
 if __name__ == "__main__":

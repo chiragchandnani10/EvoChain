@@ -113,6 +113,22 @@ def donor_source(manifest: Manifest, case: str) -> tuple[dict[str, Any], str]:
     raise ValueError(f"{case}: {tier} cases can't take donors")
 
 
+def reject_reason(card: dict[str, Any], case_keys: set, gold_keys: set, spans: dict[str, tuple[int, int]],
+                  toks: set[str]) -> str | None:
+    """Why a source line can't be a donor (None if it can)."""
+    key = card_key(card)
+    span = spans.get(str(card.get("origin")))
+    if key in case_keys:
+        return "in_case"
+    if key in gold_keys:
+        return "gold_any_tier"
+    if span and isinstance(card.get("line"), int) and span[0] <= card["line"] <= span[1]:
+        return "inside_attack_span"
+    if content_tokens(str(card.get("content") or "")) & toks:
+        return "attack_token"
+    return None
+
+
 def build_pool(manifest: Manifest, case: str, *, rare_df: int | None = None) -> DonorPool:
     row = manifest.row(case)
     src = str(row.get("source_incident_id"))
@@ -130,16 +146,9 @@ def build_pool(manifest: Manifest, case: str, *, rare_df: int | None = None) -> 
     donors: list[dict[str, Any]] = []
     rejected = {"in_case": 0, "gold_any_tier": 0, "inside_attack_span": 0, "attack_token": 0}
     for card in source_cards:
-        key = card_key(card)
-        span = spans.get(str(card.get("origin")))
-        if key in case_keys:
-            rejected["in_case"] += 1
-        elif key in gold_keys:
-            rejected["gold_any_tier"] += 1
-        elif span and isinstance(card.get("line"), int) and span[0] <= card["line"] <= span[1]:
-            rejected["inside_attack_span"] += 1
-        elif content_tokens(str(card.get("content") or "")) & toks:
-            rejected["attack_token"] += 1
+        why = reject_reason(card, case_keys, gold_keys, spans, toks)
+        if why:
+            rejected[why] += 1
         else:
             donors.append(card)
     return DonorPool(case, str(source_row["benchmark_case_id"]), kind, donors, rejected, toks)

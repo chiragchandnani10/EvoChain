@@ -1,25 +1,24 @@
-# targeted_edits (draft from the planning session, Dec 3)
+# targeted_edits
 
-Untested-on-your-runs prototype of tickets 1.1-4.2. Drop this folder into
-attack_chain_generation/chain_reconstruction_benchmark/ and run from there.
+Builds and checks the Targeted Case Edits conditions on DiagChain cases. Run
+from `diagchain_results/scripts/` with `DIAGCHAIN_BENCHMARK` pointing at
+`DiagChain/attack_chain_generation/chain_reconstruction_benchmark`.
 
-- labels.py      1.1 step labeler (vendored stage_for_step); also --rq2-step-outcomes for the paper's labels
-- query_log.py   1.3 query log (effective_query handles empty_result_fallback)
-- eligibility.py 1.2 eligible steps (`steps`) and 1.4 case selection (`select`)
-- donors.py      raw-tier donor pool + attack-token exclusion
-- generator.py   2.2-2.4 insert, renumber, remap, rebuild docs/graph, manifests
-- edits.py       3.1-3.3 look-alike, decoy, random control; builds all conditions
-- replay.py      4.2 replay check
+- labels.py       1.1 step labeler (E1-E4/OK), plus near-miss copy columns for edited cases
+- query_log.py    1.3 logged searches
+- eligibility.py  1.2 eligible steps and 1.4 case choice
+- targets.py      targets.csv: near-miss, coarse-clocks targets and controls
+- donors.py       benign donor pool (noisy sibling background / raw tier) with attack-token exclusion
+- generator.py    insert, renumber, remap, rebuild docs and graph, checks, manifests
+- near_miss.py    NM-light / NM-heavy (EVO-20)
+- rand_control.py RAND-2 / RAND-8, lines shown in the case's own format (EVO-21)
+- clocks.py       CLK-light / CLK-heavy (EVO-24)
+- lookalike.py    look-alike logs, search-only analysis (EVO-19)
+- realism.py      record-realism checks for any build (EVO-22, EVO-28)
+- replay.py       replay check of the model-run conditions (EVO-26); x86_64 only for exact numbers
 
-Known state: edits.py was mid-change (look-alike feasibility targeting) when
-work stopped; check it parses and runs before trusting it. No pytest suite yet (3.6).
-
-Example:
-  python -m targeted_edits.labels --run-dir runs/gpt-oss-120b --model gpt-oss-120b \
-      --run-dir runs/qwen3.8-27b_nothink --model qwen3.8-27b --out work/te/step_labels.csv
-  python -m targeted_edits.query_log --run-dir ... --model ... --out work/te/query_log.csv
-  python -m targeted_edits.eligibility steps --labels work/te/step_labels.csv --query-log work/te/query_log.csv --out work/te/eligible_steps.csv
-  python -m targeted_edits.eligibility select --eligible work/te/eligible_steps.csv --out work/te/selected_cases.csv
-  python -m targeted_edits.edits --selected work/te/selected_cases.csv --eligible work/te/eligible_steps.csv \
-      --query-log work/te/query_log.csv --out-root data/mutations/targeted_edits_20261204 --noop
-  python -m targeted_edits.replay --out-root data/mutations/targeted_edits_20261204
+    python -m targeted_edits.generator --cases ../targeted_edits_out/selected_cases.csv \
+        --conditions NM-light,NM-heavy,RAND-2,RAND-8,CLK-light,CLK-heavy
+    python -m targeted_edits.replay        # -> ../targeted_edits_out/replay_report.csv
+    python -m targeted_edits.lookalike     # -> ../targeted_edits_out/lookalike_search_only.csv
+    python -m pytest -q targeted_edits/tests
