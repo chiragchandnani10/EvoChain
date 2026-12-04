@@ -1,6 +1,7 @@
 """Random-logs control (EVO-21) and the shared target list."""
 from __future__ import annotations
 
+import json
 import shutil
 from collections import defaultdict
 
@@ -89,14 +90,18 @@ def test_draw_is_deterministic(manifest):
     case = "python-demo"
     pool = build_pool(manifest, case)
     assert draw(case, pool.donors, 32) == draw(case, pool.donors, 32)
-    a = plan_rand(case, {}, {}, {}, condition="RAND-8", context={"manifest": manifest})
-    b = plan_rand(case, {}, {}, {}, condition="RAND-8", context={"manifest": manifest})
+    inc = load_json(manifest.path_of(case, "input"))
+    a = plan_rand(case, {}, inc, {}, condition="RAND-8", context={"manifest": manifest})
+    b = plan_rand(case, {}, inc, {}, condition="RAND-8", context={"manifest": manifest})
     assert [x.card for x in a["added"]] == [x.card for x in b["added"]]
 
 
 # ------------------------------------------------------------------ donors are real and benign
 @pytest.mark.parametrize("case", NM_CASES)
-def test_every_line_is_an_unmodified_benign_donor(manifest, built, out_dir, case):
+def test_every_line_is_a_benign_donor_with_its_own_values(manifest, built, out_dir, case):
+    """Each line is a real benign donor. Unreshaped lines are byte-identical; reshaped
+    ones (shown in the case's own field set) keep every donor value they show, and
+    only container.id and evt.num may be filled."""
     row = manifest.row(case)
     gold = gold_keys_for_incident(manifest, row["source_incident_id"])
     spans = attack_spans(manifest, row["source_incident_id"])
@@ -108,12 +113,54 @@ def test_every_line_is_an_unmodified_benign_donor(manifest, built, out_dir, case
             assert prov["source_kind"] == "noisy_sibling_background", "never the AutoLabel raw tier"
         src_cards = {c["evidence_id"]: c for c in load_json(manifest.path_of(prov["source_case"], "input"))["evidence_cards"]}
         src = src_cards[prov["source_evidence_id"]]
-        assert (src["origin"], src["line"], src["timestamp"], src["content"]) == (a["origin"], a["line"], a["timestamp"], a["content"])
-        key = (str(a["origin"]), a["line"], str(a["content"]))
+        assert (src["origin"], src["line"]) == (a["origin"], a["line"])
+        if not prov["reshaped"]:
+            assert (src["timestamp"], src["content"]) == (a["timestamp"], a["content"])
+        else:
+            old, new = json.loads(src["content"]), json.loads(a["content"])
+            if prov.get("recompacted"):
+                assert old == new, "recompacting changes only spacing and key order"
+            for k, v in new.items():
+                if k in prov["filled"]:
+                    assert k in ("container.id", "evt.num") and k not in old
+                    assert prov["filled"][k] == v
+                else:
+                    assert old[k] == v, (k, "a kept value must be the donor's own")
+            assert sorted(set(old) - set(new)) == prov["dropped_fields"]
+        key = (str(src["origin"]), src["line"], str(src["content"]))
         assert key not in case_keys and key not in gold
         span = spans.get(str(a["origin"]))
         assert not (span and isinstance(a["line"], int) and span[0] <= a["line"] <= span[1]), "inside the attack span"
-        assert not content_tokens(a["content"]) & pool.attack_tokens
+        assert not content_tokens(src["content"]) & pool.attack_tokens
+
+
+def test_reshaping_matches_the_case_format(manifest, built, out_dir):
+    from targeted_edits.donors import origin_file
+    from targeted_edits.realism import keyset
+
+    reshaped = 0
+    for case in NM_CASES:
+        own = defaultdict(set)
+        for c in load_json(manifest.path_of(case, "input"))["evidence_cards"]:
+            own[origin_file(c)].add(keyset(c["content"]))
+        for a in _added(out_dir, "RAND-8", case):
+            reshaped += a["provenance"]["reshaped"]
+            ks = keyset(a["content"])
+            if ks is not None and own.get(origin_file(a), {None}) - {None}:
+                assert ks in own[origin_file(a)], (case, a["evidence_id"])
+    assert reshaped >= 50
+
+
+def test_known_bad_spaced_json_in_a_compact_file(manifest, built, out_dir):
+    """Kibana background lines as DiagChain wrote them (spaced) must be flagged."""
+    from targeted_edits.realism import check_cards
+
+    case = "CVE-2018-17246"
+    cards = load_json(variant_paths(out_dir, "RAND-8", case)["input"])["evidence_cards"]
+    a = next(c for c in cards for x in _added(out_dir, "RAND-8", case)
+             if x["evidence_id"] == c["evidence_id"] and x["provenance"].get("recompacted"))
+    a["content"] = json.dumps(json.loads(a["content"]), sort_keys=True)
+    assert any("JSON, but" in p for p in check_cards(manifest, case, cards, {a["evidence_id"]})["problems"])
 
 
 def test_added_cards_not_cited_and_builds_pass(built, out_dir):

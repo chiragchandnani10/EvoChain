@@ -6,7 +6,7 @@ import shutil
 import pytest
 
 from targeted_edits.clocks import (
-    MINUTES, hidden_pairs, hideable, leftover_times, plan_clocks, round_text, round_timestamp, tie_break_key,
+    LEAK_LIMIT, MINUTES, hidden_pairs, hideable, id_order_leak, leftover_times, plan_clocks, round_text, round_timestamp, tie_break_key,
 )
 from targeted_edits.common import benchmark_dir, load_json, read_csv, sorted_steps, step_evidence_ids
 from targeted_edits.generator import build_condition, cases_for, load_planners, variant_paths
@@ -148,11 +148,37 @@ def test_ids_follow_rounded_time_then_seeded_tie_break(built, out_dir):
             assert cards == sorted(cards, key=tie_break_key)
 
 
+def _leak(manifest, cond, id_maps):
+    tied = shown = 0
+    for case in CLK_CASES:
+        t, s = id_order_leak(manifest, case, id_maps[case], MINUTES[cond])
+        tied, shown = tied + t, shown + s
+    return tied, shown
+
+
 @pytest.mark.parametrize("cond", sorted(MINUTES))
 def test_ids_do_not_give_away_hidden_order(manifest, built, out_dir, cond):
-    tied = [true_order for case in CLK_CASES for is_tied, true_order in _pairs(manifest, out_dir, cond, case) if is_tied]
-    assert len(tied) >= 15
-    assert sum(tied) <= 0.7 * len(tied), f"IDs show the true order in {sum(tied)}/{len(tied)} hidden pairs"
+    tied, shown = _leak(manifest, cond, {c: _meta(out_dir, cond, c)["id_map"] for c in CLK_CASES})
+    assert tied >= 15
+    assert shown <= LEAK_LIMIT * tied, f"IDs show the true order in {shown}/{tied} hidden pairs"
+
+
+@pytest.mark.parametrize("cond", sorted(MINUTES))
+def test_known_bad_build_that_keeps_original_ids_leaks(manifest, cond):
+    """Known-bad (EVO-22): rounding without renumbering leaves IDs in true time order."""
+    keep = {c: {e["evidence_id"]: e["evidence_id"] for e in load_json(manifest.path_of(c, "input"))["evidence_cards"]}
+            for c in CLK_CASES}
+    tied, shown = _leak(manifest, cond, keep)
+    assert shown > LEAK_LIMIT * tied, "the leak check must catch a build that keeps the original IDs"
+
+
+def test_known_bad_build_that_rounds_only_the_timestamp_field(manifest):
+    """Known-bad (EVO-22): evt.datetime left in the content is caught."""
+    card = next(c for c in load_json(manifest.path_of("CVE-2018-17246", "input"))["evidence_cards"]
+                if '"evt.datetime"' in c["content"])
+    half_done = dict(card, timestamp=round_timestamp(card["timestamp"], 10))
+    assert not leftover_times(half_done["timestamp"], 10)
+    assert leftover_times(half_done["content"], 10), "evt.datetime in the content must be flagged"
 
 
 def test_diagchain_tie_break_would_leak(manifest):

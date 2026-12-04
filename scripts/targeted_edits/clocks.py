@@ -174,6 +174,34 @@ def plan_clocks(case: str, row: dict[str, Any], incident: dict[str, Any], gt: di
     }
 
 
+LEAK_LIMIT = 0.7  # share of tied pairs whose IDs may show the true order (chance is about 0.5)
+
+
+def id_order_leak(manifest: Any, case: str, id_map: dict[str, str], minutes: int) -> tuple[int, int]:
+    """(pairs of neighbouring target steps tied after rounding, of those whose new IDs
+    still show the true order). Used by the tests; a build leaks if the share is high."""
+    from .common import load_json, sorted_steps, step_evidence_ids
+
+    inc, gt = load_json(manifest.path_of(case, "input")), load_json(manifest.path_of(case, "ground_truth"))
+    cards = {c["evidence_id"]: c for c in inc["evidence_cards"]}
+    tg = {t["step_id"] for t in load_targets(edit="CLK", case=case)}
+    steps = sorted_steps(gt)
+    tied = shown = 0
+    for a, b in zip(steps, steps[1:]):
+        if str(a["step_id"]) not in tg and str(b["step_id"]) not in tg:
+            continue
+        ea = [e for e in step_evidence_ids(a) if e in cards]
+        eb = [e for e in step_evidence_ids(b) if e in cards]
+        if not ea or not eb:
+            continue
+        ta = max(str(round_timestamp(cards[e]["timestamp"], minutes) or "") for e in ea)
+        tb = min(str(round_timestamp(cards[e]["timestamp"], minutes) or "") for e in eb)
+        if ta >= tb:
+            tied += 1
+            shown += max(id_map[e] for e in ea) < min(id_map[e] for e in eb)
+    return tied, shown
+
+
 def hideable(manifest: Any) -> Callable[[str, list[str]], bool]:
     """Predicate for targets.py: can 10-minute rounding hide any neighbouring pair
     of these target steps (not kept by a later minute or a shared log file)?"""
