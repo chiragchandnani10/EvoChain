@@ -250,6 +250,19 @@ def anchors(case: str, proof_cards: list[dict[str, Any]]) -> list[tuple[dict[str
     return out
 
 
+def anchor_ids(manifest: Manifest) -> Callable[[str, dict[str, Any]], frozenset[str]]:
+    """For targets.py: the proof cards of a step that copies would be made from."""
+    cache: dict[str, dict[str, dict[str, Any]]] = {}
+
+    def ids(case: str, step_row: dict[str, Any]) -> frozenset[str]:
+        if case not in cache:
+            cache[case] = {c["evidence_id"]: c for c in load_json(manifest.path_of(case, "input"))["evidence_cards"]}
+        cards = [cache[case][e] for e in split_ids(step_row["proof_ids"]) if e in cache[case]]
+        return frozenset(c["evidence_id"] for c, _, _ in anchors(case, cards))
+
+    return ids
+
+
 def rewritable(manifest: Manifest) -> Callable[[str, dict[str, Any]], bool]:
     """Predicate for targets.py: does this eligible step have an anchor card?"""
     cache: dict[str, dict[str, dict[str, Any]]] = {}

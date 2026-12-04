@@ -185,3 +185,15 @@ def test_autolabel_noisy_has_no_benign_source(manifest):
 def test_rejects_case_without_targets(manifest):
     with pytest.raises(ValueError, match="no near-miss targets"):
         plan_rand("excytin-incident-134.alert-only", {}, {}, {}, condition="RAND-8", context={"manifest": manifest})
+
+
+def test_a_step_copying_the_same_events_as_an_earlier_target_is_not_a_target():
+    """Behaviour: two steps whose copies would come from exactly the same cards are
+    one target, not two (the second stays a control); partial overlap is allowed."""
+    from targeted_edits.targets import distinct_anchors
+
+    steps = [{"step_id": s, "gold_index": i, "proof_ids": p}
+             for i, (s, p) in enumerate([("G1", "E1"), ("G2", "E1;E9"), ("G3", "E1"), ("G4", "E1;E2")])]
+    anchors = {"G1": {"E1"}, "G2": {"E1"}, "G3": {"E1"}, "G4": {"E1", "E2"}}
+    kept = distinct_anchors(steps, lambda r: frozenset(anchors[r["step_id"]]))
+    assert [r["step_id"] for r in kept] == ["G1", "G4"]
