@@ -8,6 +8,8 @@ Rules as of Dec 3 (see STATUS.md decisions log and EVO-20):
   noisy sibling's background, which DiagChain sampled outside the attack span.
 * Near-miss copies (which replaced suspicious decoys) need no donors, so they
   also run on ExCyTIn, where alert cards block look-alike logs.
+* Coarse clocks (EVO-24) has its own list: steps OK in both models are its
+  targets, and the near-miss list has only 10 of them. See ReportWriting 2.8.
 """
 from __future__ import annotations
 
@@ -15,6 +17,7 @@ from collections import Counter
 
 import pytest
 
+from targeted_edits.eligibility import parse_edits
 from targeted_edits.common import card_key, load_json, read_csv, resolve_path, sorted_steps, step_evidence_ids
 
 from .conftest import RESULTS_REPO
@@ -40,18 +43,30 @@ def _n(rows, col):
     return sum(r[col] == "True" for r in rows)
 
 
+def _uses(c, code):
+    return code in parse_edits(c["edits"])
+
+
+def _ok_both(r):
+    return all(v == "OK" for k, v in r.items() if k.startswith("label_"))
+
+
 def test_each_case_meets_rules(selected, elig_by_case):
     assert len({c["case"] for c in selected}) == len(selected)
     for c in selected:
         rows = elig_by_case[c["case"]]
         assert c["noise_tier"] in {"clean", "noisy"}, "raw cases can't be edited"
         assert int(c["n_evidence_cards"]) <= 1000, "skip the 1,500-card raw cases"
-        assert c["edits"] in {"LA+NM", "NM"}
+        assert c["edits"] in {"LA+NM", "LA+NM+CLK", "NM", "CLK"}
         assert int(c["la_steps"]) == _n(rows, "la_eligible_all")
         assert int(c["sd_steps"]) == _n(rows, "sd_eligible_all")
-        assert int(c["sd_steps"]) >= 1, "every case is used for near-miss copies"
-        if c["edits"] == "LA+NM":
-            assert int(c["la_steps"]) >= 1
+        assert int(c["clk_steps"]) == sum(_ok_both(r) for r in rows)
+        if _uses(c, "NM"):
+            assert int(c["sd_steps"]) >= 1
+        if _uses(c, "LA"):
+            assert _uses(c, "NM") and int(c["la_steps"]) >= 1
+        if _uses(c, "CLK"):
+            assert int(c["clk_steps"]) >= 1
         assert c["selection_reason"].strip()
 
 
@@ -62,6 +77,8 @@ def test_no_apt29(selected):
 def test_no_shared_proof_cards(selected, elig_by_case):
     """Each proof card belongs to exactly one step, so an edit on one step can't spill onto another."""
     for c in selected:
+        if not (_uses(c, "NM") or _uses(c, "LA")):
+            continue  # coarse clocks edits the whole case, so sharing doesn't matter
         cnt = Counter(i for r in elig_by_case[c["case"]] for i in r["proof_ids"].split(";"))
         shared = sorted(i for i, n in cnt.items() if n > 1)
         assert not shared, f"{c['case']}: proof cards shared between steps: {shared[:5]}"
@@ -70,7 +87,7 @@ def test_no_shared_proof_cards(selected, elig_by_case):
 def test_lookalike_cases_have_sibling_donors(selected, manifest):
     """Look-alike cases are AutoLabel clean, and the noisy sibling has background lines not in the case."""
     for c in selected:
-        if c["edits"] != "LA+NM":
+        if not _uses(c, "LA"):
             continue
         assert (c["dataset"], c["noise_tier"]) == ("autolabel", "clean"), c["case"]
         sib = manifest.tier_row(c["source_incident_id"], "noisy")
@@ -84,9 +101,15 @@ def test_lookalike_cases_have_sibling_donors(selected, manifest):
 
 
 def test_totals_meet_minimum(selected):
-    assert len(selected) >= 10
-    assert sum(int(c["la_steps"]) for c in selected if c["edits"] == "LA+NM") >= MIN_STEPS
-    assert sum(int(c["sd_steps"]) for c in selected) >= MIN_STEPS
+    assert sum(_uses(c, "NM") for c in selected) >= 10
+    assert sum(int(c["la_steps"]) for c in selected if _uses(c, "LA")) >= MIN_STEPS
+    assert sum(int(c["sd_steps"]) for c in selected if _uses(c, "NM")) >= MIN_STEPS
+    assert sum(int(c["clk_steps"]) for c in selected if _uses(c, "CLK")) >= MIN_STEPS
+
+
+def test_clocks_mixes_sources(selected):
+    clk = [c for c in selected if _uses(c, "CLK")]
+    assert {c["dataset"] for c in clk} == {"autolabel", "excytin"}
 
 
 def test_mixes_sources(selected):

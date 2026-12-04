@@ -8,8 +8,9 @@
 Eligibility (a step can only be pushed into a failure it has not already hit):
   look-alike logs  (LA, aims at E1): label is not E1     -> E2/E3/E4/OK
   suspicious decoys (SD, aims at E2): label is not E1/E2 -> E3/E4/OK
-  separated proof   (backlog, E3):    not E1/E2 and >=2 proof cards
-  clock edits       (backlog, E4):    not E1
+  separated proof   (designed, not run, E3): not E1/E2 and >=2 proof cards
+  clock edits       (E4):             not E1; coarse clocks targets steps OK in
+                                      every model (E4 is checked last)
 S0 and failed runs are never eligible. The strict rule ("eligible in every
 model") gives the *_all columns that case selection uses.
 Edits need raw-tier donors, so only clean and noisy cases are selectable.
@@ -86,33 +87,44 @@ def eligible_steps(label_rows: list[dict[str, str]], query_rows: list[dict[str, 
     return out
 
 
+EDIT_CODES = {"LA", "NM", "CLK"}
+
+
+def parse_edits(value: str | None) -> set[str]:
+    """``LA+NM``, ``NM``, ``CLK``, ``NM+CLK`` ... -> set of edit codes (missing means ``LA+NM``)."""
+    codes = {x.strip() for x in (value or "LA+NM").split("+") if x.strip()}
+    if not codes or codes - EDIT_CODES:
+        raise ValueError(f"edits must be a +-joined subset of {sorted(EDIT_CODES)}, got {value!r}")
+    return codes
+
+
 def fixed_cases(elig: list[dict[str, Any]], choice: list[dict[str, str]]) -> list[dict[str, Any]]:
     """Build the selection table for a hand-chosen list (rows: case, edits, reason), in that order.
 
-    ``edits`` says which edits use the case: ``LA+NM`` (look-alike logs and
-    near-miss copies) or ``NM`` (near-miss copies only, e.g. ExCyTIn, where alert
-    cards block look-alike logs). Missing means ``LA+NM``. The ``sd_steps``
-    column counts steps eligible for the E2 edit, now near-miss copies (EVO-20).
+    ``edits`` says which edits use the case, joined with ``+``: ``LA`` look-alike
+    logs (search-only since Dec 3, EVO-19), ``NM`` near-miss copies (EVO-20; the
+    ``sd_steps`` column counts its eligible steps), ``CLK`` coarse clocks (EVO-24;
+    ``clk_steps`` counts steps that are OK in every model, since E4 is checked last).
     """
     per_case: dict[str, dict[str, Any]] = {}
     for r in elig:
         c = per_case.setdefault(r["case"], {
             "case": r["case"], "source_incident_id": r["source_incident_id"], "noise_tier": r["noise_tier"],
             "dataset": r["dataset"], "n_evidence_cards": int(r["n_evidence_cards"]), "n_gold_steps": int(r["n_gold_steps"]),
-            "la_steps": 0, "sd_steps": 0,
+            "la_steps": 0, "sd_steps": 0, "clk_steps": 0,
         })
         c["la_steps"] += _truthy(r["la_eligible_all"])
         c["sd_steps"] += _truthy(r["sd_eligible_all"])
+        labels = [v for k, v in r.items() if k.startswith("label_")]
+        c["clk_steps"] += bool(labels) and all(v == "OK" for v in labels)
     out = []
     for ch in choice:
         c = dict(per_case[ch["case"]])
-        edits = (ch.get("edits") or "LA+NM").strip()
-        if edits not in {"LA+NM", "NM"}:
-            raise ValueError(f"{ch['case']}: edits must be LA+NM or NM, got {edits!r}")
-        c["edits"] = edits
+        codes = parse_edits(ch.get("edits"))
+        c["edits"] = "+".join(x for x in ("LA", "NM", "CLK") if x in codes)
         c["selection_reason"] = (
-            f"{c['la_steps']} look-alike + {c['sd_steps']} near-miss strict-eligible of {c['n_gold_steps']} steps; "
-            f"{ch['reason']}"
+            f"{c['la_steps']} look-alike + {c['sd_steps']} near-miss strict-eligible, "
+            f"{c['clk_steps']} clocks targets, of {c['n_gold_steps']} steps; {ch['reason']}"
         )
         out.append(c)
     return out
@@ -227,9 +239,10 @@ def main(argv: list[str] | None = None) -> None:
             chosen = select_cases(rows, n_cases=args.n_cases, min_steps=args.min_steps, max_cards=args.max_cards)
         write_csv(args.out, chosen)
         print(Counter((c["dataset"], c["noise_tier"]) for c in chosen))
-        la_used = sum(c["la_steps"] for c in chosen if c.get("edits", "LA+NM") == "LA+NM")
-        print(f"{len(chosen)} cases, look-alike steps={la_used}, "
-              f"near-miss steps={sum(c['sd_steps'] for c in chosen)} -> {args.out}")
+        def used(col: str, code: str) -> int:
+            return sum(int(c[col]) for c in chosen if code in parse_edits(c.get("edits")))
+        print(f"{len(chosen)} cases, look-alike steps={used('la_steps', 'LA')}, "
+              f"near-miss steps={used('sd_steps', 'NM')}, clocks targets={used('clk_steps', 'CLK')} -> {args.out}")
 
 
 if __name__ == "__main__":
