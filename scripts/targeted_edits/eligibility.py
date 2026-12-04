@@ -87,7 +87,13 @@ def eligible_steps(label_rows: list[dict[str, str]], query_rows: list[dict[str, 
 
 
 def fixed_cases(elig: list[dict[str, Any]], choice: list[dict[str, str]]) -> list[dict[str, Any]]:
-    """Build the selection table for a hand-chosen list (rows: case, reason), in that order."""
+    """Build the selection table for a hand-chosen list (rows: case, edits, reason), in that order.
+
+    ``edits`` says which edits use the case: ``LA+NM`` (look-alike logs and
+    near-miss copies) or ``NM`` (near-miss copies only, e.g. ExCyTIn, where alert
+    cards block look-alike logs). Missing means ``LA+NM``. The ``sd_steps``
+    column counts steps eligible for the E2 edit, now near-miss copies (EVO-20).
+    """
     per_case: dict[str, dict[str, Any]] = {}
     for r in elig:
         c = per_case.setdefault(r["case"], {
@@ -100,8 +106,13 @@ def fixed_cases(elig: list[dict[str, Any]], choice: list[dict[str, str]]) -> lis
     out = []
     for ch in choice:
         c = dict(per_case[ch["case"]])
+        edits = (ch.get("edits") or "LA+NM").strip()
+        if edits not in {"LA+NM", "NM"}:
+            raise ValueError(f"{ch['case']}: edits must be LA+NM or NM, got {edits!r}")
+        c["edits"] = edits
         c["selection_reason"] = (
-            f"{c['la_steps']} LA + {c['sd_steps']} SD strict-eligible of {c['n_gold_steps']} steps; {ch['reason']}"
+            f"{c['la_steps']} look-alike + {c['sd_steps']} near-miss strict-eligible of {c['n_gold_steps']} steps; "
+            f"{ch['reason']}"
         )
         out.append(c)
     return out
@@ -216,8 +227,9 @@ def main(argv: list[str] | None = None) -> None:
             chosen = select_cases(rows, n_cases=args.n_cases, min_steps=args.min_steps, max_cards=args.max_cards)
         write_csv(args.out, chosen)
         print(Counter((c["dataset"], c["noise_tier"]) for c in chosen))
-        print(f"{len(chosen)} cases, LA steps={sum(c['la_steps'] for c in chosen)}, "
-              f"SD steps={sum(c['sd_steps'] for c in chosen)} -> {args.out}")
+        la_used = sum(c["la_steps"] for c in chosen if c.get("edits", "LA+NM") == "LA+NM")
+        print(f"{len(chosen)} cases, look-alike steps={la_used}, "
+              f"near-miss steps={sum(c['sd_steps'] for c in chosen)} -> {args.out}")
 
 
 if __name__ == "__main__":
