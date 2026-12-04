@@ -356,7 +356,7 @@ PLANNERS: dict[str, Planner] = {
     "NOOP": lambda *a, **k: {},  # renumber and rebuild only (EVO-18)
 }
 # Modules that register planners (imported on first use; they import this module).
-PLANNER_MODULES = ("rand_control",)
+PLANNER_MODULES = ("rand_control", "near_miss")
 # Which cases each edit uses: the code in selected_cases.csv's ``edits`` column.
 CASE_EDIT = {"NOOP": None, "RAND": "NM", "NM": "NM", "CLK": "CLK", "LA": "LA"}
 
@@ -380,7 +380,13 @@ def planner_name(condition: str) -> str:
 
 def cases_for(condition: str, selected: list[dict[str, str]]) -> list[str]:
     code = CASE_EDIT.get(planner_name(condition))
-    return [r["case"] for r in selected if code is None or code in str(r.get("edits") or "").split("+")]
+    cases = [r["case"] for r in selected if code is None or code in str(r.get("edits") or "").split("+")]
+    if code == "NM":  # near-miss and its random control: only cases with a rewritable target step
+        from .targets import load_targets
+
+        with_targets = {t["case"] for t in load_targets(edit="NM")}
+        cases = [c for c in cases if c in with_targets]
+    return cases
 
 
 def require_inside_benchmark(out_dir: Path) -> None:

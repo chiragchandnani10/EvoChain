@@ -5,8 +5,9 @@ so the control's count (2 or 8 per targeted step) matches by construction.
 This module picks them once and writes ``targeted_edits_out/targets.csv``.
 
 * Near-miss copies (``NM``): steps strictly eligible in both models (not E1 or
-  E2), every other one in gold order, at most 4 per case, spread across the
-  chain. The rest of the eligible steps stay untouched as spillover controls.
+  E2) **whose proof cards carry an attack detail that near_miss.RULES can make
+  harmless**; every other one in gold order, at most 4 per case, spread across
+  the chain. All other eligible steps stay untouched as spillover controls.
 * Coarse clocks (``CLK``): a whole-case edit; every step that is OK in both
   models is a target (E4 is checked last, so only those can become E4).
 
@@ -18,7 +19,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .common import read_csv, split_ids, write_csv
 
@@ -47,7 +48,8 @@ def pick_targets(steps: list[dict[str, Any]], fraction: float = NM_FRACTION,
     return targets, controls
 
 
-def build_targets(selected: list[dict[str, str]], eligible: list[dict[str, str]]) -> list[dict[str, Any]]:
+def build_targets(selected: list[dict[str, str]], eligible: list[dict[str, str]],
+                  rewritable: Callable[[str, dict[str, Any]], bool]) -> list[dict[str, Any]]:
     by_case: dict[str, list[dict[str, str]]] = defaultdict(list)
     for r in eligible:
         by_case[r["case"]].append(r)
@@ -57,7 +59,9 @@ def build_targets(selected: list[dict[str, str]], eligible: list[dict[str, str]]
         rows = by_case[case]
         labels = lambda r: [v for k, v in r.items() if k.startswith("label_")]  # noqa: E731
         if "NM" in edits:
-            targets, controls = pick_targets([r for r in rows if _truthy(r["sd_eligible_all"])])
+            elig = [r for r in rows if _truthy(r["sd_eligible_all"])]
+            targets, _ = pick_targets([r for r in elig if rewritable(case, r)])
+            controls = [r for r in elig if r not in targets]
             for role, group in (("target", targets), ("control", controls)):
                 out += [_row(case, "NM", role, r) for r in group]
         if "CLK" in edits:
@@ -80,8 +84,13 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--selected", type=Path, default=RESULTS_REPO / "targeted_edits_out" / "selected_cases.csv")
     ap.add_argument("--eligible", type=Path, default=RESULTS_REPO / "targeted_edits_out" / "eligible_steps.csv")
     ap.add_argument("--out", type=Path, default=DEFAULT_TARGETS)
+    ap.add_argument("--benchmark-dir", default=None, help="DiagChain benchmark dir (else $DIAGCHAIN_BENCHMARK)")
     args = ap.parse_args(argv)
-    rows = build_targets(read_csv(args.selected), read_csv(args.eligible))
+    from .common import Manifest, set_benchmark_dir
+    from .near_miss import rewritable
+
+    set_benchmark_dir(args.benchmark_dir)
+    rows = build_targets(read_csv(args.selected), read_csv(args.eligible), rewritable(Manifest()))
     write_csv(args.out, rows)
     count = lambda e, role: sum(r["edit"] == e and r["role"] == role for r in rows)  # noqa: E731
     print(f"near-miss targets={count('NM', 'target')} controls={count('NM', 'control')}, "
