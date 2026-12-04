@@ -10,6 +10,7 @@ from targeted_edits.common import benchmark_dir, card_key, load_json, read_csv, 
 from targeted_edits.donors import attack_spans, build_pool, content_tokens, gold_keys_for_incident
 from targeted_edits.generator import build_condition, cases_for, variant_paths
 from targeted_edits.rand_control import PER_TARGET, draw, plan_rand
+from targeted_edits.clocks import hideable
 from targeted_edits.near_miss import rewritable
 from targeted_edits.targets import build_targets, load_targets
 
@@ -39,7 +40,7 @@ def _added(out_dir, cond, case):
 
 # ------------------------------------------------------------------ targets
 def test_targets_csv_is_current(manifest):
-    rebuilt = build_targets(SELECTED, read_csv(OUT / "eligible_steps.csv"), rewritable(manifest))
+    rebuilt = build_targets(SELECTED, read_csv(OUT / "eligible_steps.csv"), rewritable(manifest), hideable(manifest))
     on_disk = read_csv(OUT / "targets.csv")
     assert [(r["case"], r["edit"], r["role"], str(r["step_id"])) for r in rebuilt] == \
            [(r["case"], r["edit"], r["role"], r["step_id"]) for r in on_disk]
@@ -59,12 +60,12 @@ def test_near_miss_targets_follow_the_rule():
         assert [int(x["gold_index"]) for x in t] == sorted(int(x["gold_index"]) for x in t)
         total += len(t)
     assert total == 22
-    assert len(load_targets(edit="CLK")) == 30
+    assert len(load_targets(edit="CLK")) == 24
 
 
 def test_nm_and_clk_case_lists():
     assert len(NM_CASES) == 11
-    assert len(cases_for("CLK-heavy", SELECTED)) == 8
+    assert len(cases_for("CLK-heavy", SELECTED)) == 5
     assert len(cases_for("NOOP", SELECTED)) == 17
 
 

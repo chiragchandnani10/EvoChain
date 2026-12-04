@@ -9,7 +9,9 @@ This module picks them once and writes ``targeted_edits_out/targets.csv``.
   harmless**; every other one in gold order, at most 4 per case, spread across
   the chain. All other eligible steps stay untouched as spillover controls.
 * Coarse clocks (``CLK``): a whole-case edit; every step that is OK in both
-  models is a target (E4 is checked last, so only those can become E4).
+  models is a target (E4 is checked last, so only those can become E4). A case
+  is kept only if rounding can hide a neighbouring pair of its targets
+  (``clocks.hideable``); AutoLabel order is carried by shared log files' lines.
 
     python -m targeted_edits.targets --selected ../targeted_edits_out/selected_cases.csv \
         --eligible ../targeted_edits_out/eligible_steps.csv --out ../targeted_edits_out/targets.csv
@@ -49,7 +51,8 @@ def pick_targets(steps: list[dict[str, Any]], fraction: float = NM_FRACTION,
 
 
 def build_targets(selected: list[dict[str, str]], eligible: list[dict[str, str]],
-                  rewritable: Callable[[str, dict[str, Any]], bool]) -> list[dict[str, Any]]:
+                  rewritable: Callable[[str, dict[str, Any]], bool],
+                  hideable: Callable[[str, list[str]], bool]) -> list[dict[str, Any]]:
     by_case: dict[str, list[dict[str, str]]] = defaultdict(list)
     for r in eligible:
         by_case[r["case"]].append(r)
@@ -65,7 +68,9 @@ def build_targets(selected: list[dict[str, str]], eligible: list[dict[str, str]]
             for role, group in (("target", targets), ("control", controls)):
                 out += [_row(case, "NM", role, r) for r in group]
         if "CLK" in edits:
-            out += [_row(case, "CLK", "target", r) for r in rows if all(v == "OK" for v in labels(r))]
+            ok = [r for r in rows if all(v == "OK" for v in labels(r))]
+            if ok and hideable(case, [r["step_id"] for r in ok]):
+                out += [_row(case, "CLK", "target", r) for r in ok]
     return out
 
 
@@ -87,10 +92,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--benchmark-dir", default=None, help="DiagChain benchmark dir (else $DIAGCHAIN_BENCHMARK)")
     args = ap.parse_args(argv)
     from .common import Manifest, set_benchmark_dir
+    from .clocks import hideable
     from .near_miss import rewritable
 
     set_benchmark_dir(args.benchmark_dir)
-    rows = build_targets(read_csv(args.selected), read_csv(args.eligible), rewritable(Manifest()))
+    rows = build_targets(read_csv(args.selected), read_csv(args.eligible), rewritable(Manifest()), hideable(Manifest()))
     write_csv(args.out, rows)
     count = lambda e, role: sum(r["edit"] == e and r["role"] == role for r in rows)  # noqa: E731
     print(f"near-miss targets={count('NM', 'target')} controls={count('NM', 'control')}, "

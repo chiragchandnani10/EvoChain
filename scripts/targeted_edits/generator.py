@@ -102,9 +102,14 @@ def build_case(
     *,
     added: Iterable[AddedCard] = (),
     transform: Transform | None = None,
+    sort_key: Callable[[dict[str, Any]], Any] | None = None,
 ) -> BuiltCase:
-    """Apply an edit to one case and return the renumbered input and answer key."""
+    """Apply an edit to one case and return the renumbered input and answer key.
+
+    Cards are numbered in DiagChain's ``card_sort_key`` order unless the edit
+    gives its own ``sort_key`` (coarse clocks breaks time ties without leaking order)."""
     build_source_handle_map, card_sort_key, extract_clues, source_key = _diagchain()
+    number_key = sort_key or card_sort_key
     originals = incident["evidence_cards"]
     added = list(added)
 
@@ -155,7 +160,7 @@ def build_case(
     id_map: dict[str, str] = {}
     added_records: list[dict[str, Any]] = []
     new_cards: list[dict[str, Any]] = []
-    for n, c in enumerate(sorted(cards, key=card_sort_key), start=1):
+    for n, c in enumerate(sorted(cards, key=number_key), start=1):
         new_id = f"E{n:04d}"
         if INTERNAL in c:
             id_map[c[INTERNAL]] = new_id
@@ -187,9 +192,11 @@ def build_case(
 
 
 # ------------------------------------------------------------------ checks (EVO-17)
-def check_case(orig_incident: dict, orig_gt: dict, built: BuiltCase, *, allow_content_change: bool = False) -> list[str]:
+def check_case(orig_incident: dict, orig_gt: dict, built: BuiltCase, *, allow_content_change: bool = False,
+               sort_key: Callable[[dict[str, Any]], Any] | None = None) -> list[str]:
     """Answer-key and numbering invariants. Returns a list of problems (empty = pass)."""
     _, card_sort_key, _, _ = _diagchain()
+    card_sort_key = sort_key or card_sort_key
     problems: list[str] = []
     cards = built.incident["evidence_cards"]
     ids = [c["evidence_id"] for c in cards]
@@ -286,6 +293,7 @@ def write_case(
     *,
     extra_meta: dict[str, Any] | None = None,
     allow_content_change: bool = False,
+    sort_key: Callable[[dict[str, Any]], Any] | None = None,
 ) -> dict[str, Any]:
     """Write one built case, rebuild its search docs and graph, run the checks and audits."""
     from build_input_graphs import build_one
@@ -305,7 +313,7 @@ def write_case(
     build_one(paths["input"], paths["input_graph"], docs_path=paths["retrieval_docs"],
               refresh_clues=False, write_normalized_input=False)
 
-    problems = check_case(orig_incident, orig_gt, built, allow_content_change=allow_content_change)
+    problems = check_case(orig_incident, orig_gt, built, allow_content_change=allow_content_change, sort_key=sort_key)
     problems += audit_files(paths)
     write_json(paths["meta"], {
         "case": case, "condition": condition, "variant": variant,
@@ -350,13 +358,14 @@ def write_manifest(out_dir: Path, name: str, rows: list[dict[str, Any]], *, sour
 
 # ------------------------------------------------------------------ conditions
 # Each edit registers a planner: (case, manifest_row, incident, gt, context) ->
-# dict(added=[AddedCard], transform=Transform|None, meta={...}, allow_content_change=bool).
+# dict(added=[AddedCard], transform=Transform|None, meta={...}, allow_content_change=bool,
+#      sort_key=callable|None).
 Planner = Callable[..., dict[str, Any]]
 PLANNERS: dict[str, Planner] = {
     "NOOP": lambda *a, **k: {},  # renumber and rebuild only (EVO-18)
 }
 # Modules that register planners (imported on first use; they import this module).
-PLANNER_MODULES = ("rand_control", "near_miss")
+PLANNER_MODULES = ("rand_control", "near_miss", "clocks")
 # Which cases each edit uses: the code in selected_cases.csv's ``edits`` column.
 CASE_EDIT = {"NOOP": None, "RAND": "NM", "NM": "NM", "CLK": "CLK", "LA": "LA"}
 
@@ -381,10 +390,10 @@ def planner_name(condition: str) -> str:
 def cases_for(condition: str, selected: list[dict[str, str]]) -> list[str]:
     code = CASE_EDIT.get(planner_name(condition))
     cases = [r["case"] for r in selected if code is None or code in str(r.get("edits") or "").split("+")]
-    if code == "NM":  # near-miss and its random control: only cases with a rewritable target step
+    if code in ("NM", "CLK"):  # only cases that kept targets (rewritable / hideable steps)
         from .targets import load_targets
 
-        with_targets = {t["case"] for t in load_targets(edit="NM")}
+        with_targets = {t["case"] for t in load_targets(edit=code)}
         cases = [c for c in cases if c in with_targets]
     return cases
 
@@ -415,9 +424,11 @@ def build_condition(
         row = manifest.row(case)
         inc, gt = load_json(manifest.path_of(case, "input")), load_json(manifest.path_of(case, "ground_truth"))
         plan = planner(case, row, inc, gt, condition=condition, context=context)
-        built = build_case(inc, gt, added=plan.get("added", ()), transform=plan.get("transform"))
-        rows.append(write_case(out_dir, condition, row, inc, gt, built,
-                               extra_meta=plan.get("meta"), allow_content_change=plan.get("allow_content_change", False)))
+        built = build_case(inc, gt, added=plan.get("added", ()), transform=plan.get("transform"),
+                           sort_key=plan.get("sort_key"))
+        rows.append(write_case(out_dir, condition, row, inc, gt, built, extra_meta=plan.get("meta"),
+                               allow_content_change=plan.get("allow_content_change", False),
+                               sort_key=plan.get("sort_key")))
     return write_manifest(out_dir, condition, rows, source_manifest=manifest.path,
                           note=f"Targeted Case Edits condition {condition}; built by targeted_edits.generator")
 
