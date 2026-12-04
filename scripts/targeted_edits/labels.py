@@ -9,6 +9,21 @@ because that script hardcodes its run folders).
         --out work/targeted_edits/step_labels.csv [--manifest data/main_experiment_manifest.json]
 
 Pass --run-dir/--model several times to label several models into one CSV.
+
+Edited cases (targeted-edit manifests) get extra columns, because the E1-E4
+rule alone hides one near-miss outcome: a model that cites a harmless copy
+*alongside* the real proof still gets OK. For each gold step:
+
+* ``target_role``: target / control / "" (from targets.csv for the edit);
+* ``step_added_ids``: cards added aimed at this step (near-miss copies);
+* ``observed_added_ids`` / ``cited_added_ids``: of those, seen / cited anywhere;
+* ``matched_step_added_ids``: of those, cited in the predicted step CEAF matched
+  to this gold step (the copy is used as the step's proof);
+* ``copy_outcome``: ``copy_only`` (matched step cites a copy and no real proof),
+  ``copy_and_real``, ``real_only``, ``neither``, ``unmatched`` (no predicted
+  step matched), or "" when the step has no copies;
+* ``case_cited_added_ids``: every added card cited anywhere in the prediction
+  (for the random-logs control, whose lines aim at no step).
 """
 from __future__ import annotations
 
@@ -43,7 +58,39 @@ FIELDS = [
     "run_outcome", "n_gold_steps", "gold_index", "step_id", "order", "attack_step",
     "proof_ids", "proof_sources", "observed_proof_ids", "used_proof_ids", "ceaf_pred_index",
     "pairwise_order_ok", "stage", "label",
+    "condition", "original_case", "target_role", "step_added_ids", "observed_added_ids", "cited_added_ids",
+    "matched_step_added_ids", "copy_outcome", "case_cited_added_ids",
 ]
+
+
+def edit_context(manifest_row: dict[str, Any]) -> dict[str, Any] | None:
+    """Build meta of a targeted-edit case: added cards by step and step roles."""
+    cond = manifest_row.get("targeted_edit_condition")
+    if not cond or not manifest_row.get("build_meta"):
+        return None
+    from .targets import load_targets
+
+    meta = load_json(resolve_path(manifest_row["build_meta"]))
+    orig = manifest_row.get("original_benchmark_case_id")
+    edit = "CLK" if cond.startswith("CLK") else "NM"  # RAND is matched to the near-miss steps
+    role = {t["step_id"]: r for r in ("target", "control") for t in load_targets(edit=edit, case=orig, role=r)}
+    by_step: dict[str, set[str]] = {}
+    for a in meta.get("added", []):
+        if a.get("target_step"):
+            by_step.setdefault(str(a["target_step"]), set()).add(a["evidence_id"])
+    return {"condition": cond, "original_case": orig, "role": role, "by_step": by_step,
+            "added": {a["evidence_id"] for a in meta.get("added", [])}}
+
+
+def copy_outcome(proof: set[str], copies: set[str], matched_step: set[str] | None) -> str:
+    if not copies:
+        return ""
+    if matched_step is None:
+        return "unmatched"
+    has_copy, has_real = bool(copies & matched_step), bool(proof & matched_step)
+    if has_copy:
+        return "copy_and_real" if has_real else "copy_only"
+    return "real_only" if has_real else "neither"
 
 
 # ------------------------------------------------------- vendored stage logic
@@ -182,6 +229,10 @@ def label_case(
     observed = selected_evidence_ids(prediction, trace) if usable else set()
     cited = cited_evidence_ids(prediction) if usable else set()
     g2p = gold_to_pred_map(metrics, gold_steps, pred_evs) if usable else {}
+    ctx = edit_context(manifest_row)
+    if ctx:
+        base.update(condition=ctx["condition"], original_case=ctx["original_case"],
+                    case_cited_added_ids=sorted(ctx["added"] & cited))
 
     rows = []
     for gi, step in enumerate(gold_steps):
@@ -206,6 +257,15 @@ def label_case(
             "stage": stage,
             "label": SHORT.get(stage, "FAIL"),
         })
+        if ctx:
+            copies = ctx["by_step"].get(str(step.get("step_id")), set())
+            matched = pred_evs[g2p[gi]] if gi in g2p and g2p[gi] < len(pred_evs) else None
+            rows[-1].update(
+                target_role=ctx["role"].get(str(step.get("step_id")), ""),
+                step_added_ids=sorted(copies), observed_added_ids=sorted(copies & observed),
+                cited_added_ids=sorted(copies & cited), matched_step_added_ids=sorted(copies & (matched or set())),
+                copy_outcome=copy_outcome(proof, copies, matched) if usable else "",
+            )
     return rows
 
 
@@ -291,6 +351,9 @@ def main(argv: list[str] | None = None) -> None:
     from collections import Counter
     for model in args.model:
         print(model, dict(Counter(r["label"] for r in rows if r["model"] == model)))
+        copies = Counter(r.get("copy_outcome") for r in rows if r["model"] == model and r.get("copy_outcome"))
+        if copies:
+            print("  near-miss target steps:", dict(copies))
     print(f"wrote {len(rows)} step labels -> {args.out}")
 
 

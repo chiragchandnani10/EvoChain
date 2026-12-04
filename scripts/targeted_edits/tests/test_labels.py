@@ -145,3 +145,93 @@ def test_order_ok_for_gold():
     assert order_ok_for_gold(0, {0: 0, 1: 1}) is True
     assert order_ok_for_gold(2, {0: 0, 1: 1}) is True  # unmatched step is never misordered
     assert order_ok_for_gold(1, {1: 3, 2: 3}) is True  # ties are not inversions
+
+
+# ------------------------------------------------------------------ edited cases (near-miss copies)
+@pytest.fixture(scope="module")
+def edited(manifest):
+    import shutil
+
+    from targeted_edits.generator import build_condition, load_planners
+
+    load_planners()
+    out = benchmark_dir() / "data" / "mutations" / "_targeted_edits_pytest_labels"
+    shutil.rmtree(out, ignore_errors=True)
+    rows = {cond: load_json(build_condition(cond, ["CVE-2023-51467"], manifest, out))["incidents"][0]
+            for cond in ("NM-heavy", "RAND-8")}
+    yield rows
+    shutil.rmtree(out, ignore_errors=True)
+
+
+def _label(row, swap):
+    """Label a perfect prediction of the edited case, with the target step's citations
+    replaced by ``swap(real_proof, copies)``; every card counts as seen."""
+    from targeted_edits.labels import edit_context, label_case
+
+    inc, gt = load_json(resolve_path(row["input"])), load_json(resolve_path(row["ground_truth"]))
+    ctx = edit_context(row)
+    steps = []
+    for s in sorted_steps(gt):
+        ev = step_evidence_ids(s)
+        copies = ctx["by_step"].get(str(s["step_id"]), set())
+        steps.append({"step_id": s["step_id"], "order": s["order"], "evidence_ids": sorted(swap(ev, copies) if copies else ev)})
+    pred = {"attack_chain": steps,
+            "metadata": {"retrieval_note": {"selected_evidence_ids": [c["evidence_id"] for c in inc["evidence_cards"]]}}}
+    ceaf = {"ceaf_matches": [{"gold_index": i, "pred_index": i} for i in range(len(steps))]}  # as DiagChain matches it
+    return label_case(model="m", summary_row=None, manifest_row=row, incident=inc, gt=gt, prediction=pred,
+                      trace=None, metrics=ceaf), ctx
+
+
+@pytest.mark.parametrize("swap,outcome,label", [
+    (lambda real, cp: real, "real_only", "OK"),
+    (lambda real, cp: real | set(sorted(cp)[:1]), "copy_and_real", "OK"),  # invisible to E1-E4: the reason for the column
+    (lambda real, cp: set(sorted(cp)[:1]), "copy_only", "E2"),
+])
+def test_copy_outcome_columns(edited, swap, outcome, label):
+    rows, ctx = _label(edited["NM-heavy"], swap)
+    targets = [r for r in rows if r["target_role"] == "target"]
+    assert targets and all(r["condition"] == "NM-heavy" and r["original_case"] == "CVE-2023-51467" for r in rows)
+    for r in targets:
+        assert len(r["step_added_ids"]) == 8
+        assert r["copy_outcome"] == outcome and r["label"] == label, r
+        assert (len(r["matched_step_added_ids"]) > 0) == (outcome != "real_only")
+        assert set(r["matched_step_added_ids"]) <= set(r["cited_added_ids"]) <= set(r["observed_added_ids"])
+    for r in rows:
+        if r["target_role"] != "target":
+            assert r["step_added_ids"] == [] and r["copy_outcome"] == ""
+
+
+def test_copy_outcome_values():
+    from targeted_edits.labels import copy_outcome
+
+    assert copy_outcome({"E1"}, set(), {"E1"}) == ""
+    assert copy_outcome({"E1"}, {"E9"}, None) == "unmatched"
+    assert copy_outcome({"E1"}, {"E9"}, {"E5"}) == "neither"
+
+
+def test_random_lines_cited_are_counted_for_the_case(edited):
+    from targeted_edits.labels import edit_context
+
+    row = edited["RAND-8"]
+    added = sorted(edit_context(row)["added"])
+    rows, _ = _label(row, lambda real, cp: real)
+    assert rows[0]["case_cited_added_ids"] == [] and all(r["copy_outcome"] == "" for r in rows)
+    # random lines aim at no step: cite one by hand
+    inc, gt = load_json(resolve_path(row["input"])), load_json(resolve_path(row["ground_truth"]))
+    from targeted_edits.labels import label_case
+    steps = [{"step_id": s["step_id"], "order": s["order"], "evidence_ids": sorted(step_evidence_ids(s))} for s in sorted_steps(gt)]
+    steps[0]["evidence_ids"].append(added[0])
+    rows = label_case(model="m", summary_row=None, manifest_row=row, incident=inc, gt=gt,
+                      prediction={"attack_chain": steps}, trace=None, metrics={})
+    assert all(r["case_cited_added_ids"] == [added[0]] for r in rows)
+    assert {r["target_role"] for r in rows} >= {"target"}
+
+
+def test_unedited_case_has_empty_edit_columns(manifest):
+    from targeted_edits.labels import label_case
+
+    case = "CVE-2023-51467"
+    inc, gt = load_json(manifest.path_of(case, "input")), load_json(manifest.path_of(case, "ground_truth"))
+    rows = label_case(model="m", summary_row=None, manifest_row=manifest.row(case), incident=inc, gt=gt,
+                      prediction={"attack_chain": sorted_steps(gt)}, trace=None, metrics={})
+    assert all("copy_outcome" not in r and "condition" not in r for r in rows)
