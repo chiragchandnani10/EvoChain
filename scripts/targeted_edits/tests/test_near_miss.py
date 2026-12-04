@@ -96,8 +96,8 @@ def test_light_is_the_first_copies_of_heavy(manifest, built, out_dir):
         heavy = {key(a) for a in _meta(out_dir, "NM-heavy", case)["added"]}
         light = {key(a) for a in _meta(out_dir, "NM-light", case)["added"]}
         assert light < heavy, case
-        inc = load_json(manifest.path_of(case, "input"))
-        plan = plan_near_miss(case, {}, inc, {}, condition="NM-heavy", context={"manifest": manifest})["added"]
+        inc, gt = load_json(manifest.path_of(case, "input")), load_json(manifest.path_of(case, "ground_truth"))
+        plan = plan_near_miss(case, {}, inc, gt, condition="NM-heavy", context={"manifest": manifest})["added"]
         first = {}
         for x in plan:
             first.setdefault(x.target_step, []).append(key(x.card))
@@ -193,6 +193,28 @@ def test_copies_stay_near_the_original(built, out_dir):
             fmt = "alert" if p["rule"].startswith("alert") else None
             gap = GAP[fmt] if fmt else max(v for k, v in GAP.items() if k != "alert")
             assert 0 < abs(p["time_offset_s"]) <= 4 * gap, p
+
+
+def test_copies_stay_in_their_step_neighbourhood(manifest, built, out_dir):
+    """The largest shift stays within half the time to the nearest card of another
+    step on the streaming timeline (or at the format's finest time step)."""
+    from targeted_edits.common import sorted_steps, step_evidence_ids
+    from targeted_edits.near_miss import RESOLUTION, stream_clock
+
+    for case in NM_CASES:
+        inc, gt = load_json(manifest.path_of(case, "input")), load_json(manifest.path_of(case, "ground_truth"))
+        clock = stream_clock(inc, gt)
+        proof = {str(s["step_id"]): step_evidence_ids(s) for s in sorted_steps(gt)}
+        for a in _meta(out_dir, "NM-heavy", case)["added"]:
+            p = a["provenance"]
+            sid = a["target_step"]
+            t = clock[p["anchor_evidence_id"]]
+            others = [clock[e] for o, ids in proof.items() if o != sid for e in ids - proof[sid] if clock.get(e) is not None]
+            if not others:
+                continue
+            dist = min(abs(o - t) for o in others)
+            fmt = "alert" if p["rule"].startswith("alert") else log_format(_cards(manifest, case)[p["anchor_evidence_id"]])
+            assert abs(p["time_offset_s"]) <= max(dist / 2, 4 * RESOLUTION[fmt]) + 1e-6, (case, sid, p, dist)
 
 
 def test_line_order_fallback_is_rare(built, out_dir):

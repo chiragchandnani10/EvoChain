@@ -236,8 +236,41 @@ def log_format(card: dict[str, Any]) -> str:
     raise ValueError(f"no time handler for card {card.get('evidence_id')}: {text[:80]!r}")
 
 
-# Episode spacing in seconds, by format (about one request or process run apart).
+# Episode spacing in seconds, by format (about one request or process run apart):
+# the most a copy episode is spaced. Each step scales it down (step_gap) so its
+# copies stay inside the step's own time neighbourhood (decided Dec 3: AutoLabel
+# attacks run within about a second, and fixed spacing put every copy after the
+# whole attack, so streaming delivered copies many windows after the real card).
 GAP = {"sysdig": 0.5, "tshark": 1.0, "app": 2.0, "access": 2.0, "alert": 300.0}
+# Finest time a format can show; spacing never goes below it.
+RESOLUTION = {"sysdig": 1e-6, "tshark": 1e-6, "app": 0.001, "access": 1.0, "alert": 1.0}
+
+
+def stream_clock(incident: dict[str, Any], gt: dict[str, Any]) -> dict[str, float | None]:
+    """Seconds of every card on the streaming timeline (stream_order.py: one clock
+    across sources, per-source offsets corrected)."""
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "streaming"))
+    from stream_order import build_stream_order
+
+    return build_stream_order(incident, gt)["epoch_adjusted"]
+
+
+def step_gap(fmt: str, anchor_ids: list[str], other_ids: list[str], clock: dict[str, float | None], n: int) -> float:
+    """Episode spacing for one step: the largest shift (about n/2 episodes of the
+    step's anchors) stays within half the time to the nearest card of another
+    step on the streaming timeline; never above GAP, never below the format's
+    resolution."""
+    times = [clock[e] for e in anchor_ids if clock.get(e) is not None]
+    others = [clock[e] for e in other_ids if clock.get(e) is not None]
+    if not times or not others:
+        return GAP[fmt]
+    dist = min(abs(o - t) for o in others for t in times)
+    episodes = -(-n // max(1, len(anchor_ids)))
+    max_k = -(-episodes // 2)
+    return round(max(RESOLUTION[fmt], min(GAP[fmt], dist / 2 / max_k)), 6)
 
 
 def shift_card(card: dict[str, Any], seconds: float, count_delta: int) -> dict[str, Any]:
@@ -400,6 +433,13 @@ class Ledger:
             return (lo, float("inf")) if sign > 0 else (float("-inf"), hi)
         return lo, hi
 
+    def in_order(self, origin: str, line: int, t: str | None) -> bool:
+        """Do the nearest timed lines above and below agree with time t?"""
+        known = self.lines.get(origin, {})
+        below = max((ln for ln, kt in known.items() if kt and ln < line), default=None)
+        above = min((ln for ln, kt in known.items() if kt and ln > line), default=None)
+        return t is None or ((below is None or known[below] <= t) and (above is None or known[above] >= t))
+
     def free(self, cards: list[dict[str, Any]]) -> bool:
         ls = [(str(c["origin"]), c["line"]) for c in cards]
         if len(set(ls)) != len(ls):
@@ -431,7 +471,8 @@ def _episode_offsets():
 
 
 def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]], ledger: Ledger,
-              n: int) -> list[AddedCard]:
+              n: int, timeline: tuple[list[str], dict[str, float | None]] | None = None) -> list[AddedCard]:
+    """``timeline``: (proof ids of the other steps, stream clock) to scale the spacing."""
     proof = [cards[e] for e in split_ids(step["proof_ids"])]
     anc = anchors(case, proof)
     if not anc:
@@ -445,12 +486,13 @@ def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]],
         return rule.values[(e * len(distinct) + distinct.index(d)) % len(rule.values)]
 
     fmt = log_format(block[0][0])
+    gap = step_gap(fmt, [c["evidence_id"] for c, _, _ in block], timeline[0], timeline[1], n) if timeline else GAP[fmt]
     out: list[AddedCard] = []
     offsets = _episode_offsets()
     e = 0
     while len(out) < n:
         k = next(offsets)
-        seconds = k * GAP[fmt]
+        seconds = k * gap
         take = block[: n - len(out)]
         if fmt == "alert":
             copies = []
@@ -478,18 +520,21 @@ def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]],
                 # Fallback when no free line sits between the time neighbours (dense
                 # attack windows): nearest free line on the shift side, flagged.
                 fallback = range(sign, sign * 200_000, sign)
-                for ordered, deltas in ((True, candidates), (False, fallback)):
+                origin = str(card["origin"])
+                near = range(sign, sign * 2_000, sign)
+                for need_order, deltas in ((True, candidates), (True, near), (False, fallback)):
                     for delta in deltas:
                         c = shift_card(card, seconds, delta)
                         c["content"] = rule.rewrite(c["content"], value)
                         c["line"] = card["line"] + delta
-                        if ledger.free([c]):
+                        if ledger.free([c]) and (not need_order or ledger.in_order(origin, c["line"], order_time(c))):
                             break
                     else:
                         continue
                     break
                 else:
                     raise RuntimeError(f"{case} {step['step_id']}: no free line for a copy of {card['evidence_id']}")
+                ordered = ledger.in_order(origin, c["line"], order_time(c))
                 ledger.take([c])
                 copies.append((c, card, rule, d, value, delta, ordered))
         for c, card, rule, d, value, delta, ordered in copies:
@@ -500,10 +545,20 @@ def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]],
                 edit="NM", target_step=step["step_id"],
                 provenance={"anchor_evidence_id": card["evidence_id"], "rule": rule.kind,
                             "attack_detail": d[:200], "harmless_value": value, "episode": e,
-                            "time_offset_s": seconds, "line_offset": delta, "line_in_time_order": ordered},
+                            "time_offset_s": seconds, "line_offset": delta, "line_in_time_order": ordered,
+                            "step_gap_s": gap},
             ))
         e += 1
-    return out[:n]
+    # Light keeps the first copies: order them so the first anchor gets one copy
+    # before and one after the original, then the next anchor, then wider episodes.
+    order = {id(a): (abs(a.provenance["time_offset_s"]), _anchor_rank(a, block), -a.provenance["time_offset_s"])
+             for a in out}
+    return sorted(out[:n], key=lambda a: order[id(a)])
+
+
+def _anchor_rank(a: AddedCard, block: list) -> int:
+    ids = [c["evidence_id"] for c, _, _ in block]
+    return ids.index(a.provenance["anchor_evidence_id"])
 
 
 def plan_near_miss(case: str, row: dict[str, Any], incident: dict[str, Any], gt: dict[str, Any], *,
@@ -519,8 +574,14 @@ def plan_near_miss(case: str, row: dict[str, Any], incident: dict[str, Any], gt:
     n = PER_TARGET[condition]
     # Always plan heavy and cut, so light is exactly the first copies of heavy.
     added: list[AddedCard] = []
+    from .common import sorted_steps, step_evidence_ids
+
+    proof_of = {str(st["step_id"]): step_evidence_ids(st) for st in sorted_steps(gt)}
+    clock = stream_clock(incident, gt)
     for t in targets:
-        added += plan_step(case, t, cards, ledger, PER_TARGET["NM-heavy"])[:n]
+        others = [e for sid, ids in proof_of.items() if sid != t["step_id"] for e in ids
+                  if e in cards and e not in proof_of.get(t["step_id"], set())]
+        added += plan_step(case, t, cards, ledger, PER_TARGET["NM-heavy"], (others, clock))[:n]
     return {"added": added, "meta": {
         "per_target": n, "n_targets": len(targets), "target_steps": [t["step_id"] for t in targets],
         "rules": sorted({r.summary() for r in RULES[case]}),
