@@ -11,6 +11,14 @@ checks the edit did what it was built to do:
   random control    : no pass or fail; the same numbers are recorded
   non-targeted step : the proof stays for >= half of the searches (no spillover)
 
+Per copied card (near-miss copies; ``replay_copies.csv``): for every search that
+finds the card a copy was made from on the unedited case, was that card found by
+its own text (one of ECRAG's TF-IDF seeds) or only as a neighbour through shared
+entities or time? Is a copy of it in the top 32, and is the card itself still
+there? What the copies should do: whenever the card is found by its text, a copy
+is found too. They can't follow the attacker's entity links (a harmless copy has
+no attacker entities), so link-only searches are reported apart.
+
 Look-alike logs are their own search-only experiment (lookalike.py).
 
     python -m targeted_edits.replay [--out ../targeted_edits_out/replay_report.csv]
@@ -63,6 +71,52 @@ def _key(row: dict[str, Any]) -> tuple:
     return tuple(str(resolve_path(row[k])) for k in ("input", "retrieval_docs", "input_graph"))
 
 
+COPY_FIELDS = ["case", "condition", "step_id", "source_id", "search", "found_by", "copy_found", "source_kept",
+               "platform"]
+
+
+@lru_cache(maxsize=200_000)
+def _seeds(key: tuple, query: str, top_k: int) -> frozenset[str]:
+    """ECRAG's text matches (TF-IDF seeds) before entity and time expansion."""
+    from evidence_centric_rag import tfidf_rank_query
+    st = _state(*key)
+    ranked = tfidf_rank_query(query, st, limit=max(top_k * 3, 12))
+    return frozenset([e for e, _ in ranked if e in st.cards_by_id][: max(top_k, 8)])
+
+
+def copy_rows(condition: str, case: str, searches: list[str], orig_key: tuple, var_key: tuple,
+              meta: dict[str, Any]) -> list[dict[str, Any]]:
+    copies: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for a in meta["added"]:
+        src = a.get("provenance", {}).get("anchor_evidence_id")
+        if src:
+            copies[(a["target_step"], src)].add(a["evidence_id"])
+    rows = []
+    for (sid, src), cp in sorted(copies.items()):
+        for q in searches:
+            if src not in _ids(orig_key, q, TOP_K):
+                continue
+            got = set(_ids(var_key, q, TOP_K))
+            rows.append({"case": case, "condition": condition, "step_id": sid, "source_id": src, "search": q,
+                         "found_by": "text" if src in _seeds(orig_key, q, TOP_K) else "link",
+                         "copy_found": bool(got & cp), "source_kept": meta["id_map"][src] in got,
+                         "platform": platform.machine()})
+    return rows
+
+
+def copy_summary(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for cond in sorted({r["condition"] for r in rows}):
+        for how in ("text", "link"):
+            rs = [r for r in rows if r["condition"] == cond and r["found_by"] == how]
+            if rs:
+                out[f"{cond}/source found by {how}"] = {
+                    "searches": len(rs), "copy_found": sum(r["copy_found"] for r in rs),
+                    "source_displaced": sum(not r["source_kept"] for r in rs),
+                    "copy_found_share": round(sum(r["copy_found"] for r in rs) / len(rs), 3)}
+    return out
+
+
 def step_roles(condition: str, case: str) -> dict[str, str]:
     from .targets import load_targets
 
@@ -98,7 +152,9 @@ def check_step(condition: str, role: str, searches: list[str], orig_key: tuple, 
             "copy_without_proof": without if copies else "", "same_results": same, "passed": passed}
 
 
-def replay(out_dir: Path, manifest: Manifest, conditions: list[str] = CONDITIONS) -> list[dict[str, Any]]:
+def replay(out_dir: Path, manifest: Manifest, conditions: list[str] = CONDITIONS,
+           copies_out: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Per-step rows; per-copied-card rows are appended to ``copies_out`` if given."""
     from .lookalike import logged_searches
 
     query_log = read_csv(Path(__file__).resolve().parents[2] / "targeted_edits_out" / "query_log.csv")
@@ -115,6 +171,8 @@ def replay(out_dir: Path, manifest: Manifest, conditions: list[str] = CONDITIONS
                 if a.get("target_step"):
                     by_step[a["target_step"]].add(a["evidence_id"])
             roles = step_roles(cond, case)
+            if copies_out is not None and cond.startswith("NM"):
+                copies_out += copy_rows(cond, case, searches, _key(manifest.row(case)), _key(vrow), meta)
             for step in sorted_steps(gt):
                 sid = str(step["step_id"])
                 if sid not in roles:
@@ -152,9 +210,11 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
     set_benchmark_dir(args.benchmark_dir)
     out_dir = args.out_dir or benchmark_dir() / "data" / "mutations" / "targeted_edits"
-    rows = replay(out_dir, Manifest(), args.conditions.split(","))
+    copies: list[dict[str, Any]] = []
+    rows = replay(out_dir, Manifest(), args.conditions.split(","), copies)
     write_csv(args.out, rows, FIELDS)
-    summary = summarize(rows)
+    write_csv(args.out.with_name("replay_copies.csv"), copies, COPY_FIELDS)
+    summary = {**summarize(rows), **copy_summary(copies)}
     (args.out.with_suffix(".summary.json")).write_text(json.dumps(summary, indent=2))
     for k, v in summary.items():
         print(f"{k:22} {v}")

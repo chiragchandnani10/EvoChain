@@ -24,9 +24,10 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from .common import Manifest, load_json, resolve_path, split_ids
 from .generator import PLANNERS, AddedCard
@@ -114,6 +115,27 @@ def command_rule(cmd: str, values: tuple[str, ...], *, skip: str | None = None) 
 
 # Alerts are rebuilt rather than edited: the stored text is cut at 1200 characters,
 # often inside the entities, so severity and time may not be visible at all.
+#
+# The rule-out is the command line (decided Dec 4). Like the AutoLabel copies,
+# an alert copy keeps the program the attacker ran and changes only what it was
+# told to do, so it looks like the same kind of activity to a reader and to
+# ECRAG (which rewards curl, powershell and URLs). Severity, alert name, host
+# and accounts stay as in the original; attacker IOC entities (file, ip, url)
+# are dropped. Programs with no harmless use (mimikatz) get a harmless system
+# process instead. Before Dec 4, every copy got a harmless system process and
+# severity Informational. That lost ECRAG's security bonus (3.0 -> 2.4) but hardly
+# changed retrieval: in incident 5 the copies miss the top 32 because ECRAG
+# reaches the proof through entities shared with other attack cards (7 of 17
+# searches), which no harmless copy can follow (replay_copies.csv, found_by=link).
+HARMLESS_COMMANDS: dict[str, tuple[str, ...]] = {
+    "curl": ("curl http://www.msftconnecttest.com/connecttest.txt",
+             "curl https://go.microsoft.com/fwlink/?linkid=2132700"),
+    "powershell.exe": ("powershell.exe -noprofile -command get-date",
+                       "powershell.exe -noprofile -command get-service wuauserv"),
+    # vssblatemp.exe is the attacker's renamed vssadmin; listing shadow copies is harmless
+    "vssadmin.exe": ("vssadmin.exe list shadows",),
+    "vssblatemp.exe": ("vssadmin.exe list shadows",),
+}
 BENIGN_PROCESSES = (
     "svchost.exe -k netsvcs -p -s schedule",
     "mpcmdrun.exe -signatureupdate -mmpc",
@@ -124,18 +146,71 @@ BENIGN_PROCESSES = (
     "msedge.exe --type=utility --utility-sub-type=network.mojom.networkservice",
     "backgroundtaskhost.exe -servername:backgroundtaskhost.webaccountprovider",
 )
+SYSTEM_PROGRAMS = frozenset({"svchost.exe", "wmiprvse.exe", "taskhostw.exe", "sihost.exe", "services.exe"})
+HARMLESS_ALERT_VALUES = tuple(dict.fromkeys(v for vs in HARMLESS_COMMANDS.values() for v in vs)) + BENIGN_PROCESSES
+
+
+def _alert_entities(text: str) -> dict[str, list[str]]:
+    fields = _partial_json_fields(text)
+    ents = fields.get("entities")
+    if ents is None and '"entities": "' in text:
+        # The entities string itself was cut off: unescape what is there.
+        raw = text.split('"entities": "', 1)[1]
+        ents = raw.replace('\\\\', '\x00').replace('\\"', '"').replace('\x00', '\\')
+    if not ents:
+        return {}
+    try:
+        parsed = json.loads(ents)
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        pass
+    # Cut-off entities: read each kind's entries by hand. The last entry may be
+    # cut off; its visible part is kept (without DiagChain's " ...[truncated]").
+    out: dict[str, list[str]] = {}
+    for m in re.finditer(r'"(\w+)": \[((?:"(?:[^"\\]|\\.)*(?:"(?:, )?|$))*)', ents):
+        items = []
+        for x, closed in re.findall(r'"((?:[^"\\]|\\.)*)("|$)', m.group(2)):
+            x = re.sub(r"\s*\.\.\.\[truncated\]$", "", x) if not closed else x
+            try:
+                items.append(json.loads(f'"{x}"'))
+            except json.JSONDecodeError:
+                items.append(x.rstrip("\\"))
+        out[m.group(1)] = [i for i in items if i]
+    return out
+
+
+def alert_command(text: str) -> str | None:
+    """The attack command of an alert: its first process command line
+    (``pid__time__command``) that is not a standard system process (svchost.exe
+    and the like appear as parents); else its first command or process name."""
+    procs = [p for p in _alert_entities(text).get("process", []) if p]
+    if not procs:
+        return None
+    full = [p.split("__", 2)[2].strip() for p in procs if p.count("__") >= 2]
+    attack = [c for c in full if program(c) not in SYSTEM_PROGRAMS]
+    return (attack or full or procs)[0].strip()
+
+
+def program(command: str) -> str:
+    first = command.strip().split()[0].strip('"\'') if command.strip() else ""
+    return first.replace("\\", "/").rsplit("/", 1)[-1].lower()
+
+
+def harmless_commands(attack_command: str) -> tuple[str, ...]:
+    return HARMLESS_COMMANDS.get(program(attack_command), BENIGN_PROCESSES)
 
 
 def _alert_detail(text: str) -> str | None:
     if '"alert_name"' not in text:
         return None
-    m = re.search(r'\\"process\\": \[\\"([^\\]+)', text)
-    if not m or m.group(1).split("__")[-1] in BENIGN_PROCESSES:
+    cmd = alert_command(text)
+    if not cmd or cmd in HARMLESS_ALERT_VALUES:
         return None
-    return m.group(1)
+    return cmd
 
 
-ALERT_RULE = Rule("alert process entities and severity", _alert_detail, lambda t, v: t, BENIGN_PROCESSES)
+ALERT_RULE = Rule("alert command line", _alert_detail, lambda t, v: t, HARMLESS_ALERT_VALUES)
 
 AUTOLABEL_SQLI = r"(?i)select|sleep|%28|\)\)|\+and\+"
 NUMBERS = ("1", "2", "3", "4", "5", "6", "7", "8")
@@ -346,20 +421,35 @@ def _entity_lists(entities: str) -> dict[str, list[str]]:
         return out
 
 
-def build_alert_copy(card: dict[str, Any], *, node_id: str, seconds: float, process: str) -> dict[str, Any]:
-    """Same alert on the same host and account, but the process is a harmless one and
-    severity is Informational. Attacker IOCs (process, file, ip, url) are dropped."""
+def alert_severity(card: dict[str, Any], case_cards: Iterable[dict[str, Any]]) -> tuple[str | None, str]:
+    """The source alert's severity and where it came from. Long alerts are cut off
+    before ``severity``; the raw graphs are not shipped, so fall back to the same
+    alert name elsewhere in the case, then to the case's most common severity."""
+    own = _partial_json_fields(str(card["content"]))
+    if own.get("severity"):
+        return own["severity"], "shown"
+    seen: dict[str, Counter] = defaultdict(Counter)
+    for c in case_cards:
+        f = _partial_json_fields(str(c.get("content") or ""))
+        if f.get("alert_name") and f.get("severity"):
+            seen[f["alert_name"]][f["severity"]] += 1
+    if seen.get(own.get("alert_name")):
+        return seen[own["alert_name"]].most_common(1)[0][0], "same alert name"
+    total = sum(seen.values(), Counter())
+    return (total.most_common(1)[0][0], "case most common") if total else (None, "unknown")
+
+
+def build_alert_copy(card: dict[str, Any], *, node_id: str, seconds: float, process: str,
+                     severity: str | None = None) -> dict[str, Any]:
+    """Same alert (name, severity, host, accounts), but its process runs the harmless
+    command ``process``. Attacker IOCs (other processes, file, ip, url) are dropped."""
     from build_excytin_reconstruction_benchmark import (  # DiagChain, on sys.path via set_benchmark_dir
         clean_scalar, compact_jsonish, redact_model_visible_answer_markers, truncate_text)
 
     text = str(card["content"])
     old = _partial_json_fields(text)
-    if "entities" not in old and '"entities": "' in text:
-        # The entities string itself was cut off: unescape what is there.
-        raw = text.split('"entities": "', 1)[1]
-        old["entities"] = raw.replace('\\\\', '\x00').replace('\\"', '"').replace('\x00', '\\')
     ts = shift_clock(str(card["timestamp"]).replace("+00:00", ""), seconds) + "+00:00"
-    ents = _entity_lists(old.get("entities", ""))
+    ents = _alert_entities(text)
     exe = process.split()[0]
     pid = int(hashlib.sha256(f"{node_id}:{process}".encode()).hexdigest()[:4], 16) % 9000 + 1000
     stamp = datetime.strptime(ts[:19], "%Y-%m-%d %H:%M:%S") - timedelta(seconds=7)
@@ -367,7 +457,7 @@ def build_alert_copy(card: dict[str, Any], *, node_id: str, seconds: float, proc
     new_ents["process"] = [f"{pid}__{stamp:%Y-%m-%dt%H:%M:%S}.{pid * 997 % 10**7:07d}z__{process}", exe]
     fields = {
         "alert_node_id": node_id, "time": ts, "display_name": old.get("display_name"),
-        "alert_name": old.get("alert_name"), "severity": "Informational", "description": old.get("description"),
+        "alert_name": old.get("alert_name"), "severity": old.get("severity") or severity, "description": old.get("description"),
         "provider": old.get("provider", "MDATP"), "vendor": old.get("vendor", "Microsoft"),
         "product": old.get("product", "Microsoft Defender Advanced Threat Protection"),
         "alert_type": old.get("alert_type"), "status": old.get("status", "Resolved"),
@@ -489,6 +579,7 @@ def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]],
     gap = step_gap(fmt, [c["evidence_id"] for c, _, _ in block], timeline[0], timeline[1], n) if timeline else GAP[fmt]
     out: list[AddedCard] = []
     offsets = _episode_offsets()
+    severity_from: dict[str, str] = {}
     e = 0
     while len(out) < n:
         k = next(offsets)
@@ -497,9 +588,13 @@ def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]],
         if fmt == "alert":
             copies = []
             for j, (card, rule, d) in enumerate(take):
-                value = rule.values[(e * len(block) + j) % len(rule.values)]  # one card per alert
+                options = harmless_commands(d)
+                value = options[(e * len(block) + j) % len(options)]  # one card per alert
                 graph = str(card["origin"]).rsplit("#node=", 1)[0]
-                copies.append((build_alert_copy(card, node_id=ledger.new_node(graph), seconds=seconds, process=value),
+                sev, sev_from = alert_severity(card, cards.values())
+                severity_from[card["evidence_id"]] = sev_from
+                copies.append((build_alert_copy(card, node_id=ledger.new_node(graph), seconds=seconds, process=value,
+                                                severity=sev),
                                card, rule, d, value, 0, True))
         else:
             # Each copy takes the smallest line shift, in the direction of the time shift,
@@ -538,7 +633,7 @@ def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]],
                 ledger.take([c])
                 copies.append((c, card, rule, d, value, delta, ordered))
         for c, card, rule, d, value, delta, ordered in copies:
-            if d in c["content"] or c["content"] == card["content"]:
+            if d in c["content"] or c["content"] == card["content"] or rule.detail(c["content"]) is not None:
                 raise AssertionError(f"{case} {step['step_id']}: copy of {card['evidence_id']} still carries {d[:60]!r}")
             out.append(AddedCard(
                 card={k2: v for k2, v in c.items() if k2 not in ("evidence_id", "extracted_clues")},
@@ -546,7 +641,8 @@ def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]],
                 provenance={"anchor_evidence_id": card["evidence_id"], "rule": rule.kind,
                             "attack_detail": d[:200], "harmless_value": value, "episode": e,
                             "time_offset_s": seconds, "line_offset": delta, "line_in_time_order": ordered,
-                            "step_gap_s": gap},
+                            "step_gap_s": gap,
+                            **({"severity_from": severity_from[card["evidence_id"]]} if fmt == "alert" else {})},
             ))
         e += 1
     # Light keeps the first copies: order them so the first anchor gets one copy
