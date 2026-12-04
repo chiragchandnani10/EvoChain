@@ -22,6 +22,18 @@ HAND_CHECKED = {
     ("qwen3.8-27b", "CVE-2023-38646"): ["E3", "E3", "OK"],       # E0005 / E0006 seen but not cited
     ("gpt-oss-120b", "excytin-incident-38.alert-evidence"): ["E4", "E4", "E2", "OK"],  # G001->P6, G002->P5; E0087 unused
     ("qwen3.8-27b", "excytin-incident-38.alert-evidence"): ["OK", "OK", "OK", "E1"],   # E0102 never retrieved
+    # Selected cases (EVO-11), hand-checked Dec 3 from the rollouts' "Retrieved evidence" lines,
+    # the prediction's citations, and the answer key; 84/84 steps agreed.
+    ("gpt-oss-120b", "CVE-2023-38646.mixed-log"): ["E3", "E2", "E3"],  # E0032 seen, never cited; G02 E0033 seen only
+    ("qwen3.8-27b", "CVE-2023-38646.mixed-log"): ["E3", "E2", "E3"],   # same pattern; G03 cites 4 of 6 seen touch cards
+    ("gpt-oss-120b", "CVE-2021-26120-lab.mixed-log"):
+        "OK OK E3 E4 E3 E3 OK E1 E1 E1 OK E1 E1".split(),  # G04 -> P0 after G03 -> P1: inverted
+    ("qwen3.8-27b", "CVE-2021-26120-lab.mixed-log"):
+        "OK OK E2 OK E3 E3 E3 OK E1 E1 E1 E1 E1".split(),  # G03 saw E0060, cited nothing
+    ("gpt-oss-120b", "mordor-apt29-day1.L-noisy"):
+        "E3 E4 E2 E4 E3 E4 E4 E2 E3 E4 E1 E2 E2 E3 E2 E2 E1 E4 E1 E1 E3 E3 E3 OK E2 E2".split(),
+    ("qwen3.8-27b", "mordor-apt29-day1.L-noisy"):
+        "E1 E3 E3 E3 E3 E3 E3 E3 E3 E1 E2 E4 E4 E1 E4 E3 E2 E3 E4 E4 E3 E1 E4 E1 E4 E4".split(),
 }
 
 
