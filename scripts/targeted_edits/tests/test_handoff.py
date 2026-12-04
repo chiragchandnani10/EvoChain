@@ -204,6 +204,7 @@ def test_baseline_runs_pass_as_original_case_reruns(tmp_path, model, relabel):
 
 
 @STATIC_BASE
+@STREAM_BASE  # check() also reads the streamed ORIG-base rows
 def test_run_with_thinking_left_on_is_caught(tmp_path):
     """A runner without the chat-template patch records no thinking setting."""
     root = _fake_root(tmp_path, "qwen3.8-27b", cond=H.BASE, relabel=True)

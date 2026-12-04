@@ -346,7 +346,11 @@ def baseline_settings(model: str, streaming: bool) -> dict[str, Any]:
     """The paper settings (from the reference baseline) plus this model's provider,
     model id and, for models run with thinking off, the recorded thinking."""
     folder = RESULTS / "runs" / (STREAM_BASELINE if streaming else MODELS[REFERENCE].baseline)
-    pred = _load(next(folder.glob("*.prediction.json")))
+    found = sorted(folder.glob("*.prediction.json"))
+    if not found:
+        raise SystemExit(f"no baseline runs in {folder}: the check reads the paper settings from them "
+                         "(copy runs/ from the diagchain_results repo)")
+    pred = _load(found[0])
     meta = pred["metadata"]
     keys = SETTINGS + (STREAM_SETTINGS if streaming else ())
     out = {k: meta.get(k) for k in keys}
