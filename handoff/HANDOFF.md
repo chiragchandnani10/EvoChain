@@ -46,17 +46,21 @@ don't edit a launcher by hand (the tests and the completion check use the id).
 gpt-oss-120b already has both baselines on Jetstream with these settings, so it
 has no ORIG-base: **81** runs. Optional for every model: RAND-2 (EVO-37), 11.
 
-| Owner | Required runs |
-| -- | -- |
-| Yashika (3 models) | 324 |
-| Smit (3 models) | 297 |
-| Chirag (4 models) | 432 |
-| **All** | **1053** (+110 optional RAND-2) |
+| Owner | Required runs | Ticket |
+| -- | -- | -- |
+| Yashika (3 models) | 324 | EVO-65 |
+| Smit (3 models) | 297 | EVO-66 |
+| Chirag (4 models) | 432 | EVO-67 |
+| **All** | **1053** (+110 optional RAND-2) | |
 
 Order: one-case id check, then the pilot (EVO-32: ORIG-base and NM-heavy on
 two cases), wait for the pilot's go (EVO-33), then everything else. Run
 ORIG-base before the edited conditions: the analysis uses only the steps each
 model gets right on its own ORIG-base.
+
+**Cost (paid APIs: GPT 6.1, Claude 5.6).** Each run makes about 15 to 30
+model calls with long prompts. Run a few ORIG-base cases first, check what they
+cost, and agree on the budget with the team before running the rest.
 
 qwen3.8-27b has a baseline from Lumen; it now runs on the Jetstream service,
 so it gets a fresh ORIG-base like the other new models (a different server can
@@ -85,8 +89,12 @@ change answers).
    * Smit: `OPENAI_API_KEY` for GPT 6.1 (the gpt-oss-120b launchers override it
      with the Jetstream service, which needs none).
    * Chirag: `XCODE_CLAUDE_API_KEY` (the launcher sets the base URL to
-     `https://api.anthropic.com`), and `KIMI_BASE_URL` (ending in `/v1`) and
-     `KIMI_API_KEY` for the Qwen 8B and 14B server.
+     `https://api.anthropic.com`; the runner posts to `/v1/messages` and sends
+     the key both as `x-api-key` and as a Bearer header, which was not tested
+     against the real API: if the one-case check is rejected, tell Nalin
+     before changing anything), and `KIMI_BASE_URL` (ending in `/v1`) and
+     `KIMI_API_KEY` for the Qwen 8B and 14B server, which must speak the
+     OpenAI chat API.
    * Yashika: nothing (run on the Jetstream VM).
 4. Check out branch `nalin/targeted-edits` of diagchain_results next to your
    DiagChain checkout, then rebuild the edited cases (deterministic):
@@ -134,7 +142,9 @@ recorded by the gpt-oss-120b baseline, a Qwen run without thinking off, or a
 streaming run without the shipped order), or `output_cap` (a model call hit
 the output-token cap: look at it, don't rerun automatically; the Lumen qwen
 baseline had one). The exit code is non-zero unless every run is `ok` or
-`output_cap`. Rerun anything else with `--resume`. The table lists every
+`output_cap`. Rerun anything else with `--resume`. Small models (Qwen 8B and
+14B) may give `invalid` or `output_cap` more often: if a rerun gives the same
+result, record the rate instead of rerunning again. The table lists every
 model; filter `--out` by your models.
 
 ## What the results can and can't say
