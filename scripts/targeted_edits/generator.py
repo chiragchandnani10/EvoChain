@@ -1,187 +1,419 @@
-"""Tickets 2.1-2.6 - variant generator.
+"""Phase 2 (EVO-13 to EVO-17): build an edited copy of a benchmark case.
 
-Takes an original case plus a list of donor cards to insert and writes a
-complete benchmark case in the layout of data/mutations/*:
+Every edit (near-miss copies, random-logs control, coarse clocks, look-alike
+logs) reduces to two operations on a case's evidence cards:
 
-    <out_root>/<COND>/incidents/<slug>.<COND>.input.json
-                     /ground_truth/<slug>.<COND>.gt.json
-                     /retrieval_docs/<slug>.<COND>.docs.jsonl
-                     /retrieval_graphs/<slug>.<COND>.input_graph.json
-                     /meta/<slug>.<COND>.{id_map,added_cards}.json
+* ``added``: new cards to insert (near-miss copies, donor lines), and
+* ``transform``: a function applied to every original card (coarse clocks).
 
-Placement: existing cards keep their order. Each donor goes right after the
-nearest earlier raw-tier line that is already in the case (donors that share an
-anchor stay in raw order). All cards are then renumbered E0001.. in list order
-and every old id in the input and gold chain is remapped. With no donors the
-output is identical to the original (the no-op test, 2.6).
+The generator then does what DiagChain's own builders do: sort all cards with
+``card_sort_key`` (timestamp, origin, line, content), number them E0001.. in that
+order, and remap every old ID in the input and the answer key. All 69 original
+cases are already in that order, so a build with no edit reproduces the case
+exactly (EVO-18, the no-op test). Placement needs no special code: an added
+card lands where its timestamp (or, for cards without one, its log file and
+line) puts it.
+
+Outputs, under ``<out_dir>/<COND>/`` in the layout of ``data/mutations/*``:
+
+    incidents/<case>.<COND>.input.json
+    ground_truth/<case>.<COND>.gt.json
+    retrieval_docs/<case>.<COND>.docs.jsonl
+    retrieval_graphs/<case>.<COND>.input_graph.json
+    meta/<case>.<COND>.build.json      (id map, added and changed cards)
+
+and ``<out_dir>/<COND>_manifest.json`` plus ``Original_manifest.json``.
+
+Leak rules (the model sees the input minus ``benchmark_case_id``,
+``source_incident_id``, ``traceability`` and ``source_manifest``; ``incident_id``
+is shown as "CASE"): the input keeps exactly its original top-level fields, so
+the condition name never reaches the prompt. ``log_sampling.n_cards`` is updated
+to the new card count. Condition labels live in the manifest row and the meta
+file only.
+
+    python -m targeted_edits.generator --cases ../targeted_edits_out/selected_cases.csv \
+        --conditions NOOP [--out-dir <benchmark>/data/mutations/targeted_edits]
 """
 from __future__ import annotations
 
+import argparse
 import copy
-from dataclasses import dataclass
+import json
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Iterable
 
-from .common import workspace_dir, card_key, case_slug, format_eid, load_json, remap_ids, workspace_relative, write_json
-from .donors import DonorPool
+from .common import (
+    Manifest, add_benchmark_arg, benchmark_dir, card_key, case_slug, load_json, read_csv,
+    remap_ids, set_benchmark_dir, sorted_steps, step_evidence_ids, workspace_dir, write_json,
+)
+
+CARD_FIELDS = ("evidence_id", "card_type", "source_type", "origin", "line", "timestamp", "content", "extracted_clues")
+DEFAULT_OUT = Path("data") / "mutations" / "targeted_edits"
+INTERNAL = "_orig_id"
 
 
 @dataclass
-class Insertion:
-    card: dict[str, Any]          # donor card as it appears in the raw tier
-    edit: str                     # LA | SD | RAND
-    target_step: str = ""         # gold step id the donor aims at ("" for RAND)
-    score: float = 0.0            # ranking score that picked it
+class AddedCard:
+    """A card to insert. ``card`` has every field of a real card except evidence_id."""
+    card: dict[str, Any]
+    edit: str                                   # NM | RAND | LA
+    target_step: str = ""                       # gold step_id the card aims at ("" for RAND)
+    provenance: dict[str, Any] = field(default_factory=dict)  # e.g. source card + changed field, or donor case + id
 
 
-def place_and_renumber(
-    case_cards: list[dict[str, Any]],
-    insertions: list[Insertion],
-    pool: DonorPool,
-) -> tuple[list[dict[str, Any]], dict[str, str], list[dict[str, Any]]]:
-    """Return (new_cards, id_map old->new for original cards, added-card records)."""
-    width = max(4, max((len(c["evidence_id"]) - 1 for c in case_cards), default=4))
-    case_pos = [pool.position(c) for c in case_cards]
+# transform(card) -> (new_card, change_record or None). Must keep evidence_id.
+Transform = Callable[[dict[str, Any]], tuple[dict[str, Any], dict[str, Any] | None]]
 
-    # anchor index (into case_cards) for each insertion; -1 = before everything
-    attached: dict[int, list[Insertion]] = {}
-    seen_keys: set[tuple] = {card_key(c) for c in case_cards}
-    for ins in insertions:
-        key = card_key(ins.card)
-        if key in seen_keys:
-            raise ValueError(f"donor already present in case: {ins.card.get('evidence_id')}")
-        seen_keys.add(key)
-        rp = pool.position(ins.card)
-        if rp is None:
-            raise ValueError("donor is not a raw-tier card")
-        anchor, best = -1, -1
-        for i, cp in enumerate(case_pos):
-            if cp is not None and cp < rp and cp > best:
-                anchor, best = i, cp
-        attached.setdefault(anchor, []).append(ins)
-    for group in attached.values():
-        group.sort(key=lambda ins: pool.position(ins.card))
 
-    ordered: list[tuple[str, Any]] = [("ins", ins) for ins in attached.get(-1, [])]
-    for i, card in enumerate(case_cards):
-        ordered.append(("orig", card))
-        ordered.extend(("ins", ins) for ins in attached.get(i, []))
+@dataclass
+class BuiltCase:
+    incident: dict[str, Any]
+    gt: dict[str, Any]
+    id_map: dict[str, str]                      # original id -> new id
+    added: list[dict[str, Any]]                 # one record per added card, with its new id
+    changed: list[dict[str, Any]]               # one record per transformed original card
+    pinned_source_handles: bool
 
-    # Source handles (SRC001..) are derived from the sorted set of origins, so a
-    # donor with a new origin string would renumber the handles of existing
-    # cards. Pin every card's handle in that case; new origins get new handles.
-    from build_reconstruction_benchmark import build_source_handle_map, source_key
-    handles = build_source_handle_map(case_cards)
-    pin = any(source_key(ins.card) not in handles for ins in insertions)
+
+def _diagchain():
+    from build_reconstruction_benchmark import build_source_handle_map, card_sort_key, extract_clues, source_key
+    return build_source_handle_map, card_sort_key, extract_clues, source_key
+
+
+def _complete_card(card: dict[str, Any], what: str) -> dict[str, Any]:
+    """Fill extracted_clues with DiagChain's extractor; refuse cards missing real fields."""
+    _, _, extract_clues, _ = _diagchain()
+    out = copy.deepcopy(card)
+    missing = [k for k in CARD_FIELDS if k not in ("evidence_id", "extracted_clues") and k not in out]
+    if missing:
+        raise ValueError(f"{what}: missing card fields {missing}")
+    out["extracted_clues"] = extract_clues(str(out.get("content") or ""))
+    return out
+
+
+def build_case(
+    incident: dict[str, Any],
+    gt: dict[str, Any],
+    *,
+    added: Iterable[AddedCard] = (),
+    transform: Transform | None = None,
+) -> BuiltCase:
+    """Apply an edit to one case and return the renumbered input and answer key."""
+    build_source_handle_map, card_sort_key, extract_clues, source_key = _diagchain()
+    originals = incident["evidence_cards"]
+    added = list(added)
+
+    cards: list[dict[str, Any]] = []
+    changed: list[dict[str, Any]] = []
+    for card in originals:
+        new = copy.deepcopy(card)
+        if transform is not None:
+            new, change = transform(new)
+            if new.get("evidence_id") != card["evidence_id"]:
+                raise ValueError("transform must not change evidence_id")
+            if change:
+                changed.append({"original_evidence_id": card["evidence_id"], **change})
+            if new.get("content") != card.get("content"):
+                new["extracted_clues"] = extract_clues(str(new.get("content") or ""))
+        new[INTERNAL] = card["evidence_id"]
+        cards.append(new)
+
+    for i, a in enumerate(added):
+        new = _complete_card(a.card, f"added card {i} ({a.edit})")
+        new.pop("evidence_id", None)
+        new["_added"] = i
+        cards.append(new)
+
+    seen: dict[tuple, str] = {}
+    lines: dict[tuple, str] = {}
+    for c in cards:
+        who = str(c.get(INTERNAL, f"added card {c.get('_added')}"))
+        k = card_key(c)
+        if k in seen:
+            raise ValueError(f"two cards share (origin, line, content): {seen[k]} and {who}")
+        seen[k] = who
+        if c.get("line") is not None:
+            ol = (str(c.get("origin")), c.get("line"))
+            if ol in lines:
+                raise ValueError(f"two cards share line {ol[1]} of {ol[0]!r}: {lines[ol]} and {who}")
+            lines[ol] = who
+
+    # Source handles (SRC001..) are recomputed from the sorted set of origins when
+    # docs are built. A new origin would shift the handles of existing cards, so in
+    # that case pin every card's handle to its original value.
+    handles = build_source_handle_map(originals)
+    pin = any(source_key(c) not in handles for c in cards)
     if pin:
-        for ins in insertions:
-            key = source_key(ins.card)
-            if key not in handles:
-                handles[key] = f"SRC{len(handles) + 1:03d}"
+        for c in sorted(cards, key=card_sort_key):
+            handles.setdefault(source_key(c), f"SRC{len(handles) + 1:03d}")
 
-    new_cards, id_map, added = [], {}, []
-    for n, (kind, item) in enumerate(ordered, start=1):
-        new_id = format_eid(n, width)
-        if kind == "orig":
-            id_map[item["evidence_id"]] = new_id
-            card = copy.deepcopy(item)
+    id_map: dict[str, str] = {}
+    added_records: list[dict[str, Any]] = []
+    new_cards: list[dict[str, Any]] = []
+    for n, c in enumerate(sorted(cards, key=card_sort_key), start=1):
+        new_id = f"E{n:04d}"
+        if INTERNAL in c:
+            id_map[c[INTERNAL]] = new_id
         else:
-            card = copy.deepcopy(item.card)
-            added.append({
-                "evidence_id": new_id,
-                "edit": item.edit,
-                "target_step": item.target_step,
-                "score": round(float(item.score), 4),
-                "raw_case": pool.raw_case,
-                "raw_evidence_id": item.card.get("evidence_id"),
-                "raw_position": pool.position(item.card),
-                "origin": item.card.get("origin"),
-                "line": item.card.get("line"),
-                "content": item.card.get("content"),
+            a = added[c["_added"]]
+            added_records.append({
+                "evidence_id": new_id, "edit": a.edit, "target_step": a.target_step,
+                "provenance": a.provenance, "origin": c.get("origin"), "line": c.get("line"),
+                "timestamp": c.get("timestamp"), "content": c.get("content"),
             })
-        card["evidence_id"] = new_id
+        out = {k: v for k, v in c.items() if not k.startswith("_")}
+        out["evidence_id"] = new_id
         if pin:
-            card["source_handle"] = card.get("source_handle") or handles[source_key(card)]
-        new_cards.append(card)
-    return new_cards, id_map, added
+            out["source_handle"] = handles[source_key(out)]
+        # keep DiagChain's field order
+        new_cards.append({k: out[k] for k in [*CARD_FIELDS, *[k for k in out if k not in CARD_FIELDS]] if k in out})
 
+    for rec in changed:
+        rec["evidence_id"] = id_map[rec["original_evidence_id"]]
 
-def build_variant_objects(
-    incident: dict[str, Any],
-    gt: dict[str, Any],
-    insertions: list[Insertion],
-    pool: DonorPool,
-    *,
-    variant_case_id: str,
-    condition: str,
-) -> tuple[dict, dict, dict[str, str], list[dict]]:
-    cards, id_map, added = place_and_renumber(incident["evidence_cards"], insertions, pool)
     inc = remap_ids({k: v for k, v in incident.items() if k != "evidence_cards"}, id_map)
-    inc["evidence_cards"] = cards
+    inc["evidence_cards"] = new_cards
+    if isinstance(inc.get("log_sampling"), dict) and "n_cards" in inc["log_sampling"]:
+        inc["log_sampling"]["n_cards"] = len(new_cards)
+    # keep the original key order (evidence_cards last only if it was last)
+    inc = {k: inc[k] for k in incident}
     new_gt = remap_ids(copy.deepcopy(gt), id_map)
-    if condition != "ORIG":
-        for obj in (inc, new_gt):
-            original_id = obj.get("benchmark_case_id")
-            obj["benchmark_case_id"] = variant_case_id
-            obj["incident_id"] = variant_case_id
-            obj["targeted_edit_condition"] = condition
-            obj["original_benchmark_case_id"] = original_id
-    return inc, new_gt, id_map, added
+    return BuiltCase(inc, new_gt, id_map, added_records, changed, pin)
 
 
-def write_variant(
-    out_root: Path,
-    condition: str,
-    manifest_row: dict[str, Any],
-    incident: dict[str, Any],
-    gt: dict[str, Any],
-    insertions: list[Insertion],
-    pool: DonorPool,
-    *,
-    targets: list[dict[str, Any]] | None = None,
-) -> dict[str, Any]:
-    """Write one variant case and return its manifest row."""
-    from build_input_graphs import build_one  # benchmark module, on sys.path via common
+# ------------------------------------------------------------------ checks (EVO-17)
+def check_case(orig_incident: dict, orig_gt: dict, built: BuiltCase, *, allow_content_change: bool = False) -> list[str]:
+    """Answer-key and numbering invariants. Returns a list of problems (empty = pass)."""
+    _, card_sort_key, _, _ = _diagchain()
+    problems: list[str] = []
+    cards = built.incident["evidence_cards"]
+    ids = [c["evidence_id"] for c in cards]
+    if ids != [f"E{i:04d}" for i in range(1, len(cards) + 1)]:
+        problems.append("card ids are not E0001..En in order")
+    if [c["evidence_id"] for c in sorted(cards, key=card_sort_key)] != ids:
+        problems.append("cards are not in DiagChain's card_sort_key order")
+    orig_ids = [c["evidence_id"] for c in orig_incident["evidence_cards"]]
+    if sorted(built.id_map) != sorted(orig_ids) or len(set(built.id_map.values())) != len(orig_ids):
+        problems.append("id map is not one-to-one over the original cards")
+    if len(cards) != len(orig_ids) + len(built.added):
+        problems.append("card count != original + added")
+    if set(built.incident) != set(orig_incident):
+        problems.append(f"input top-level fields changed: {sorted(set(built.incident) ^ set(orig_incident))}")
 
-    orig_case = str(manifest_row["benchmark_case_id"])
-    variant_case = f"{orig_case}.{condition}"
-    slug = case_slug(variant_case)
-    inc, new_gt, id_map, added = build_variant_objects(
-        incident, gt, insertions, pool, variant_case_id=variant_case, condition=condition
-    )
-    base = out_root / condition
-    paths = {
+    by_old = {c["evidence_id"]: c for c in orig_incident["evidence_cards"]}
+    by_new = {c["evidence_id"]: c for c in cards}
+    inverse = {v: k for k, v in built.id_map.items()}
+    changed_ids = {r["evidence_id"] for r in built.changed}
+    for new_id, c in by_new.items():
+        if new_id in inverse:
+            old = by_old[inverse[new_id]]
+            fields = [k for k in CARD_FIELDS if k != "evidence_id"]
+            diff = [k for k in fields if c.get(k) != old.get(k)]
+            if diff and not (allow_content_change and new_id in changed_ids):
+                problems.append(f"{new_id} (was {old['evidence_id']}) changed fields {diff}")
+
+    og, ng = sorted_steps(orig_gt), sorted_steps(built.gt)
+    if [s.get("step_id") for s in og] != [s.get("step_id") for s in ng]:
+        problems.append("answer-key steps or their order changed")
+    for so, sn in zip(og, ng):
+        if {k: v for k, v in so.items() if k != "supporting_evidence"} != {k: v for k, v in sn.items() if k != "supporting_evidence"}:
+            problems.append(f"answer-key step {so.get('step_id')} changed beyond its evidence ids")
+        mapped = {built.id_map.get(e) for e in step_evidence_ids(so)}
+        if mapped != step_evidence_ids(sn):
+            problems.append(f"step {so.get('step_id')}: proof ids not remapped correctly")
+        for old_e in step_evidence_ids(so):
+            if old_e in by_old and built.id_map.get(old_e) in by_new:
+                a, b = by_old[old_e], by_new[built.id_map[old_e]]
+                if a.get("content") != b.get("content") and not allow_content_change:
+                    problems.append(f"proof card {old_e} content changed")
+    added_ids = {r["evidence_id"] for r in built.added}
+    cited = set().union(*(step_evidence_ids(s) for s in ng)) if ng else set()
+    for edge in built.gt.get("causal_edges") or []:
+        cited |= set(edge.get("supporting_evidence") or [])
+    if cited & added_ids:
+        problems.append(f"answer key cites added cards {sorted(cited & added_ids)}")
+    if remap_ids(copy.deepcopy(built.gt), inverse) != orig_gt:
+        problems.append("answer key differs from the original after mapping ids back")
+    return problems
+
+
+def audit_files(paths: dict[str, Path]) -> list[str]:
+    """DiagChain's own leakage and graph audits (EVO-17)."""
+    import audit_input_graph_artifacts as G
+    import audit_inputs_no_leakage as A
+    problems = [f"input audit: {f['check']}: {f.get('detail', '')}" for f in A.audit_input(paths["input"])["findings"]]
+    _, graph_findings = G.audit_graph(paths["input_graph"])
+    problems += [f"graph audit: {f.get('rule')}" for f in graph_findings]
+    _, doc_findings = G.read_docs(paths["retrieval_docs"])
+    problems += [f"docs audit: {f.get('rule')}" for f in doc_findings]
+    for path in (paths["retrieval_docs"], paths["input_graph"]):
+        problems += [f"forbidden text in {path.name}: {r.get('rule')}" for r in G.count_forbidden_text(path) if int(r.get("count") or 0)]
+    return problems
+
+
+# ------------------------------------------------------------------ writing (EVO-15, EVO-16)
+def variant_paths(out_dir: Path, condition: str, case: str) -> dict[str, Path]:
+    slug = case_slug(f"{case}.{condition}")
+    base = out_dir / condition
+    return {
         "input": base / "incidents" / f"{slug}.input.json",
         "ground_truth": base / "ground_truth" / f"{slug}.gt.json",
         "retrieval_docs": base / "retrieval_docs" / f"{slug}.docs.jsonl",
         "input_graph": base / "retrieval_graphs" / f"{slug}.input_graph.json",
+        "meta": base / "meta" / f"{slug}.build.json",
     }
-    for p in paths.values():
-        p.parent.mkdir(parents=True, exist_ok=True)
+
+
+def _rel(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(workspace_dir().resolve()))
+    except ValueError:
+        return str(path.resolve())
+
+
+def write_case(
+    out_dir: Path,
+    condition: str,
+    manifest_row: dict[str, Any],
+    orig_incident: dict[str, Any],
+    orig_gt: dict[str, Any],
+    built: BuiltCase,
+    *,
+    extra_meta: dict[str, Any] | None = None,
+    allow_content_change: bool = False,
+) -> dict[str, Any]:
+    """Write one built case, rebuild its search docs and graph, run the checks and audits."""
+    from build_input_graphs import build_one
+
+    case = str(manifest_row["benchmark_case_id"])
+    variant = f"{case}.{condition}"
+    paths = variant_paths(out_dir, condition, case)
+    gt = copy.deepcopy(built.gt)
+    for key in ("benchmark_case_id",):
+        if key in gt:
+            gt[key] = variant
+    inc = copy.deepcopy(built.incident)
+    if "benchmark_case_id" in inc:  # hidden from the model
+        inc["benchmark_case_id"] = variant
     write_json(paths["input"], inc)
-    write_json(paths["ground_truth"], new_gt)
+    write_json(paths["ground_truth"], gt)
     build_one(paths["input"], paths["input_graph"], docs_path=paths["retrieval_docs"],
               refresh_clues=False, write_normalized_input=False)
-    meta = base / "meta"
-    write_json(meta / f"{slug}.id_map.json", id_map)
-    write_json(meta / f"{slug}.added_cards.json", added)
-    if targets is not None:
-        write_json(meta / f"{slug}.targets.json", targets)
+
+    problems = check_case(orig_incident, orig_gt, built, allow_content_change=allow_content_change)
+    problems += audit_files(paths)
+    write_json(paths["meta"], {
+        "case": case, "condition": condition, "variant": variant,
+        "n_original_cards": len(orig_incident["evidence_cards"]), "n_cards": len(inc["evidence_cards"]),
+        "id_map": built.id_map, "added": built.added, "changed": built.changed,
+        "pinned_source_handles": built.pinned_source_handles, "problems": problems, **(extra_meta or {}),
+    })
+    if problems:
+        raise AssertionError(f"{variant}: " + "; ".join(problems[:10]))
 
     row = copy.deepcopy(manifest_row)
-    for field, p in paths.items():
-        row[field] = workspace_relative(p) if p.resolve().is_relative_to(workspace_dir().resolve()) else str(p)
-    n_added = len(added)
     row.update({
-        "benchmark_case_id": variant_case,
-        "incident_id": variant_case,
+        "benchmark_case_id": variant,
+        "input": _rel(paths["input"]),
+        "ground_truth": _rel(paths["ground_truth"]),
+        "retrieval_docs": _rel(paths["retrieval_docs"]),
+        "input_graph": _rel(paths["input_graph"]),
         "oracle_prediction": "",
         "n_evidence_cards": len(inc["evidence_cards"]),
-        "n_background_cards": int(manifest_row.get("n_background_cards") or 0) + n_added,
+        "n_background_cards": int(manifest_row.get("n_background_cards") or 0) + len(built.added),
         "targeted_edit_condition": condition,
-        "original_benchmark_case_id": orig_case,
-        "n_added_cards": n_added,
-        "id_map": str(meta / f"{slug}.id_map.json"),
-        "added_cards": str(meta / f"{slug}.added_cards.json"),
+        "original_benchmark_case_id": case,
+        "n_added_cards": len(built.added),
+        "n_changed_cards": len(built.changed),
+        "build_meta": _rel(paths["meta"]),
     })
     return row
+
+
+def write_manifest(out_dir: Path, name: str, rows: list[dict[str, Any]], *, source_manifest: Path, note: str) -> Path:
+    path = out_dir / f"{name}_manifest.json"
+    write_json(path, {
+        "benchmark_version": "0.1",
+        "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "targeted_edit_condition": name,
+        "source_manifest": _rel(source_manifest),
+        "note": note,
+        "incidents": rows,
+    })
+    return path
+
+
+# ------------------------------------------------------------------ conditions
+# Each edit registers a planner: (case, manifest_row, incident, gt, context) ->
+# dict(added=[AddedCard], transform=Transform|None, meta={...}, allow_content_change=bool).
+Planner = Callable[..., dict[str, Any]]
+PLANNERS: dict[str, Planner] = {
+    "NOOP": lambda *a, **k: {},  # renumber and rebuild only (EVO-18)
+}
+
+
+def require_inside_benchmark(out_dir: Path) -> None:
+    """DiagChain's graph audit and the run launcher both resolve paths inside the checkout."""
+    if not out_dir.resolve().is_relative_to(benchmark_dir().resolve()):
+        raise SystemExit(f"--out-dir must be inside {benchmark_dir()} (e.g. {DEFAULT_OUT}), got {out_dir}")
+
+
+def build_condition(
+    condition: str,
+    cases: list[str],
+    manifest: Manifest,
+    out_dir: Path,
+    *,
+    context: dict[str, Any] | None = None,
+) -> Path:
+    require_inside_benchmark(out_dir)
+    planner_name = condition.split("-")[0] if condition not in PLANNERS else condition
+    if planner_name not in PLANNERS:
+        raise SystemExit(f"no planner for condition {condition!r} (known: {sorted(PLANNERS)})")
+    planner = PLANNERS[planner_name]
+    rows = []
+    for case in cases:
+        row = manifest.row(case)
+        inc, gt = load_json(manifest.path_of(case, "input")), load_json(manifest.path_of(case, "ground_truth"))
+        plan = planner(case, row, inc, gt, condition=condition, context=context or {})
+        built = build_case(inc, gt, added=plan.get("added", ()), transform=plan.get("transform"))
+        rows.append(write_case(out_dir, condition, row, inc, gt, built,
+                               extra_meta=plan.get("meta"), allow_content_change=plan.get("allow_content_change", False)))
+    return write_manifest(out_dir, condition, rows, source_manifest=manifest.path,
+                          note=f"Targeted Case Edits condition {condition}; built by targeted_edits.generator")
+
+
+def write_original_manifest(cases: list[str], manifest: Manifest, out_dir: Path) -> Path:
+    rows = []
+    for case in cases:
+        row = copy.deepcopy(manifest.row(case))
+        row["targeted_edit_condition"] = "Original"
+        row["original_benchmark_case_id"] = case
+        rows.append(row)
+    return write_manifest(out_dir, "Original", rows, source_manifest=manifest.path,
+                          note="Unedited chosen cases (noise reruns, EVO-38)")
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--cases", required=True, type=Path, help="selected_cases.csv (column: case)")
+    ap.add_argument("--conditions", default="NOOP")
+    ap.add_argument("--out-dir", type=Path, default=None, help=f"default <benchmark>/{DEFAULT_OUT}")
+    ap.add_argument("--manifest", type=Path, default=None)
+    add_benchmark_arg(ap)
+    args = ap.parse_args(argv)
+    set_benchmark_dir(args.benchmark_dir)
+    out_dir = (args.out_dir or benchmark_dir() / DEFAULT_OUT).resolve()
+    require_inside_benchmark(out_dir)
+    manifest = Manifest(args.manifest)
+    cases = [r["case"] for r in read_csv(args.cases)]
+    print("wrote", write_original_manifest(cases, manifest, out_dir))
+    for cond in [c.strip() for c in args.conditions.split(",") if c.strip()]:
+        path = build_condition(cond, cases, manifest, out_dir)
+        print(f"{cond}: {len(cases)} cases, checks and audits passed -> {path}")
+
+
+if __name__ == "__main__":
+    main()

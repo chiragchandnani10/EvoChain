@@ -1,4 +1,8 @@
-"""Tickets 3.1-3.3 - choose donors for each edit and build every condition.
+"""SUPERSEDED DRAFT (pre-Dec 3 design: look-alike logs and suspicious decoys from raw-tier donors).
+It does not run against the Phase 2 generator; Phase 3 (EVO-19/20/21/24) replaces it.
+Kept for its ECRAG scoring helpers (Scorer, la_feasibility, rank_lookalikes).
+
+Tickets 3.1-3.3 - choose donors for each edit and build every condition.
 
     python -m targeted_edits.edits --selected selected_cases.csv --eligible eligible_steps.csv \
         [--query-log query_log.csv] --out-root data/mutations/targeted_edits_20261203 \
