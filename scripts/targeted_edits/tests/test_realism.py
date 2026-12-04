@@ -145,3 +145,84 @@ def test_known_bad_near_miss_copy_identical_to_its_source(manifest, monkeypatch)
     step = load_targets(edit="NM", case=case)[0]
     with pytest.raises(AssertionError, match="still carries"):
         plan_step(case, step, cards, Ledger(_incident_cards(manifest, case)), 8)
+
+
+# ------------------------------------------------------------------ similarity (EVO-28)
+INSERTED = ["NM-light", "NM-heavy", "RAND-8", "RAND-2"]
+
+
+def _similarity(manifest, out_dir, cond, case):
+    from targeted_edits.realism import similarity
+
+    meta = load_json(variant_paths(out_dir, cond, case)["meta"])
+    cards = load_json(variant_paths(out_dir, cond, case)["input"])["evidence_cards"]
+    return meta, similarity(manifest, case, cards, {a["evidence_id"] for a in meta["added"]})
+
+
+@pytest.mark.parametrize("cond", INSERTED)
+def test_no_added_card_is_closer_to_a_real_card_than_real_twins_are(manifest, built, cond):
+    """Behaviour (EVO-28): an added card is never a closer copy of a real card than
+    the closest pair of real lines in the same log file (all tiers of the incident)."""
+    for case in cases_for(cond, SELECTED):
+        _, rows = _similarity(manifest, built, cond, case)
+        assert rows and all(r["real_twin_max"] is not None for r in rows), (cond, case, "no reference lines")
+        bad = [r for r in rows if r["closer_than_every_real_twin"]]
+        assert not bad, (cond, case, bad[:3])
+
+
+def test_near_miss_copies_are_about_as_close_as_real_twins(manifest, built):
+    """Behaviour: a near-miss copy is about as close to a real card as the file's own
+    repeated lines are to each other (median near the middle of the real range).
+    It need not be nearest its own source: a harmless rewrite of a long payload
+    is often nearer the ordinary lines around it (python-demo), and an alert that
+    fires several times has several real twins (incident 5)."""
+    import statistics
+
+    pct = [r["real_twins_less_similar"] for case in cases_for("NM-heavy", SELECTED)
+           for r in _similarity(manifest, built, "NM-heavy", case)[1]]
+    assert 0.2 <= statistics.median(pct) <= 0.8, statistics.median(pct)
+
+
+def test_random_lines_are_not_near_copies_of_real_cards(manifest, built):
+    """Behaviour: the random-logs control adds lines unlike any proof card."""
+    import statistics
+
+    pct = [r["real_twins_less_similar"] for case in cases_for("RAND-8", SELECTED)
+           for r in _similarity(manifest, built, "RAND-8", case)[1]]
+    assert statistics.median(pct) < 0.1
+
+
+def test_known_good_real_lines_from_other_tiers_pass(manifest):
+    """Real lines of the incident that the clean case doesn't hold, treated as if
+    added, are never flagged: real lines are within the real range by definition."""
+    from targeted_edits.donors import origin_file
+    from targeted_edits.realism import similarity
+
+    case = "CVE-2023-38646"
+    cards = load_json(manifest.path_of(case, "input"))["evidence_cards"]
+    have = {(origin_file(c), c["content"]) for c in cards}
+    files = {origin_file(c) for c in cards}
+    extra = [dict(c, evidence_id=f"X{i:04d}") for i, c in enumerate(
+        {(origin_file(c), c["content"]): c for c in _incident_cards(manifest, case)
+         if origin_file(c) in files and (origin_file(c), c["content"]) not in have}.values())][:40]
+    assert len(extra) >= 20
+    rows = similarity(manifest, case, cards + extra, {c["evidence_id"] for c in extra})
+    assert not any(r["closer_than_every_real_twin"] for r in rows)
+
+
+@pytest.mark.parametrize("edit", ["same text", "one digit of the time"])
+def test_known_bad_near_exact_duplicate_is_flagged(manifest, edit):
+    """Known-bad (EVO-22/28): a copy that changes nothing, or only the time, is closer
+    to its source than any real pair and must be flagged."""
+    from targeted_edits.realism import similarity
+
+    case = "CVE-2023-38646"
+    cards = load_json(manifest.path_of(case, "input"))["evidence_cards"]
+    src = next(c for c in cards if '"evt.datetime"' in str(c["content"]))
+    text = str(src["content"])
+    if edit != "same text":
+        i = text.index('"evt.datetime": "') + len('"evt.datetime": "') + 20
+        text = text[:i] + str((int(text[i]) + 1) % 10) + text[i + 1:]
+    bad = dict(src, evidence_id="E9999", content=text)
+    rows = similarity(manifest, case, cards + [bad], {"E9999"})
+    assert rows[0]["closer_than_every_real_twin"], rows[0]
