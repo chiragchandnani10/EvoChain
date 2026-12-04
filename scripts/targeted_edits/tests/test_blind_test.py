@@ -29,7 +29,7 @@ def test_every_kind_is_present_and_balanced(items):
     assert set(kinds) >= {"NM-heavy", "RAND-8", "null", "crude", "other_tier"}
     for kind in kinds:
         ab = Counter(it["answer"] for it in items if B._kind(it) == kind)
-        assert abs(ab["A"] - ab["B"]) <= max(3, 0.15 * kinds[kind]), (kind, ab)
+        assert abs(ab["A"] - ab["B"]) <= 1, (kind, ab)
 
 
 def test_items_are_reproducible(manifest, tmp_path):

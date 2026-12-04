@@ -270,7 +270,8 @@ def test_known_bad_alert_copy_that_still_attacks_is_refused(manifest, monkeypatc
 
 
 def test_light_copies_of_a_single_card_step_straddle_the_original(manifest, built, out_dir):
-    """Behaviour: with 2 copies of a one-card step, one comes before and one after it."""
+    """Behaviour: with 2 copies of a one-card step, one comes before and one after it,
+    unless another step's card leaves room on one side only."""
     seen = 0
     for case in NM_CASES:
         by_step = {}
@@ -279,7 +280,10 @@ def test_light_copies_of_a_single_card_step_straddle_the_original(manifest, buil
         for step, provs in by_step.items():
             if len({p["anchor_evidence_id"] for p in provs}) == 1:
                 seen += 1
-                assert sorted(p["time_offset_s"] > 0 for p in provs) == [False, True], (case, step)
+                if provs[0]["sides"] == "both":
+                    assert sorted(p["time_offset_s"] > 0 for p in provs) == [False, True], (case, step)
+                else:
+                    assert {p["time_offset_s"] > 0 for p in provs} == {provs[0]["sides"] == "after"}, (case, step)
     assert seen >= 5
 
 
@@ -315,26 +319,66 @@ def test_copies_stay_near_the_original(built, out_dir):
             assert 0 < abs(p["time_offset_s"]) <= 4 * gap, p
 
 
-def test_copies_stay_in_their_step_neighbourhood(manifest, built, out_dir):
-    """The largest shift stays within half the time to the nearest card of another
-    step on the streaming timeline (or at the format's finest time step)."""
+def test_no_copy_crosses_a_card_of_another_step(manifest, built, out_dir):
+    """Behaviour: on the streaming timeline, no copy lands on the far side of a card
+    of another step (a copy of a step must not come after the next step's proof).
+    Before Dec 4, 42 of 176 heavy copies did: python-demo copies before the session's
+    login line (the blind-test judges noticed), and alerts spaced by whole seconds
+    though incident 5's alerts show microseconds."""
     from targeted_edits.common import sorted_steps, step_evidence_ids
-    from targeted_edits.near_miss import RESOLUTION, stream_clock
+    from targeted_edits.near_miss import stream_clock
+
+    checked = 0
+    for cond in PER_TARGET:
+        for case in NM_CASES:
+            inc, gt = load_json(manifest.path_of(case, "input")), load_json(manifest.path_of(case, "ground_truth"))
+            clock = stream_clock(inc, gt)
+            proof = {str(s["step_id"]): set(step_evidence_ids(s)) for s in sorted_steps(gt)}
+            for a in _meta(out_dir, cond, case)["added"]:
+                p, sid = a["provenance"], a["target_step"]
+                t = clock[p["anchor_evidence_id"]]
+                lo, hi = sorted((t, t + p["time_offset_s"]))
+                crossed = [e for o, ids in proof.items() if o != sid for e in ids - proof[sid]
+                           if clock.get(e) is not None and lo < clock[e] < hi]
+                assert not crossed, (cond, case, sid, p["anchor_evidence_id"], p["time_offset_s"], crossed)
+                assert p["room_for_copies"], (cond, case, sid)
+                checked += 1
+    assert checked >= 200
+
+
+def test_copies_stay_within_half_the_room_on_their_side(manifest, built, out_dir):
+    """The farthest copy stays within half the time to the nearest card of another
+    step on its own side (or at the original's finest time step)."""
+    from targeted_edits.common import sorted_steps, step_evidence_ids
+    from targeted_edits.near_miss import card_resolution, stream_clock
 
     for case in NM_CASES:
         inc, gt = load_json(manifest.path_of(case, "input")), load_json(manifest.path_of(case, "ground_truth"))
         clock = stream_clock(inc, gt)
-        proof = {str(s["step_id"]): step_evidence_ids(s) for s in sorted_steps(gt)}
+        cards = _cards(manifest, case)
+        proof = {str(s["step_id"]): set(step_evidence_ids(s)) for s in sorted_steps(gt)}
         for a in _meta(out_dir, "NM-heavy", case)["added"]:
-            p = a["provenance"]
-            sid = a["target_step"]
-            t = clock[p["anchor_evidence_id"]]
-            others = [clock[e] for o, ids in proof.items() if o != sid for e in ids - proof[sid] if clock.get(e) is not None]
-            if not others:
-                continue
-            dist = min(abs(o - t) for o in others)
-            fmt = "alert" if p["rule"].startswith("alert") else log_format(_cards(manifest, case)[p["anchor_evidence_id"]])
-            assert abs(p["time_offset_s"]) <= max(dist / 2, 4 * RESOLUTION[fmt]) + 1e-6, (case, sid, p, dist)
+            p, sid = a["provenance"], a["target_step"]
+            t, off = clock[p["anchor_evidence_id"]], p["time_offset_s"]
+            side = [abs(clock[e] - t) for o, ids in proof.items() if o != sid for e in ids - proof[sid]
+                    if clock.get(e) is not None and (clock[e] - t) * off > 0]
+            if side:
+                res = card_resolution(cards[p["anchor_evidence_id"]])
+                assert abs(off) <= max(min(side) / 2, res) + 1e-5, (case, sid, p, min(side))   # epoch floats
+
+
+def test_an_original_with_no_room_gets_no_copies_and_its_share_moves():
+    """python-demo G06: one original sits 2 ms after a login line and 2.4 ms before
+    another step's card in a 1 ms log; the other original has seconds of room."""
+    from targeted_edits.near_miss import anchor_spacing
+
+    assert anchor_spacing("app", 10.0, [9.998, 10.0024], 4)[2] is False
+    gap, sides, fits = anchor_spacing("app", 20.0, [18.99, 23.0], 8)
+    assert fits and sides == "both" and gap * 4 <= 0.505
+    gap, sides, fits = anchor_spacing("app", 30.0, [29.999, 33.0], 8)
+    assert fits and sides == "after" and gap * 8 <= 1.5 + 1e-9
+    assert anchor_spacing("alert", 5.0, [4.0, 6.0], 8, res=1e-6)[2] is True
+    assert anchor_spacing("alert", 5.0, [4.0, 6.0], 8)[2] is False
 
 
 def test_line_order_fallback_is_rare(built, out_dir):

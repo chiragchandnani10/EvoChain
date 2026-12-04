@@ -231,10 +231,30 @@ def materials(manifest: Manifest, out: Path = OUT) -> list[dict[str, Any]]:
             cases.add(v["original_benchmark_case_id"])
     for case in sorted(cases):
         items += control_items(manifest, case, rng)
+    items = balance(items)
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "items.jsonl", "w", encoding="utf-8") as fh:
         for it in items:
             fh.write(json.dumps(it, ensure_ascii=False) + "\n")
+    return items
+
+
+def balance(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The inserted line is A in half of each set and B in the other half (a random
+    draw per item left some sets 37:27, so a judge that always says A looked
+    informed). Order within a set comes from a hash of the question, so it doesn't
+    depend on other sets; the item id includes the position, so an answer cached
+    for one position is never reused for the other."""
+    by_kind: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for it in items:
+        by_kind[_kind(it)].append(it)
+    for group in by_kind.values():
+        group.sort(key=lambda it: hashlib.sha1(f"{it['case']}|{it['inserted_id']}|{it['real_id']}".encode()).hexdigest())
+        for i, it in enumerate(group):
+            want = "AB"[i % 2]
+            if it["answer"] != want:
+                it["a"], it["b"], it["answer"] = it["b"], it["a"], want
+            it["item_id"] = hashlib.sha1(f"{it['item_id']}|{want}".encode()).hexdigest()[:12]
     return items
 
 

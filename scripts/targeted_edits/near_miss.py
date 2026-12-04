@@ -22,6 +22,7 @@ table below. An analyst can rule a copy out by reading that one detail.
 from __future__ import annotations
 
 import hashlib
+import math
 import json
 import re
 from collections import Counter, defaultdict
@@ -312,13 +313,22 @@ def log_format(card: dict[str, Any]) -> str:
 
 
 # Episode spacing in seconds, by format (about one request or process run apart):
-# the most a copy episode is spaced. Each step scales it down (step_gap) so its
+# the most a copy episode is spaced. Each original scales it down (anchor_spacing) so its
 # copies stay inside the step's own time neighbourhood (decided Dec 3: AutoLabel
 # attacks run within about a second, and fixed spacing put every copy after the
 # whole attack, so streaming delivered copies many windows after the real card).
 GAP = {"sysdig": 0.5, "tshark": 1.0, "app": 2.0, "access": 2.0, "alert": 300.0}
 # Finest time a format can show; spacing never goes below it.
 RESOLUTION = {"sysdig": 1e-6, "tshark": 1e-6, "app": 0.001, "access": 1.0, "alert": 1.0}
+
+
+def card_resolution(card: dict[str, Any]) -> float:
+    """RESOLUTION, except that an alert shows microseconds when its own timestamp
+    does (ExCyTIn incident 5: "08:51:07.052079"; incident 55: whole seconds)."""
+    fmt = log_format(card)
+    if fmt == "alert" and re.search(r"\d:\d\d\.\d+", str(card.get("timestamp") or "")):
+        return 1e-6
+    return RESOLUTION[fmt]
 
 
 def stream_clock(incident: dict[str, Any], gt: dict[str, Any]) -> dict[str, float | None]:
@@ -333,19 +343,37 @@ def stream_clock(incident: dict[str, Any], gt: dict[str, Any]) -> dict[str, floa
     return build_stream_order(incident, gt)["epoch_adjusted"]
 
 
-def step_gap(fmt: str, anchor_ids: list[str], other_ids: list[str], clock: dict[str, float | None], n: int) -> float:
-    """Episode spacing for one step: the largest shift (about n/2 episodes of the
-    step's anchors) stays within half the time to the nearest card of another
-    step on the streaming timeline; never above GAP, never below the format's
-    resolution."""
-    times = [clock[e] for e in anchor_ids if clock.get(e) is not None]
-    others = [clock[e] for e in other_ids if clock.get(e) is not None]
-    if not times or not others:
-        return GAP[fmt]
-    dist = min(abs(o - t) for o in others for t in times)
-    episodes = -(-n // max(1, len(anchor_ids)))
-    max_k = -(-episodes // 2)
-    return round(max(RESOLUTION[fmt], min(GAP[fmt], dist / 2 / max_k)), 6)
+def anchor_spacing(fmt: str, t: float | None, others: list[float], episodes: int,
+                   res: float | None = None) -> tuple[float, str, bool]:
+    """Episode spacing and side for the copies of one original.
+
+    Copies go on both sides of the original, the farthest within half the time to
+    the nearest card of another step on the streaming timeline (never above GAP).
+    If that would take the spacing below the format's resolution, so that copies
+    would cross another step's card (python-demo: each attack request comes 1-2 ms
+    after its own login line), all episodes go on the side with room. Returns
+    (gap in seconds, "both" | "after" | "before", whether the copies fit without
+    crossing another step's card)."""
+    res = RESOLUTION[fmt] if res is None else res
+    if t is None or not others:
+        return GAP[fmt], "both", True
+    before = min((t - o for o in others if o < t), default=math.inf)
+    after = min((o - t for o in others if o > t), default=math.inf)
+    both = min(GAP[fmt], min(before, after) / 2 / -(-episodes // 2))
+    if both >= res:
+        return round(both, 6), "both", True
+    side, room = ("after", after) if after >= before else ("before", before)
+    one = min(GAP[fmt], room / 2 / episodes)
+    if one >= res:
+        return round(one, 6), side, True
+    return res, side, False          # no room anywhere: the side with more of it
+
+
+def _nth_offset(e: int, sides: str) -> int:
+    """Episode e's multiple of the gap: 1, -1, 2, -2, ... or 1, 2, ... or -1, -2, ..."""
+    if sides == "both":
+        return (e // 2 + 1) * (1 if e % 2 == 0 else -1)
+    return (e + 1) * (1 if sides == "after" else -1)
 
 
 def shift_card(card: dict[str, Any], seconds: float, count_delta: int) -> dict[str, Any]:
@@ -552,14 +580,6 @@ class Ledger:
         return str(n)
 
 
-def _episode_offsets():
-    k = 1
-    while True:
-        yield k
-        yield -k
-        k += 1
-
-
 def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]], ledger: Ledger,
               n: int, timeline: tuple[list[str], dict[str, float | None]] | None = None) -> list[AddedCard]:
     """``timeline``: (proof ids of the other steps, stream clock) to scale the spacing."""
@@ -567,7 +587,25 @@ def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]],
     anc = anchors(case, proof)
     if not anc:
         raise ValueError(f"{case} {step['step_id']}: no proof card carries a detail the rules can make harmless")
+    # Originals with no room for copies on either side (another step's card a
+    # few ms away) get none; their share goes to the step's other originals.
+    fmt = log_format(anc[0][0])
+    others = [timeline[1][e] for e in timeline[0] if timeline[1].get(e) is not None] if timeline else []
+
+    def spacing(block_: list) -> dict[str, tuple[float, str, bool]]:
+        episodes = -(-n // len(block_))
+        return {c["evidence_id"]: (anchor_spacing(fmt, timeline[1].get(c["evidence_id"]), others, episodes,
+                                                  card_resolution(c))
+                                   if timeline else (GAP[fmt], "both", True)) for c, _, _ in block_}
+
     block = anc[:n]
+    for _ in range(3):
+        sp = spacing(anc)
+        roomy = [a for a in anc if sp[a[0]["evidence_id"]][2]][:n]
+        if not roomy or roomy == block:
+            break
+        block = roomy
+    space = spacing(block)
     # Cards with the same attack detail are one request or one process run (seen in
     # two captures, or as several syscalls): they get the same harmless value.
     distinct = list(dict.fromkeys(d for _, _, d in block))
@@ -575,16 +613,16 @@ def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]],
     def value_for(rule: Rule, e: int, d: str) -> str:
         return rule.values[(e * len(distinct) + distinct.index(d)) % len(rule.values)]
 
-    fmt = log_format(block[0][0])
-    gap = step_gap(fmt, [c["evidence_id"] for c, _, _ in block], timeline[0], timeline[1], n) if timeline else GAP[fmt]
     out: list[AddedCard] = []
-    offsets = _episode_offsets()
     severity_from: dict[str, str] = {}
     e = 0
     while len(out) < n:
-        k = next(offsets)
-        seconds = k * gap
         take = block[: n - len(out)]
+
+        def shift(card: dict[str, Any]) -> tuple[int, float]:
+            gap, sides, _ = space[card["evidence_id"]]
+            k = _nth_offset(e, sides)
+            return k, k * gap
         if fmt == "alert":
             copies = []
             for j, (card, rule, d) in enumerate(take):
@@ -593,16 +631,18 @@ def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]],
                 graph = str(card["origin"]).rsplit("#node=", 1)[0]
                 sev, sev_from = alert_severity(card, cards.values())
                 severity_from[card["evidence_id"]] = sev_from
+                _, seconds = shift(card)
                 copies.append((build_alert_copy(card, node_id=ledger.new_node(graph), seconds=seconds, process=value,
                                                 severity=sev),
-                               card, rule, d, value, 0, True))
+                               card, rule, d, value, 0, True, seconds))
         else:
             # Each copy takes the smallest line shift, in the direction of the time shift,
             # where its line is free and in time order with the file's known lines
             # (including copies already placed, so a copied run keeps its order).
-            sign = 1 if k > 0 else -1
             copies = []
             for card, rule, d in take:
+                k, seconds = shift(card)
+                sign = 1 if k > 0 else -1
                 value = value_for(rule, e, d)
                 lo, hi = ledger.bounds(str(card["origin"]), order_time(shift_card(card, seconds, 0)), sign)
                 d_lo, d_hi = lo - card["line"] + 1, hi - card["line"] - 1
@@ -631,8 +671,9 @@ def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]],
                     raise RuntimeError(f"{case} {step['step_id']}: no free line for a copy of {card['evidence_id']}")
                 ordered = ledger.in_order(origin, c["line"], order_time(c))
                 ledger.take([c])
-                copies.append((c, card, rule, d, value, delta, ordered))
-        for c, card, rule, d, value, delta, ordered in copies:
+                copies.append((c, card, rule, d, value, delta, ordered, seconds))
+        for c, card, rule, d, value, delta, ordered, seconds in copies:
+            gap, sides, fits = space[card["evidence_id"]]
             if d in c["content"] or c["content"] == card["content"] or rule.detail(c["content"]) is not None:
                 raise AssertionError(f"{case} {step['step_id']}: copy of {card['evidence_id']} still carries {d[:60]!r}")
             out.append(AddedCard(
@@ -641,14 +682,15 @@ def plan_step(case: str, step: dict[str, str], cards: dict[str, dict[str, Any]],
                 provenance={"anchor_evidence_id": card["evidence_id"], "rule": rule.kind,
                             "attack_detail": d[:200], "harmless_value": value, "episode": e,
                             "time_offset_s": seconds, "line_offset": delta, "line_in_time_order": ordered,
-                            "step_gap_s": gap,
+                            "step_gap_s": gap, "sides": sides, "room_for_copies": fits,
                             **({"severity_from": severity_from[card["evidence_id"]]} if fmt == "alert" else {})},
             ))
         e += 1
     # Light keeps the first copies: order them so the first anchor gets one copy
     # before and one after the original, then the next anchor, then wider episodes.
-    order = {id(a): (abs(a.provenance["time_offset_s"]), _anchor_rank(a, block), -a.provenance["time_offset_s"])
-             for a in out}
+    # (By episode distance, not seconds: each original has its own spacing.)
+    order = {id(a): (abs(_nth_offset(a.provenance["episode"], a.provenance["sides"])), _anchor_rank(a, block),
+                     -a.provenance["time_offset_s"]) for a in out}
     return sorted(out[:n], key=lambda a: order[id(a)])
 
 
