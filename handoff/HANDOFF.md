@@ -123,6 +123,29 @@ exported environment, `--provider`, `--model`, `--manifest` and
 temperature 0, visible_anchor prompt, reflection agent, typed actions,
 investigation memory, support audit, grounding check.
 
+## Hyperparameters (same for every run)
+
+Keep these fixed; do not change them per model or per condition.
+
+- Retrieval: ECRAG, top-k 32 per query.
+- Agent: reflection agent, LLM planner, typed actions, structured attack-chain
+  working memory, investigation memory, support audit and grounding check all on.
+- Prompt: visible_anchor profile, max 15 turns.
+- Temperature: 0 (every launcher passes `--temperature 0`).
+- Thinking: off. The Qwen launchers send `{"enable_thinking": false}` on every
+  call (`KIMI_CHAT_TEMPLATE_KWARGS`, needs the second runner patch).
+- Max output tokens: 16,384 per call.
+
+Streamed runs add:
+
+- Schedule: phased, phases at turns 3, 4 and 7 with weights 1, 2, 3.
+- Window cap: 32.
+- Visibility: search-only.
+
+The Qwen 8B and 14B server (vLLM, BF16) is also set up with
+temperature 0 and thinking off as its own defaults, so a call that leaves
+either out still gets them.
+
 ## Outputs
 
 Runs land in `<DiagChain>/runs/<model>_edit_<condition>/` (streaming:
