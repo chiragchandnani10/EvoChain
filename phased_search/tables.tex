@@ -1,0 +1,90 @@
+% gpt-oss-120b phased search-only streaming run: collated tables
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+Run & Retrieval & Grouping & Ordering & Grounding & Attr. gap $\downarrow$ & Turns \\
+\midrule
+static baseline, all & 0.783 & 0.625 & 0.819 & 0.631 & 0.274 & 4.0 \\
+phased search-only, all & 0.715 & 0.583 & 0.859 & 0.648 & 0.211 & 14.0 \\
+static baseline, clean & 0.921 & 0.678 & 0.884 & 0.775 & 0.190 & 2.8 \\
+phased search-only, clean & 0.856 & 0.616 & 0.954 & 0.702 & 0.209 & 12.6 \\
+static baseline, noisy & 0.805 & 0.609 & 0.849 & 0.633 & 0.355 & 4.3 \\
+phased search-only, noisy & 0.741 & 0.550 & 0.857 & 0.629 & 0.251 & 14.5 \\
+static baseline, raw & 0.622 & 0.586 & 0.725 & 0.486 & 0.278 & 5.0 \\
+phased search-only, raw & 0.548 & 0.583 & 0.767 & 0.613 & 0.172 & 14.8 \\
+\bottomrule
+\end{tabular}
+\caption{Final-chain scores, gpt-oss-120b: static DiagChain baseline vs.\ phased search-only streaming (69 cases, 23 per tier). Streaming: 14 windows released in time order over turns 1--14 with weights 1:2:3 for turns 1--3 / 4--7 / 8--14, at most 32 cards per turn; released cards enter the search index only.}
+\label{tab:ps_final}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccccccc}
+\toprule
+Tier & Detection rate & Latency (turns) & Slice recall & Premature commit & Revision turns & Distinct drafts & Cards arrived \\
+\midrule
+all & 0.509 & 1.98 & 0.544 & 0.038 & 0.3 & 5.0 & 0.980 \\
+clean & 0.644 & 1.39 & 0.690 & 0.011 & 0.2 & 4.9 & 1.000 \\
+noisy & 0.532 & 2.55 & 0.456 & 0.021 & 0.3 & 5.0 & 1.000 \\
+raw & 0.351 & 2.02 & 0.484 & 0.072 & 0.4 & 5.1 & 0.939 \\
+\bottomrule
+\end{tabular}
+\caption{Online metrics of the phased search-only run. Detection rate: share of gold steps that ever appear in a working chain. Latency: turns from a step's evidence having fully arrived to the agent first citing it. Slice recall: per-turn recall of the gold steps whose evidence has arrived, averaged over turns. Premature commit: steps committed at a checkpoint submit that the final chain no longer cites. Cards arrived: share of the case's cards released by the final submit.}
+\label{tab:ps_online}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Run & Gold seen, 1st search & Gold seen, end & Share from 1st search & Distinct drafts \\
+\midrule
+gpt-oss static, clean & 0.78 & 0.83 & 95\% & 1.0 \\
+gpt-oss static, noisy & 0.55 & 0.61 & 93\% & 1.7 \\
+gpt-oss static, raw & 0.37 & 0.47 & 74\% & 1.3 \\
+gpt-oss phased search, clean & 0.12 & 0.80 & 16\% & 4.9 \\
+gpt-oss phased search, noisy & 0.02 & 0.60 & 4\% & 5.0 \\
+gpt-oss phased search, raw & 0.06 & 0.46 & 19\% & 5.1 \\
+\bottomrule
+\end{tabular}
+\caption{When gold evidence arrives and how often the agent redrafts: static baseline vs.\ phased search-only streaming (same definitions as Table~\ref{tab:revision}).}
+\label{tab:ps_revision}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccccccc}
+\toprule
+Tier & Turns & Lookups & Observe & Checkpoints & Final submit & Hit turn 15 & Stall stop \\
+\midrule
+all & 14.0 & 10.6 & 0.4 & 1.9 & 46 & 21 & 2 \\
+clean & 12.6 & 9.0 & 0.6 & 2.0 & 18 & 3 & 2 \\
+noisy & 14.5 & 11.2 & 0.4 & 1.8 & 18 & 5 & 0 \\
+raw & 14.8 & 11.4 & 0.3 & 2.0 & 10 & 13 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Turn usage and termination in the phased search-only run (means per case; termination counts are cases).}
+\label{tab:ps_actions}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccccccccccc}
+\toprule
+Dataset & n & Retrieval & Grouping & Ordering & Grounding & Attr. gap $\downarrow$ & Ret.\ (static) & Grp.\ (static) & Ord.\ (static) & Grd.\ (static) & Gap (static) \\
+\midrule
+autolabel & 39 & 0.830 & 0.604 & 0.962 & 0.607 & 0.201 & 0.753 & 0.651 & 0.847 & 0.498 & 0.224 \\
+excytin & 24 & 0.599 & 0.583 & 0.766 & 0.713 & 0.193 & 0.836 & 0.645 & 0.839 & 0.900 & 0.300 \\
+mordor-apt29 & 6 & 0.428 & 0.448 & 0.563 & 0.653 & 0.342 & 0.766 & 0.372 & 0.559 & 0.423 & 0.496 \\
+\bottomrule
+\end{tabular}
+\caption{Phased search-only final scores by source dataset (all tiers), with the static baseline for the same cases in the right block.}
+\label{tab:ps_dataset}
+\end{table}
