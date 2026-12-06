@@ -1,0 +1,792 @@
+{
+  "incident_summary": "Alert-only incident on vnevado-win11a involving account nathans. Four alert cards share the same timestamp (2024-06-26 15:49:00 UTC), so ordering is unresolved. Observed evidence includes an encoded PowerShell command run with execution policy bypass, two process-injection alerts referencing a blob-hosted file winatp-intro-fileless.txt and IP 72.5.72.208, an unexpected-behavior alert on a no-argument process communicating with 202.183.149.174, and a suspicious application window discovery alert.",
+  "attack_chain": [
+    {
+      "step_id": "S1",
+      "order": 1,
+      "attack_step": "Execute encoded PowerShell command with execution policy bypass",
+      "step_description": "Process records show powershell.exe launched with -ExecutionPolicy Bypass and -EncodedCommand under account nathans, consistent with obfuscated script execution. Timing relative to other alerts is unresolved.",
+      "tactic": "Execution",
+      "technique_id": "T1059.001",
+      "technique_name": "PowerShell",
+      "entities": {
+        "files": [],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win11a"
+        ],
+        "urls": [],
+        "accounts": [
+          "nathans"
+        ]
+      },
+      "supporting_evidence": [
+        "E0004"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S2",
+      "order": 2,
+      "attack_step": "Inject code into a process",
+      "step_description": "Alert reports abnormal injection of code into a target process memory involving powershell.exe, associated with IP 72.5.72.208 and the blob-hosted file winatp-intro-fileless.txt.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1055",
+      "technique_name": "Process Injection",
+      "entities": {
+        "files": [
+          "winatp-intro-fileless.txt"
+        ],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win11a"
+        ],
+        "urls": [
+          "//wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/winatp-intro-fileless.txt"
+        ],
+        "accounts": [
+          "nathans"
+        ]
+      },
+      "supporting_evidence": [
+        "E0001",
+        "E0003"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S3",
+      "order": 3,
+      "attack_step": "Retrieve fileless payload file from remote blob storage",
+      "step_description": "Injection alert clues reference winatp-intro-fileless.txt on a remote blob endpoint; the download itself is not a separate observed event, so this step is inferred from the alert clues.",
+      "tactic": "Command and Control",
+      "technique_id": "T1105",
+      "technique_name": "Ingress Tool Transfer",
+      "entities": {
+        "files": [
+          "winatp-intro-fileless.txt"
+        ],
+        "processes": [],
+        "hosts": [
+          "vnevado-win11a"
+        ],
+        "urls": [
+          "//wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/winatp-intro-fileless.txt"
+        ],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0003"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S4",
+      "order": 4,
+      "attack_step": "Process with no arguments communicates with external IP",
+      "step_description": "A process run with no command line arguments exhibited unexpected behavior and communicated with 202.183.149.174; the masquerading interpretation is an inference, not stated in the card.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1036",
+      "technique_name": "Masquerading",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win11a"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0002"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S5",
+      "order": 5,
+      "attack_step": "Discover application windows",
+      "step_description": "Alert reports a known technique used to enumerate application windows on the device, suggesting host reconnaissance. The same card also supports S1, so this step has limited independent support.",
+      "tactic": "Discovery",
+      "technique_id": "T1010",
+      "technique_name": "Application Window Discovery",
+      "entities": {
+        "files": [],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win11a"
+        ],
+        "urls": [],
+        "accounts": [
+          "nathans"
+        ]
+      },
+      "supporting_evidence": [
+        "E0004"
+      ],
+      "confidence": "low"
+    }
+  ],
+  "causal_edges": [
+    {
+      "source": "S1",
+      "target": "S2",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0004",
+        "E0001"
+      ]
+    },
+    {
+      "source": "S2",
+      "target": "S3",
+      "relation": "uses_output_of",
+      "supporting_evidence": [
+        "E0003"
+      ]
+    },
+    {
+      "source": "S1",
+      "target": "S5",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0004"
+      ]
+    }
+  ],
+  "metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 1292,
+      "raw_observation_tokens_estimate": 2328,
+      "dedup_savings_tokens_estimate": 1036,
+      "clipped_observation_count": 2,
+      "query_history_count": 2,
+      "unique_evidence_count": 4,
+      "full_card_count": 4,
+      "summarized_card_count": 0,
+      "omitted_card_count": 0
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 4,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 4,
+      "unused_observed_evidence_count": 0,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Execute encoded PowerShell command with execution policy bypass",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0004"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Inject code into a process",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0001",
+            "E0003"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Retrieve fileless payload file from remote blob storage",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0003"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "Process with no arguments communicates with external IP",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0002"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S5",
+          "order": 5,
+          "claim": "Discover application windows",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0004"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0004",
+            "E0001"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S2",
+          "target": "S3",
+          "relation": "uses_output_of",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0003"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S1",
+          "target": "S5",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0004"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [],
+        "files": [
+          {
+            "value": "winatp-intro-fileless.txt",
+            "evidence_ids": [
+              "E0003"
+            ],
+            "count": 1
+          }
+        ],
+        "processes": [],
+        "urls": [],
+        "ips": [
+          {
+            "value": "72.5.72.208",
+            "evidence_ids": [
+              "E0004",
+              "E0003",
+              "E0001",
+              "E0002"
+            ],
+            "count": 4
+          },
+          {
+            "value": "202.183.149.174",
+            "evidence_ids": [
+              "E0002"
+            ],
+            "count": 1
+          }
+        ],
+        "ports": [],
+        "paths": [
+          {
+            "value": "//wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/winatp-intro-fileless.txt",
+            "evidence_ids": [
+              "E0003"
+            ],
+            "count": 1
+          }
+        ],
+        "endpoints": [
+          {
+            "value": "//wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/winatp-intro-fileless.txt",
+            "evidence_ids": [
+              "E0003"
+            ],
+            "count": 1
+          }
+        ],
+        "syscalls": []
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0001",
+          "timestamp": "2024-06-26 15:49:00.000000+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0002",
+          "timestamp": "2024-06-26 15:49:00.000000+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0003",
+          "timestamp": "2024-06-26 15:49:00.000000+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0004",
+          "timestamp": "2024-06-26 15:49:00.000000+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "Execute encoded PowerShell command with execution policy bypass",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0004"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Inject code into a process",
+          "status": "supported",
+          "evidence_ids": [
+            "E0001",
+            "E0003"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Retrieve fileless payload file from remote blob storage",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0003"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "Process with no arguments communicates with external IP",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0002"
+          ]
+        },
+        {
+          "step_id": "S5",
+          "claim": "Discover application windows",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0004"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S1: Execute encoded PowerShell command with execution policy bypass",
+        "Look for corroborating evidence for S3: Retrieve fileless payload file from remote blob storage",
+        "Look for corroborating evidence for S4: Process with no arguments communicates with external IP",
+        "Look for corroborating evidence for S5: Discover application windows"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 4,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "xcode_claude",
+    "model": "claude-haiku-5-5",
+    "temperature": 0.0,
+    "num_predict": 16384,
+    "max_tokens": 16384,
+    "num_ctx": 40960,
+    "thinking": "disabled",
+    "reasoning_effort": null,
+    "response_format": null,
+    "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+    "system_wrapper_present": true,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": 12518,
+    "output_token": 2327,
+    "prompt_tokens_total": 38347,
+    "output_tokens_total": 5690,
+    "total_tokens_total": 44037,
+    "prompt_tokens_max": 12518,
+    "output_tokens_max": 2327,
+    "prompt_tokens_last": 9879,
+    "output_tokens_last": 2327,
+    "finish_reason": null,
+    "finish_reasons": [],
+    "model_call_telemetry": [
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 6525,
+        "output_tokens": 149,
+        "total_tokens": 6674,
+        "finish_reason": null,
+        "prompt_chars": 18742,
+        "output_chars": 450
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 9425,
+        "output_tokens": 1555,
+        "total_tokens": 10980,
+        "finish_reason": null,
+        "prompt_chars": 25299,
+        "output_chars": 3934
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 12518,
+        "output_tokens": 1659,
+        "total_tokens": 14177,
+        "finish_reason": null,
+        "prompt_chars": 33356,
+        "output_chars": 4248
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 9879,
+        "output_tokens": 2327,
+        "total_tokens": 12206,
+        "finish_reason": null,
+        "prompt_chars": 26686,
+        "output_chars": 6186
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 3,
+    "actual_turn_count": 3,
+    "turn_event_count": 3,
+    "query_count": 2,
+    "observed_evidence_count": 4,
+    "action_type_counts": {
+      "query_evidence": 2,
+      "submit": 1
+    },
+    "model_call_count": 4,
+    "model_call_phase_counts": {
+      "controller": 3,
+      "reflection": 1
+    },
+    "controller_call_count": 3,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "submit",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 1,
+    "support_gate_attempt_count": 1,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [
+      {
+        "turn": 3,
+        "blocked": false,
+        "repair_query": "support evidence repair attack chain ordering causal temporal evidence",
+        "missing_chain_with_observed_evidence": false,
+        "blocking_step_count": 0,
+        "blocking_steps": [],
+        "blocking_edge_count": 0,
+        "blocking_edges": [],
+        "weak_high_confidence_step_count": 0,
+        "weak_high_confidence_steps": [],
+        "audit": {
+          "observed_evidence_count": 4,
+          "chain_status": "has_chain",
+          "missing_chain_with_observed_evidence": false,
+          "cited_observed_evidence_count": 4,
+          "unused_observed_evidence_count": 0,
+          "steps": [
+            {
+              "step_id": "S1",
+              "order": 1,
+              "claim": "Execute encoded PowerShell command with execution policy bypass",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0004"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S2",
+              "order": 2,
+              "claim": "Inject code into a process",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0001"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S3",
+              "order": 3,
+              "claim": "Retrieve fileless payload file from remote blob storage",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0003"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S4",
+              "order": 4,
+              "claim": "Process behaving unexpectedly without arguments",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0002"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S5",
+              "order": 5,
+              "claim": "Discover application windows",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0004"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "edges": [
+            {
+              "source": "S1",
+              "target": "S2",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0004",
+                "E0001"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S2",
+              "target": "S3",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0003"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S1",
+              "target": "S5",
+              "relation": "same_session_sequence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0004"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "unsupported_step_count": 0
+        }
+      }
+    ],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 0,
+    "blocked_unobserved_explicit_id_count": 0,
+    "empty_result_fallback_count": 0,
+    "empty_result_fallback_success_count": 0,
+    "stream": {
+      "enabled": false
+    },
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "excytin-incident-38.alert-only.CLK-light",
+    "incident_id": "excytin-incident-38.alert-only",
+    "dataset": "excytin",
+    "source_dataset": "ExCyTIn-Bench/SecRL",
+    "source_incident_id": "incident_38",
+    "native_profile": "alert-only",
+    "noise_tier": "clean",
+    "length_bucket": "S",
+    "length_bucket_label": "short",
+    "step_unit": "alert-node",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0004",
+        "E0003",
+        "E0001",
+        "E0002"
+      ],
+      "n_selected": 4,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0004",
+            "E0003",
+            "E0001",
+            "E0002"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0001",
+              "score": 3.1669
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 3.1408
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 3.1381
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 2.9464
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find initial evidence for entry point, execution, credential access, network activity, or persistence in the alert-only incident cards",
+          "cleaned_query_intent": "Find initial evidence for entry point, execution, credential access, network activity, or persistence in the alert-only incident cards"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0004",
+            "E0003",
+            "E0001",
+            "E0002"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0003",
+              "score": 3.5398
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 3.1776
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 3.0843
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 3.0314
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "PowerShell encoded command execution with executionpolicy bypass and download of winatp-intro-fileless.txt from blob storage",
+          "cleaned_query_intent": "PowerShell encoded command execution with executionpolicy bypass and download of winatp-intro-fileless.txt from blob storage"
+        }
+      ]
+    },
+    "latency_sec": 22.009339570999146
+  }
+}

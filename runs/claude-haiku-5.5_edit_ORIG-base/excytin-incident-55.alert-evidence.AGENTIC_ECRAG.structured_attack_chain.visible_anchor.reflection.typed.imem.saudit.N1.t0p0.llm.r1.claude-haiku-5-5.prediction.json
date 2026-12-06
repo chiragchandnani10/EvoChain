@@ -1,0 +1,2160 @@
+{
+  "incident_summary": "Multi-stage intrusion on the niseko environment: an internal phishing alert tied to a possibly compromised user account (E0002), followed by LDAP reconnaissance and hardware discovery on mb-winclient (E0046, E0066), a malicious PowerShell cmdlet with possible credential-theft association (E0033), process injection (E0031), LSASS access and memory read on mb-winclient (E0053, E0152), Impacket hands-on-keyboard activity and renamed-executable/encoded-command execution on mb-adfs (E0025, E0130, E0127, E0134, E0135), service registration (E0125), scheduled task creation and execution to run an ADFS token signing certificate export (E0138, E0140, E0143, E0142), ADFS private key extraction attempt via LDAP (E0155), and later unusual credential addition to the SimulandApp OAuth application (E0188, E0223, E0224).",
+  "attack_chain": [
+    {
+      "step_id": "S1",
+      "order": 1,
+      "attack_step": "Internal phishing from a possibly compromised user account",
+      "step_description": "A user account sent phishing email from an internal device to recipients inside the organization; the alert states the account 'might have been compromised', so compromise is inferred.",
+      "tactic": "Initial Access",
+      "technique_id": "T1566",
+      "technique_name": "Phishing",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [],
+        "urls": [
+          "http://ym018491661.wittytree-b6f239d6.northeurope.azurecontainerapps.io/"
+        ],
+        "accounts": [
+          "Nina Sullivan",
+          "Lucas Grey"
+        ]
+      },
+      "supporting_evidence": [
+        "E0002"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S2",
+      "order": 2,
+      "attack_step": "Hardware discovery on mb-winclient",
+      "step_description": "A known tool or technique was used to gather hardware information on mb-winclient, indicating device reconnaissance.",
+      "tactic": "Discovery",
+      "technique_id": "T1082",
+      "technique_name": "System Information Discovery",
+      "entities": {
+        "files": [],
+        "processes": [
+          "svchost.exe"
+        ],
+        "hosts": [
+          "mb-winclient"
+        ],
+        "urls": [],
+        "accounts": [
+          "bjenkins",
+          "pwilson"
+        ]
+      },
+      "supporting_evidence": [
+        "E0046"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S3",
+      "order": 3,
+      "attack_step": "Suspicious LDAP query for directory reconnaissance",
+      "step_description": "A suspicious LDAP query from mb-winclient by pwilson indicates directory reconnaissance of administrative users and groups.",
+      "tactic": "Discovery",
+      "technique_id": "T1087",
+      "technique_name": "Account Discovery",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "mb-winclient"
+        ],
+        "urls": [],
+        "accounts": [
+          "pwilson"
+        ]
+      },
+      "supporting_evidence": [
+        "E0066"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S4",
+      "order": 4,
+      "attack_step": "Malicious PowerShell cmdlet invoked for possible credential-theft script",
+      "step_description": "A malicious PowerShell cmdlet ran contosoadfsblatempcreds.ps1 on mb-winclient; the alert states the cmdlet 'may be associated with' credential theft, so the mapping is inferred.",
+      "tactic": "Credential Access",
+      "technique_id": "T1003",
+      "technique_name": "OS Credential Dumping",
+      "entities": {
+        "files": [
+          "contosoadfsblatempcreds.ps1"
+        ],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "mb-winclient"
+        ],
+        "urls": [],
+        "accounts": [
+          "bjenkins"
+        ]
+      },
+      "supporting_evidence": [
+        "E0033"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S5",
+      "order": 5,
+      "attack_step": "Process injection into another process",
+      "step_description": "A process injected potentially malicious code into another process on mb-winclient, observed at nearly the same time as the malicious cmdlet; injection target not identified.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1055",
+      "technique_name": "Process Injection",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "mb-winclient"
+        ],
+        "urls": [],
+        "accounts": [
+          "bjenkins"
+        ]
+      },
+      "supporting_evidence": [
+        "E0031"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S6",
+      "order": 6,
+      "attack_step": "Suspicious access to LSASS memory",
+      "step_description": "Access to LSASS by a PowerShell process on mb-winclient under bjenkins indicates credential material extraction attempt.",
+      "tactic": "Credential Access",
+      "technique_id": "T1003.001",
+      "technique_name": "LSASS Memory",
+      "entities": {
+        "files": [
+          "cryptdll.dll",
+          "vaultcli.dll"
+        ],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "mb-winclient"
+        ],
+        "urls": [],
+        "accounts": [
+          "bjenkins"
+        ]
+      },
+      "supporting_evidence": [
+        "E0053"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S7",
+      "order": 7,
+      "attack_step": "Sensitive LSASS memory dump read",
+      "step_description": "A process scanned or dumped LSASS memory on mb-winclient; the alert describes possible offline credential extraction.",
+      "tactic": "Credential Access",
+      "technique_id": "T1003.001",
+      "technique_name": "LSASS Memory",
+      "entities": {
+        "files": [],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "mb-winclient"
+        ],
+        "urls": [],
+        "accounts": [
+          "bjenkins"
+        ]
+      },
+      "supporting_evidence": [
+        "E0152"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S8",
+      "order": 8,
+      "attack_step": "Impacket hands-on-keyboard command execution on mb-adfs",
+      "step_description": "Suspicious execution of a command via Impacket on mb-adfs indicating hands-on-keyboard lateral-movement activity under gsmith.",
+      "tactic": "Lateral Movement",
+      "technique_id": "T1021",
+      "technique_name": "Remote Services",
+      "entities": {
+        "files": [],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "mb-adfs"
+        ],
+        "urls": [
+          "//security.microsoft.com/threatanalytics3/ff7e4fff-dde3-49be-9a06-7f63a490996d/analystreport"
+        ],
+        "accounts": [
+          "gsmith",
+          "LocalSystem"
+        ]
+      },
+      "supporting_evidence": [
+        "E0025"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S9",
+      "order": 9,
+      "attack_step": "Suspicious remote activity on mb-adfs",
+      "step_description": "Alert reports suspicious activity initiated remotely on mb-adfs involving powershell.exe and cmd.exe under gsmith, consistent with remote command execution.",
+      "tactic": "Lateral Movement",
+      "technique_id": "T1021",
+      "technique_name": "Remote Services",
+      "entities": {
+        "files": [
+          "powershell.exe",
+          "%comspec%",
+          "cmd.exe"
+        ],
+        "processes": [
+          "powershell.exe",
+          "cmd.exe"
+        ],
+        "hosts": [
+          "mb-adfs"
+        ],
+        "urls": [],
+        "accounts": [
+          "gsmith",
+          "LocalSystem"
+        ]
+      },
+      "supporting_evidence": [
+        "E0026"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S10",
+      "order": 10,
+      "attack_step": "System executable renamed and launched on mb-adfs",
+      "step_description": "A renamed Windows executable was launched on mb-adfs, which can evade path- and name-based detection.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1036",
+      "technique_name": "Masquerading",
+      "entities": {
+        "files": [
+          "powershell.exe"
+        ],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "mb-adfs"
+        ],
+        "urls": [],
+        "accounts": [
+          "SYSTEM"
+        ]
+      },
+      "supporting_evidence": [
+        "E0130"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S11",
+      "order": 11,
+      "attack_step": "cmd.exe launches encoded PowerShell command",
+      "step_description": "cmd.exe was used to launch powershell.exe with an encoded command on mb-adfs, indicating obfuscated command execution.",
+      "tactic": "Execution",
+      "technique_id": "T1059.001",
+      "technique_name": "PowerShell",
+      "entities": {
+        "files": [
+          "powershell.exe",
+          "cmd.exe"
+        ],
+        "processes": [
+          "cmd.exe",
+          "powershell.exe"
+        ],
+        "hosts": [
+          "mb-adfs"
+        ],
+        "urls": [],
+        "accounts": [
+          "SYSTEM"
+        ]
+      },
+      "supporting_evidence": [
+        "E0127",
+        "E0134",
+        "E0135"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S12",
+      "order": 12,
+      "attack_step": "Suspicious service registration on mb-adfs",
+      "step_description": "A system program was registered as a service on mb-adfs; the alert does not name the service, so persistence intent is inferred.",
+      "tactic": "Persistence",
+      "technique_id": "T1543.003",
+      "technique_name": "Windows Service",
+      "entities": {
+        "files": [],
+        "processes": [
+          "services.exe"
+        ],
+        "hosts": [
+          "mb-adfs"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0125"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S13",
+      "order": 13,
+      "attack_step": "Scheduled task created for ADFS token signing certificate export",
+      "step_description": "Task Scheduler was used to create a task (Run-ExportADFSTokenSigninCert) on mb-adfs via encoded PowerShell, indicating persistence and ADFS certificate export preparation.",
+      "tactic": "Persistence",
+      "technique_id": "T1053.005",
+      "technique_name": "Scheduled Task",
+      "entities": {
+        "files": [],
+        "processes": [
+          "schtasks.exe",
+          "powershell.exe"
+        ],
+        "hosts": [
+          "mb-adfs"
+        ],
+        "urls": [
+          "//security.microsoft.com/threatanalytics3/c9709a39-ac8d-493d-9a63-71da3ca1e745/analystreport"
+        ],
+        "accounts": [
+          "gsmith"
+        ]
+      },
+      "supporting_evidence": [
+        "E0138",
+        "E0140",
+        "E0143"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S14",
+      "order": 14,
+      "attack_step": "Scheduled task run for ADFS token signing certificate export",
+      "step_description": "schtasks.exe was used to run the Run-ExportADFSTokenSigninCert task on mb-adfs.",
+      "tactic": "Execution",
+      "technique_id": "T1053.005",
+      "technique_name": "Scheduled Task",
+      "entities": {
+        "files": [],
+        "processes": [
+          "schtasks.exe"
+        ],
+        "hosts": [
+          "mb-adfs"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0142"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S15",
+      "order": 15,
+      "attack_step": "ADFS private key extraction attempt via LDAP query",
+      "step_description": "A suspicious LDAP query from mb-adfs by gsmith indicates an attempt to extract ADFS private keys.",
+      "tactic": "Credential Access",
+      "technique_id": "T1552.004",
+      "technique_name": "Private Keys",
+      "entities": {
+        "files": [],
+        "processes": [
+          "iy2orr1e.rrg.exe"
+        ],
+        "hosts": [
+          "mb-adfs"
+        ],
+        "urls": [],
+        "accounts": [
+          "gsmith"
+        ]
+      },
+      "supporting_evidence": [
+        "E0155"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S16",
+      "order": 16,
+      "attack_step": "Unusual credential added to OAuth application",
+      "step_description": "A user performed an unusual addition of a password credential to the SimulandApp OAuth application, possibly indicating an attacker with account access.",
+      "tactic": "Persistence",
+      "technique_id": "T1098.001",
+      "technique_name": "Additional Cloud Credentials",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [],
+        "urls": [],
+        "accounts": [
+          "pwilson",
+          "Luciano Herrera"
+        ]
+      },
+      "supporting_evidence": [
+        "E0188",
+        "E0223",
+        "E0224"
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "causal_edges": [
+    {
+      "source": "S1",
+      "target": "S2",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0002",
+        "E0046"
+      ]
+    },
+    {
+      "source": "S2",
+      "target": "S3",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0046",
+        "E0066"
+      ]
+    },
+    {
+      "source": "S3",
+      "target": "S4",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0066",
+        "E0033"
+      ]
+    },
+    {
+      "source": "S4",
+      "target": "S5",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0033",
+        "E0031"
+      ]
+    },
+    {
+      "source": "S5",
+      "target": "S6",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0031",
+        "E0053"
+      ]
+    },
+    {
+      "source": "S6",
+      "target": "S7",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0053",
+        "E0152"
+      ]
+    },
+    {
+      "source": "S7",
+      "target": "S8",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0152",
+        "E0025"
+      ]
+    },
+    {
+      "source": "S8",
+      "target": "S9",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0025",
+        "E0026"
+      ]
+    },
+    {
+      "source": "S9",
+      "target": "S10",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0026",
+        "E0130"
+      ]
+    },
+    {
+      "source": "S10",
+      "target": "S11",
+      "relation": "uses_output_of",
+      "supporting_evidence": [
+        "E0130",
+        "E0127"
+      ]
+    },
+    {
+      "source": "S11",
+      "target": "S12",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0135",
+        "E0125"
+      ]
+    },
+    {
+      "source": "S12",
+      "target": "S13",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0125",
+        "E0138"
+      ]
+    },
+    {
+      "source": "S13",
+      "target": "S14",
+      "relation": "uses_output_of",
+      "supporting_evidence": [
+        "E0138",
+        "E0142"
+      ]
+    },
+    {
+      "source": "S14",
+      "target": "S15",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0142",
+        "E0155"
+      ]
+    },
+    {
+      "source": "S15",
+      "target": "S16",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0155",
+        "E0188"
+      ]
+    }
+  ],
+  "metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 6887,
+      "raw_observation_tokens_estimate": 6795,
+      "dedup_savings_tokens_estimate": 0,
+      "clipped_observation_count": 1,
+      "query_history_count": 1,
+      "unique_evidence_count": 32,
+      "full_card_count": 32,
+      "summarized_card_count": 0,
+      "omitted_card_count": 0
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 32,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 22,
+      "unused_observed_evidence_count": 10,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Internal phishing from a possibly compromised user account",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0002"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Hardware discovery on mb-winclient",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0046"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Suspicious LDAP query for directory reconnaissance",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0066"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "Malicious PowerShell cmdlet invoked for possible credential-theft script",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0033"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S5",
+          "order": 5,
+          "claim": "Process injection into another process",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0031"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S6",
+          "order": 6,
+          "claim": "Suspicious access to LSASS memory",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0053"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S7",
+          "order": 7,
+          "claim": "Sensitive LSASS memory dump read",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0152"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S8",
+          "order": 8,
+          "claim": "Impacket hands-on-keyboard command execution on mb-adfs",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0025"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S9",
+          "order": 9,
+          "claim": "Suspicious remote activity on mb-adfs",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0026"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S10",
+          "order": 10,
+          "claim": "System executable renamed and launched on mb-adfs",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0130"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S11",
+          "order": 11,
+          "claim": "cmd.exe launches encoded PowerShell command",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0127",
+            "E0134",
+            "E0135"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S12",
+          "order": 12,
+          "claim": "Suspicious service registration on mb-adfs",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0125"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S13",
+          "order": 13,
+          "claim": "Scheduled task created for ADFS token signing certificate export",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0138",
+            "E0140",
+            "E0143"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S14",
+          "order": 14,
+          "claim": "Scheduled task run for ADFS token signing certificate export",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0142"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S15",
+          "order": 15,
+          "claim": "ADFS private key extraction attempt via LDAP query",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0155"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S16",
+          "order": 16,
+          "claim": "Unusual credential added to OAuth application",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0188",
+            "E0223",
+            "E0224"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0002",
+            "E0046"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S2",
+          "target": "S3",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0046",
+            "E0066"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S3",
+          "target": "S4",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0066",
+            "E0033"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S4",
+          "target": "S5",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0033",
+            "E0031"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S5",
+          "target": "S6",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0031",
+            "E0053"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S6",
+          "target": "S7",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0053",
+            "E0152"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S7",
+          "target": "S8",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0152",
+            "E0025"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S8",
+          "target": "S9",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0025",
+            "E0026"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S9",
+          "target": "S10",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0026",
+            "E0130"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S10",
+          "target": "S11",
+          "relation": "uses_output_of",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0130",
+            "E0127"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S11",
+          "target": "S12",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0135",
+            "E0125"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S12",
+          "target": "S13",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0125",
+            "E0138"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S13",
+          "target": "S14",
+          "relation": "uses_output_of",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0138",
+            "E0142"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S14",
+          "target": "S15",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0142",
+            "E0155"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S15",
+          "target": "S16",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0155",
+            "E0188"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [
+          {
+            "value": "user",
+            "evidence_ids": [
+              "E0223",
+              "E0053",
+              "E0188",
+              "E0002",
+              "E0191"
+            ],
+            "count": 5
+          }
+        ],
+        "files": [],
+        "processes": [
+          {
+            "value": "app",
+            "evidence_ids": [
+              "E0223",
+              "E0188",
+              "E0224",
+              "E0191"
+            ],
+            "count": 4
+          },
+          {
+            "value": "App",
+            "evidence_ids": [
+              "E0223",
+              "E0188",
+              "E0224"
+            ],
+            "count": 3
+          }
+        ],
+        "urls": [],
+        "ips": [
+          {
+            "value": "72.5.72.208",
+            "evidence_ids": [
+              "E0046",
+              "E0031",
+              "E0053",
+              "E0033",
+              "E0066",
+              "E0152"
+            ],
+            "count": 6
+          },
+          {
+            "value": "36.193.21.220",
+            "evidence_ids": [
+              "E0188"
+            ],
+            "count": 1
+          }
+        ],
+        "ports": [],
+        "paths": [
+          {
+            "value": "//security.microsoft.com/threatanalytics3/c9709a39-ac8d-493d-9a63-71da3ca1e745/analystreport",
+            "evidence_ids": [
+              "E0138"
+            ],
+            "count": 1
+          },
+          {
+            "value": "//security.microsoft.com/threatanalytics3/ff7e4fff-dde3-49be-9a06-7f63a490996d/analystreport",
+            "evidence_ids": [
+              "E0025"
+            ],
+            "count": 1
+          },
+          {
+            "value": "//ym018491661.wittytree-b6f239d6.northeurope.azurecontainerapps.io/",
+            "evidence_ids": [
+              "E0002"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/C",
+            "evidence_ids": [
+              "E0127"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/RUN",
+            "evidence_ids": [
+              "E0142"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/TN",
+            "evidence_ids": [
+              "E0142"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/c",
+            "evidence_ids": [
+              "E0026"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/create",
+            "evidence_ids": [
+              "E0138"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/rp",
+            "evidence_ids": [
+              "E0138"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/ru",
+            "evidence_ids": [
+              "E0138"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/sc",
+            "evidence_ids": [
+              "E0138"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/tn",
+            "evidence_ids": [
+              "E0138"
+            ],
+            "count": 1
+          }
+        ],
+        "endpoints": [
+          {
+            "value": "//security.microsoft.com/threatanalytics3/c9709a39-ac8d-493d-9a63-71da3ca1e745/analystreport",
+            "evidence_ids": [
+              "E0138"
+            ],
+            "count": 1
+          },
+          {
+            "value": "//security.microsoft.com/threatanalytics3/ff7e4fff-dde3-49be-9a06-7f63a490996d/analystreport",
+            "evidence_ids": [
+              "E0025"
+            ],
+            "count": 1
+          },
+          {
+            "value": "//ym018491661.wittytree-b6f239d6.northeurope.azurecontainerapps.io/",
+            "evidence_ids": [
+              "E0002"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/C",
+            "evidence_ids": [
+              "E0127"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/RUN",
+            "evidence_ids": [
+              "E0142"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/TN",
+            "evidence_ids": [
+              "E0142"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/c",
+            "evidence_ids": [
+              "E0026"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/create",
+            "evidence_ids": [
+              "E0138"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/rp",
+            "evidence_ids": [
+              "E0138"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/ru",
+            "evidence_ids": [
+              "E0138"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/sc",
+            "evidence_ids": [
+              "E0138"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/tn",
+            "evidence_ids": [
+              "E0138"
+            ],
+            "count": 1
+          }
+        ],
+        "syscalls": []
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0063",
+          "timestamp": "2024-07-02 09:47:39.218683+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0066",
+          "timestamp": "2024-07-02 09:47:45.736756+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0125",
+          "timestamp": "2024-07-02 09:48:12.560539+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0127",
+          "timestamp": "2024-07-02 09:48:12.775336+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0129",
+          "timestamp": "2024-07-02 09:48:12.775336+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0130",
+          "timestamp": "2024-07-02 09:48:14.581309+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0134",
+          "timestamp": "2024-07-02 09:48:14.581309+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0135",
+          "timestamp": "2024-07-02 09:48:14.581309+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0138",
+          "timestamp": "2024-07-02 09:48:23.475963+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0140",
+          "timestamp": "2024-07-02 09:48:23.475963+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0141",
+          "timestamp": "2024-07-02 09:48:23.475963+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0142",
+          "timestamp": "2024-07-02 09:48:23.652932+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0143",
+          "timestamp": "2024-07-02 09:48:23.652932+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0152",
+          "timestamp": "2024-07-02 09:48:58.149031+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0153",
+          "timestamp": "2024-07-02 09:48:58.149031+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0154",
+          "timestamp": "2024-07-02 09:48:58.149031+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0155",
+          "timestamp": "2024-07-02 09:49:16.821141+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0159",
+          "timestamp": "2024-07-02 09:49:17.056666+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:SecurityIncident",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0165",
+          "timestamp": "2024-07-02 09:51:22.650000+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:SecurityIncident",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0188",
+          "timestamp": "2024-07-02 12:07:51.009000+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0191",
+          "timestamp": "2024-07-02 12:50:47.760000+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:SecurityIncident",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0192",
+          "timestamp": "2024-07-02 14:42:07.007681+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:SecurityIncident",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0223",
+          "timestamp": "2024-07-03 12:44:25.321000+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0224",
+          "timestamp": "2024-07-03 13:26:19.840000+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "Internal phishing from a possibly compromised user account",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0002"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Hardware discovery on mb-winclient",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0046"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Suspicious LDAP query for directory reconnaissance",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0066"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "Malicious PowerShell cmdlet invoked for possible credential-theft script",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0033"
+          ]
+        },
+        {
+          "step_id": "S5",
+          "claim": "Process injection into another process",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0031"
+          ]
+        },
+        {
+          "step_id": "S6",
+          "claim": "Suspicious access to LSASS memory",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0053"
+          ]
+        },
+        {
+          "step_id": "S7",
+          "claim": "Sensitive LSASS memory dump read",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0152"
+          ]
+        },
+        {
+          "step_id": "S8",
+          "claim": "Impacket hands-on-keyboard command execution on mb-adfs",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0025"
+          ]
+        },
+        {
+          "step_id": "S9",
+          "claim": "Suspicious remote activity on mb-adfs",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0026"
+          ]
+        },
+        {
+          "step_id": "S10",
+          "claim": "System executable renamed and launched on mb-adfs",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0130"
+          ]
+        },
+        {
+          "step_id": "S11",
+          "claim": "cmd.exe launches encoded PowerShell command",
+          "status": "supported",
+          "evidence_ids": [
+            "E0127",
+            "E0134",
+            "E0135"
+          ]
+        },
+        {
+          "step_id": "S12",
+          "claim": "Suspicious service registration on mb-adfs",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0125"
+          ]
+        },
+        {
+          "step_id": "S13",
+          "claim": "Scheduled task created for ADFS token signing certificate export",
+          "status": "supported",
+          "evidence_ids": [
+            "E0138",
+            "E0140",
+            "E0143"
+          ]
+        },
+        {
+          "step_id": "S14",
+          "claim": "Scheduled task run for ADFS token signing certificate export",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0142"
+          ]
+        },
+        {
+          "step_id": "S15",
+          "claim": "ADFS private key extraction attempt via LDAP query",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0155"
+          ]
+        },
+        {
+          "step_id": "S16",
+          "claim": "Unusual credential added to OAuth application",
+          "status": "supported",
+          "evidence_ids": [
+            "E0188",
+            "E0223",
+            "E0224"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S1: Internal phishing from a possibly compromised user account",
+        "Look for corroborating evidence for S2: Hardware discovery on mb-winclient",
+        "Look for corroborating evidence for S3: Suspicious LDAP query for directory reconnaissance",
+        "Look for corroborating evidence for S4: Malicious PowerShell cmdlet invoked for possible credential-theft script",
+        "Look for corroborating evidence for S5: Process injection into another process",
+        "Look for corroborating evidence for S6: Suspicious access to LSASS memory",
+        "Look for corroborating evidence for S7: Sensitive LSASS memory dump read",
+        "Look for corroborating evidence for S8: Impacket hands-on-keyboard command execution on mb-adfs",
+        "Look for corroborating evidence for S9: Suspicious remote activity on mb-adfs",
+        "Look for corroborating evidence for S10: System executable renamed and launched on mb-adfs",
+        "Look for corroborating evidence for S12: Suspicious service registration on mb-adfs",
+        "Look for corroborating evidence for S14: Scheduled task run for ADFS token signing certificate export"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 32,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "xcode_claude",
+    "model": "claude-haiku-5-5",
+    "temperature": 0.0,
+    "num_predict": 16384,
+    "max_tokens": 16384,
+    "num_ctx": 40960,
+    "thinking": "disabled",
+    "reasoning_effort": null,
+    "response_format": null,
+    "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+    "system_wrapper_present": true,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": 23676,
+    "output_token": 7823,
+    "prompt_tokens_total": 53849,
+    "output_tokens_total": 11755,
+    "total_tokens_total": 65604,
+    "prompt_tokens_max": 23676,
+    "output_tokens_max": 7823,
+    "prompt_tokens_last": 23639,
+    "output_tokens_last": 7823,
+    "finish_reason": null,
+    "finish_reasons": [],
+    "model_call_telemetry": [
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 6534,
+        "output_tokens": 172,
+        "total_tokens": 6706,
+        "finish_reason": null,
+        "prompt_chars": 18761,
+        "output_chars": 500
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 23676,
+        "output_tokens": 3760,
+        "total_tokens": 27436,
+        "finish_reason": null,
+        "prompt_chars": 55450,
+        "output_chars": 8926
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 23639,
+        "output_tokens": 7823,
+        "total_tokens": 31462,
+        "finish_reason": null,
+        "prompt_chars": 56014,
+        "output_chars": 20629
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 2,
+    "actual_turn_count": 2,
+    "turn_event_count": 2,
+    "query_count": 1,
+    "observed_evidence_count": 32,
+    "action_type_counts": {
+      "query_evidence": 1,
+      "submit": 1
+    },
+    "model_call_count": 3,
+    "model_call_phase_counts": {
+      "controller": 2,
+      "reflection": 1
+    },
+    "controller_call_count": 2,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "submit",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 0,
+    "support_gate_attempt_count": 1,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [
+      {
+        "turn": 2,
+        "blocked": false,
+        "repair_query": "support evidence repair attack chain ordering causal temporal evidence",
+        "missing_chain_with_observed_evidence": false,
+        "blocking_step_count": 0,
+        "blocking_steps": [],
+        "blocking_edge_count": 0,
+        "blocking_edges": [],
+        "weak_high_confidence_step_count": 0,
+        "weak_high_confidence_steps": [],
+        "audit": {
+          "observed_evidence_count": 32,
+          "chain_status": "has_chain",
+          "missing_chain_with_observed_evidence": false,
+          "cited_observed_evidence_count": 23,
+          "unused_observed_evidence_count": 9,
+          "steps": [
+            {
+              "step_id": "S1",
+              "order": 1,
+              "claim": "Internal phishing from a compromised user account",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0002"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S2",
+              "order": 2,
+              "claim": "Suspicious LDAP reconnaissance on winclient",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0066"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S3",
+              "order": 3,
+              "claim": "Malicious PowerShell cmdlet invoked for credential theft script",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0033"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S4",
+              "order": 4,
+              "claim": "Process injection into another process",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0031"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S5",
+              "order": 5,
+              "claim": "Suspicious access to LSASS memory",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0053",
+                "E0062"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S6",
+              "order": 6,
+              "claim": "Sensitive LSASS memory dump read",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0152",
+                "E0153"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S7",
+              "order": 7,
+              "claim": "Impacket hands-on-keyboard activity on mb-adfs",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0025",
+                "E0026"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S8",
+              "order": 8,
+              "claim": "Renamed system executable launched via encoded PowerShell",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0130",
+                "E0127",
+                "E0134",
+                "E0135"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S9",
+              "order": 9,
+              "claim": "Suspicious service registration on mb-adfs",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0125"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S10",
+              "order": 10,
+              "claim": "Scheduled task created to run ADFS token signing cert export",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0138",
+                "E0140",
+                "E0142",
+                "E0143"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S11",
+              "order": 11,
+              "claim": "ADFS private key extraction attempt via LDAP query",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0155"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S12",
+              "order": 12,
+              "claim": "Unusual credential added to OAuth application",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0188",
+                "E0223",
+                "E0224"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "edges": [
+            {
+              "source": "S1",
+              "target": "S2",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0002",
+                "E0066"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S2",
+              "target": "S3",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0066",
+                "E0033"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S3",
+              "target": "S4",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0033",
+                "E0031"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S4",
+              "target": "S5",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0031",
+                "E0053"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S5",
+              "target": "S6",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0053",
+                "E0152"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S6",
+              "target": "S7",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0152",
+                "E0025"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S7",
+              "target": "S8",
+              "relation": "uses_output_of",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0025",
+                "E0130"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S8",
+              "target": "S9",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0130",
+                "E0125"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S9",
+              "target": "S10",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0125",
+                "E0138"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S10",
+              "target": "S11",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0142",
+                "E0155"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S11",
+              "target": "S12",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0155",
+                "E0188"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "unsupported_step_count": 0
+        }
+      }
+    ],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 0,
+    "blocked_unobserved_explicit_id_count": 0,
+    "empty_result_fallback_count": 0,
+    "empty_result_fallback_success_count": 0,
+    "stream": {
+      "enabled": false
+    },
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "excytin-incident-55.alert-evidence",
+    "incident_id": "excytin-incident-55.alert-evidence",
+    "dataset": "excytin",
+    "source_dataset": "ExCyTIn-Bench/SecRL",
+    "source_incident_id": "incident_55",
+    "native_profile": "alert-evidence",
+    "noise_tier": "noisy",
+    "length_bucket": "L",
+    "length_bucket_label": "long",
+    "step_unit": "alert-node",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0046",
+        "E0223",
+        "E0025",
+        "E0130",
+        "E0138",
+        "E0026",
+        "E0031",
+        "E0155",
+        "E0053",
+        "E0033",
+        "E0125",
+        "E0066",
+        "E0152",
+        "E0188",
+        "E0002",
+        "E0062",
+        "E0127",
+        "E0134",
+        "E0135",
+        "E0140",
+        "E0142",
+        "E0143",
+        "E0153",
+        "E0063",
+        "E0129",
+        "E0141",
+        "E0154",
+        "E0224",
+        "E0159",
+        "E0165",
+        "E0191",
+        "E0192"
+      ],
+      "n_selected": 32,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0046",
+            "E0223",
+            "E0025",
+            "E0130",
+            "E0138",
+            "E0026",
+            "E0031",
+            "E0155",
+            "E0053",
+            "E0033",
+            "E0125",
+            "E0066",
+            "E0152",
+            "E0188",
+            "E0002",
+            "E0062",
+            "E0127",
+            "E0134",
+            "E0135",
+            "E0140",
+            "E0142",
+            "E0143",
+            "E0153",
+            "E0063",
+            "E0129",
+            "E0141",
+            "E0154",
+            "E0224",
+            "E0159",
+            "E0165",
+            "E0191",
+            "E0192"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0046",
+              "score": 3.183
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 3.1546
+            },
+            {
+              "evidence_id": "E0033",
+              "score": 3.1507
+            },
+            {
+              "evidence_id": "E0155",
+              "score": 3.1469
+            },
+            {
+              "evidence_id": "E0223",
+              "score": 3.1325
+            },
+            {
+              "evidence_id": "E0025",
+              "score": 3.1323
+            },
+            {
+              "evidence_id": "E0188",
+              "score": 3.1301
+            },
+            {
+              "evidence_id": "E0152",
+              "score": 3.1274
+            },
+            {
+              "evidence_id": "E0138",
+              "score": 3.1255
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 3.1214
+            },
+            {
+              "evidence_id": "E0130",
+              "score": 3.1152
+            },
+            {
+              "evidence_id": "E0053",
+              "score": 3.0954
+            },
+            {
+              "evidence_id": "E0066",
+              "score": 3.0933
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 3.0654
+            },
+            {
+              "evidence_id": "E0125",
+              "score": 2.5082
+            },
+            {
+              "evidence_id": "E0153",
+              "score": 1.7153
+            },
+            {
+              "evidence_id": "E0135",
+              "score": 1.5108
+            },
+            {
+              "evidence_id": "E0140",
+              "score": 1.5086
+            },
+            {
+              "evidence_id": "E0143",
+              "score": 1.5077
+            },
+            {
+              "evidence_id": "E0127",
+              "score": 1.5049
+            },
+            {
+              "evidence_id": "E0062",
+              "score": 1.5047
+            },
+            {
+              "evidence_id": "E0154",
+              "score": 1.4756
+            },
+            {
+              "evidence_id": "E0063",
+              "score": 1.2733
+            },
+            {
+              "evidence_id": "E0134",
+              "score": 1.2647
+            },
+            {
+              "evidence_id": "E0159",
+              "score": 1.2563
+            },
+            {
+              "evidence_id": "E0192",
+              "score": 1.2498
+            },
+            {
+              "evidence_id": "E0142",
+              "score": 1.2487
+            },
+            {
+              "evidence_id": "E0224",
+              "score": 1.15
+            },
+            {
+              "evidence_id": "E0191",
+              "score": 1.15
+            },
+            {
+              "evidence_id": "E0129",
+              "score": 0.5236
+            },
+            {
+              "evidence_id": "E0141",
+              "score": 0.5218
+            },
+            {
+              "evidence_id": "E0165",
+              "score": 0.4663
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find initial alert or telemetry evidence for entry point, suspicious execution, credential access, or network activity, ordered chronologically",
+          "cleaned_query_intent": "Find initial alert or telemetry evidence for entry point, suspicious execution, credential access, or network activity, ordered chronologically"
+        }
+      ]
+    },
+    "latency_sec": 41.402244567871094
+  }
+}

@@ -1,0 +1,2602 @@
+{
+  "incident_summary": "Alert-only incident on the vnevado Alpine Ski House tenant. Observed sequence: active unknown malware on vnevado-win10v (08:59), a renamed Sysinternals/mimikatz binary launched (09:03), mimikatz credential dumping and pass-the-hash attempts for fk8mq (09:00-09:07), PsExec remote command launch (09:07), PRT access attempts on several hosts (08:51, 09:10-09:31), PowerShell PRT token script and remote shadow-copy deletion from 99.83.111.100 (09:10-09:32), C2 blocks on multiple hosts, possible lateral movement (09:22-09:24), and ransomware-like file system behavior (09:32-09:34). Ordering within the 09:10-09:34 cluster and some technique mappings remain low-to-medium confidence.",
+  "attack_chain": [
+    {
+      "step_id": "S1",
+      "order": 1,
+      "attack_step": "Active unknown malware on vnevado-win10v",
+      "step_description": "Defender flagged active unknown malware on vnevado-win10v from IP 107.224.99.179 at 08:59, the earliest attack-relevant anchor.",
+      "tactic": "Execution",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win10v"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0005"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S2",
+      "order": 2,
+      "attack_step": "Possible PRT access attempt on vnevado-win10v",
+      "step_description": "Defender reported a possible Primary Refresh Token access attempt on vnevado-win10v at 08:51, preceding the malware alert and indicating credential-token targeting from the same source IP.",
+      "tactic": "Credential Access",
+      "technique_id": "T1528",
+      "technique_name": "Steal Application Access Token",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win10v"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0001"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S3",
+      "order": 3,
+      "attack_step": "Launch Sysinternals tool renamed as potential mimikatz",
+      "step_description": "Defender flagged a Windows Sysinternals tool renamed and launched on vnevado-win10v under account tgs2z, consistent with masquerading a credential-theft binary.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1036.003",
+      "technique_name": "Masquerading: Rename System Utilities",
+      "entities": {
+        "files": [
+          "mimikatz.exe"
+        ],
+        "processes": [
+          "mimikatz.exe"
+        ],
+        "hosts": [
+          "vnevado-win10v"
+        ],
+        "urls": [],
+        "accounts": [
+          "tgs2z"
+        ]
+      },
+      "supporting_evidence": [
+        "E0011"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S4",
+      "order": 4,
+      "attack_step": "Dump logon passwords with mimikatz sekurlsa::logonpasswords",
+      "step_description": "Mimikatz executed sekurlsa::logonpasswords on vnevado-win10v at 09:00 under account tgs2z, a clear-text credential dumping action.",
+      "tactic": "Credential Access",
+      "technique_id": "T1003.001",
+      "technique_name": "OS Credential Dumping: LSASS Memory",
+      "entities": {
+        "files": [
+          "mimikatz.exe"
+        ],
+        "processes": [
+          "mimikatz.exe"
+        ],
+        "hosts": [
+          "vnevado-win10v"
+        ],
+        "urls": [],
+        "accounts": [
+          "tgs2z"
+        ]
+      },
+      "supporting_evidence": [
+        "E0007",
+        "E0009"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S5",
+      "order": 5,
+      "attack_step": "Suspicious LSASS memory modification",
+      "step_description": "Defender reported LSASS process memory modification on vnevado-win10v, consistent with the credential dumping in S4.",
+      "tactic": "Credential Access",
+      "technique_id": "T1003.001",
+      "technique_name": "OS Credential Dumping: LSASS Memory",
+      "entities": {
+        "files": [],
+        "processes": [
+          "mimikatz.exe"
+        ],
+        "hosts": [
+          "vnevado-win10v"
+        ],
+        "urls": [],
+        "accounts": [
+          "tgs2z"
+        ]
+      },
+      "supporting_evidence": [
+        "E0014"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S6",
+      "order": 6,
+      "attack_step": "Pass-the-hash with mimikatz sekurlsa::pth for user fk8mq",
+      "step_description": "Repeated mimikatz sekurlsa::pth invocations using NTLM hash for fk8mq and spawning notepad.exe/cmd.exe on vnevado-win10v between 09:03 and 09:07.",
+      "tactic": "Credential Access",
+      "technique_id": "T1550.002",
+      "technique_name": "Use Alternate Authentication Material: Pass the Hash",
+      "entities": {
+        "files": [
+          "mimikatz.exe"
+        ],
+        "processes": [
+          "mimikatz.exe",
+          "notepad.exe",
+          "cmd.exe"
+        ],
+        "hosts": [
+          "vnevado-win10v"
+        ],
+        "urls": [],
+        "accounts": [
+          "tgs2z",
+          "fk8mq"
+        ]
+      },
+      "supporting_evidence": [
+        "E0010",
+        "E0012",
+        "E0013",
+        "E0015",
+        "E0016"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S7",
+      "order": 7,
+      "attack_step": "Launch remote command via PsExec",
+      "step_description": "Defender reported PsExec launching cmd.exe and notepad.exe on a remote device at 09:07 under tgs2z, indicating lateral execution using the credentials from S6.",
+      "tactic": "Lateral Movement",
+      "technique_id": "T1021.002",
+      "technique_name": "Remote Services: SMB/Windows Admin Shares",
+      "entities": {
+        "files": [],
+        "processes": [
+          "cmd.exe",
+          "notepad.exe"
+        ],
+        "hosts": [
+          "vnevado-win10v"
+        ],
+        "urls": [],
+        "accounts": [
+          "tgs2z"
+        ]
+      },
+      "supporting_evidence": [
+        "E0018"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S8",
+      "order": 8,
+      "attack_step": "Possible PRT access attempt on vnevado-win10s",
+      "step_description": "Defender reported a possible PRT access attempt on vnevado-win10s at 09:10, following the lateral activity and tied to the external IP 99.83.111.100 seen in later alerts.",
+      "tactic": "Credential Access",
+      "technique_id": "T1528",
+      "technique_name": "Steal Application Access Token",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win10s"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0041"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S9",
+      "order": 9,
+      "attack_step": "Command and control behavior blocked on vnevado-win10s",
+      "step_description": "Defender blocked C2 behavior toward vectorsandarrows.com on vnevado-win10s at 09:10.",
+      "tactic": "Command and Control",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win10s"
+        ],
+        "urls": [
+          "//vectorsandarrows.com"
+        ],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0040"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S10",
+      "order": 10,
+      "attack_step": "Suspicious remote PowerShell PRT token script on vnevado-win10s",
+      "step_description": "Suspicious remote activity from 99.83.111.100 on vnevado-win10s at 09:10 with PowerShell running get-userprttoken.ps1 under dp5hn.",
+      "tactic": "Execution",
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell",
+      "entities": {
+        "files": [
+          "get-userprttoken.ps1"
+        ],
+        "processes": [
+          "powershell"
+        ],
+        "hosts": [
+          "vnevado-win10s"
+        ],
+        "urls": [],
+        "accounts": [
+          "dp5hn"
+        ]
+      },
+      "supporting_evidence": [
+        "E0027"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S11",
+      "order": 11,
+      "attack_step": "Suspicious remote activity on vnevado-win10r with vssblatemp",
+      "step_description": "Suspicious remote activity on vnevado-win10r at 09:10 involving vssblatemp.exe and get-userprttoken.ps1 from 99.83.111.100 under dp5hn.",
+      "tactic": "Execution",
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell",
+      "entities": {
+        "files": [
+          "get-userprttoken.ps1",
+          "vssblatemp.exe"
+        ],
+        "processes": [
+          "vssblatemp.exe",
+          "powershell"
+        ],
+        "hosts": [
+          "vnevado-win10r"
+        ],
+        "urls": [],
+        "accounts": [
+          "dp5hn"
+        ]
+      },
+      "supporting_evidence": [
+        "E0028"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S12",
+      "order": 12,
+      "attack_step": "Possible PRT access attempt on vnevado-win10r",
+      "step_description": "Defender reported a possible PRT access attempt on vnevado-win10r at 09:11 following the remote PowerShell activity.",
+      "tactic": "Credential Access",
+      "technique_id": "T1528",
+      "technique_name": "Steal Application Access Token",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win10r"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0042"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S13",
+      "order": 13,
+      "attack_step": "Command and control behavior blocked on vnevado-win10r",
+      "step_description": "Defender blocked C2 behavior toward vectorsandarrows.com on vnevado-win10r at 09:11.",
+      "tactic": "Command and Control",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win10r"
+        ],
+        "urls": [
+          "//vectorsandarrows.com"
+        ],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0044"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S14",
+      "order": 14,
+      "attack_step": "Possible lateral movement on vnevado-win11t",
+      "step_description": "Defender raised possible lateral movement on vnevado-win11t at 09:22 following a suspicious network event, with IP 83.162.58.168.",
+      "tactic": "Lateral Movement",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win11t"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0045"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S15",
+      "order": 15,
+      "attack_step": "Possible lateral movement on vnevado-win11u",
+      "step_description": "Defender raised possible lateral movement on vnevado-win11u at 09:24 following a suspicious network event, with IP 38.142.109.10.",
+      "tactic": "Lateral Movement",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win11u"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0046"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S16",
+      "order": 16,
+      "attack_step": "Possible PRT access attempt on vnevado-win11t",
+      "step_description": "Defender reported a possible PRT access attempt on vnevado-win11t at 09:29.",
+      "tactic": "Credential Access",
+      "technique_id": "T1528",
+      "technique_name": "Steal Application Access Token",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win11t"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0053"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S17",
+      "order": 17,
+      "attack_step": "Command and control behavior blocked on vnevado-win11t",
+      "step_description": "Defender blocked C2 behavior toward vectorsandarrows.com on vnevado-win11t at 09:29.",
+      "tactic": "Command and Control",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win11t"
+        ],
+        "urls": [
+          "//vectorsandarrows.com"
+        ],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0057"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S18",
+      "order": 18,
+      "attack_step": "Suspicious remote activity with vssblatemp shadow deletion on vnevado-win11u",
+      "step_description": "Suspicious remote activity on vnevado-win11u at 09:31 from 99.83.111.100 running vssblatemp.exe delete shadows /all and curl to vectorsandarrows.com under dp5hn, indicating shadow-copy deletion before encryption.",
+      "tactic": "Impact",
+      "technique_id": "T1490",
+      "technique_name": "Inhibit System Recovery",
+      "entities": {
+        "files": [
+          "vssblatemp.exe",
+          "get-userprttoken.ps1"
+        ],
+        "processes": [
+          "vssblatemp.exe",
+          "curl"
+        ],
+        "hosts": [
+          "vnevado-win11u"
+        ],
+        "urls": [
+          "//vectorsandarrows.com"
+        ],
+        "accounts": [
+          "dp5hn"
+        ]
+      },
+      "supporting_evidence": [
+        "E0061"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S19",
+      "order": 19,
+      "attack_step": "Possible PRT access attempt on vnevado-win11u",
+      "step_description": "Defender reported a possible PRT access attempt on vnevado-win11u at 09:32 following the shadow-deletion activity.",
+      "tactic": "Credential Access",
+      "technique_id": "T1528",
+      "technique_name": "Steal Application Access Token",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win11u"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0067"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S20",
+      "order": 20,
+      "attack_step": "Command and control behavior blocked on vnevado-win11u",
+      "step_description": "Defender blocked C2 behavior toward vectorsandarrows.com on vnevado-win11u at 09:32.",
+      "tactic": "Command and Control",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win11u"
+        ],
+        "urls": [
+          "//vectorsandarrows.com"
+        ],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0070"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S21",
+      "order": 21,
+      "attack_step": "GenRansom suspicious behavior on vnevado-win11u",
+      "step_description": "Defender detected suspicious GenRansom behavior on vnevado-win11u at 09:32, and a file-system ransomware alert on the same host.",
+      "tactic": "Impact",
+      "technique_id": "T1486",
+      "technique_name": "Data Encrypted for Impact",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win11u"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0072",
+        "E0073"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S22",
+      "order": 22,
+      "attack_step": "GenRansom and ransomware file-system behavior on vnevado-win11t",
+      "step_description": "Defender detected suspicious GenRansom behavior and ransomware-like file-system changes on vnevado-win11t at 09:34.",
+      "tactic": "Impact",
+      "technique_id": "T1486",
+      "technique_name": "Data Encrypted for Impact",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win11t"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0074",
+        "E0075"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S23",
+      "order": 23,
+      "attack_step": "Campaign-level ransomware-like behavior advisory",
+      "step_description": "Defender advisory indicates potentially compromised assets (including vnevado-win11t, account dp5hn, IP 99.83.111.100) exhibiting ransomware-like behavior across several devices, supporting the impact stage.",
+      "tactic": "Impact",
+      "technique_id": "T1486",
+      "technique_name": "Data Encrypted for Impact",
+      "entities": {
+        "files": [
+          "get-userprttoken.ps1",
+          "characterical.zip"
+        ],
+        "processes": [],
+        "hosts": [
+          "vnevado-win11t"
+        ],
+        "urls": [],
+        "accounts": [
+          "dp5hn"
+        ]
+      },
+      "supporting_evidence": [
+        "E0020"
+      ],
+      "confidence": "low"
+    }
+  ],
+  "causal_edges": [
+    {
+      "source": "S1",
+      "target": "S2",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0005",
+        "E0001"
+      ]
+    },
+    {
+      "source": "S3",
+      "target": "S4",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0011",
+        "E0007"
+      ]
+    },
+    {
+      "source": "S4",
+      "target": "S5",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0009",
+        "E0014"
+      ]
+    },
+    {
+      "source": "S5",
+      "target": "S6",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0014",
+        "E0010"
+      ]
+    },
+    {
+      "source": "S6",
+      "target": "S7",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0015",
+        "E0018"
+      ]
+    },
+    {
+      "source": "S7",
+      "target": "S8",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0018",
+        "E0041"
+      ]
+    },
+    {
+      "source": "S8",
+      "target": "S9",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0041",
+        "E0040"
+      ]
+    },
+    {
+      "source": "S10",
+      "target": "S11",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0027",
+        "E0028"
+      ]
+    },
+    {
+      "source": "S11",
+      "target": "S12",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0028",
+        "E0042"
+      ]
+    },
+    {
+      "source": "S12",
+      "target": "S13",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0042",
+        "E0044"
+      ]
+    },
+    {
+      "source": "S9",
+      "target": "S10",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0040",
+        "E0027"
+      ]
+    },
+    {
+      "source": "S13",
+      "target": "S14",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0044",
+        "E0045"
+      ]
+    },
+    {
+      "source": "S14",
+      "target": "S15",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0045",
+        "E0046"
+      ]
+    },
+    {
+      "source": "S15",
+      "target": "S16",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0046",
+        "E0053"
+      ]
+    },
+    {
+      "source": "S16",
+      "target": "S17",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0053",
+        "E0057"
+      ]
+    },
+    {
+      "source": "S17",
+      "target": "S18",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0057",
+        "E0061"
+      ]
+    },
+    {
+      "source": "S18",
+      "target": "S19",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0061",
+        "E0067"
+      ]
+    },
+    {
+      "source": "S19",
+      "target": "S20",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0067",
+        "E0070"
+      ]
+    },
+    {
+      "source": "S18",
+      "target": "S21",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0061",
+        "E0072"
+      ]
+    },
+    {
+      "source": "S21",
+      "target": "S22",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0072",
+        "E0074"
+      ]
+    },
+    {
+      "source": "S22",
+      "target": "S23",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0074",
+        "E0020"
+      ]
+    }
+  ],
+  "metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 9102,
+      "raw_observation_tokens_estimate": 9007,
+      "dedup_savings_tokens_estimate": 0,
+      "clipped_observation_count": 1,
+      "query_history_count": 1,
+      "unique_evidence_count": 32,
+      "full_card_count": 32,
+      "summarized_card_count": 0,
+      "omitted_card_count": 0
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 32,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 30,
+      "unused_observed_evidence_count": 2,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Active unknown malware on vnevado-win10v",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0005"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Possible PRT access attempt on vnevado-win10v",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0001"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Launch Sysinternals tool renamed as potential mimikatz",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0011"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "Dump logon passwords with mimikatz sekurlsa::logonpasswords",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0007",
+            "E0009"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S5",
+          "order": 5,
+          "claim": "Suspicious LSASS memory modification",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0014"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S6",
+          "order": 6,
+          "claim": "Pass-the-hash with mimikatz sekurlsa::pth for user fk8mq",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0010",
+            "E0012",
+            "E0013",
+            "E0015",
+            "E0016"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S7",
+          "order": 7,
+          "claim": "Launch remote command via PsExec",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0018"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S8",
+          "order": 8,
+          "claim": "Possible PRT access attempt on vnevado-win10s",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0041"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S9",
+          "order": 9,
+          "claim": "Command and control behavior blocked on vnevado-win10s",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0040"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S10",
+          "order": 10,
+          "claim": "Suspicious remote PowerShell PRT token script on vnevado-win10s",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0027"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S11",
+          "order": 11,
+          "claim": "Suspicious remote activity on vnevado-win10r with vssblatemp",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0028"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S12",
+          "order": 12,
+          "claim": "Possible PRT access attempt on vnevado-win10r",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0042"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S13",
+          "order": 13,
+          "claim": "Command and control behavior blocked on vnevado-win10r",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0044"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S14",
+          "order": 14,
+          "claim": "Possible lateral movement on vnevado-win11t",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0045"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S15",
+          "order": 15,
+          "claim": "Possible lateral movement on vnevado-win11u",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0046"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S16",
+          "order": 16,
+          "claim": "Possible PRT access attempt on vnevado-win11t",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0053"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S17",
+          "order": 17,
+          "claim": "Command and control behavior blocked on vnevado-win11t",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0057"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S18",
+          "order": 18,
+          "claim": "Suspicious remote activity with vssblatemp shadow deletion on vnevado-win11u",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0061"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S19",
+          "order": 19,
+          "claim": "Possible PRT access attempt on vnevado-win11u",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0067"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S20",
+          "order": 20,
+          "claim": "Command and control behavior blocked on vnevado-win11u",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0070"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S21",
+          "order": 21,
+          "claim": "GenRansom suspicious behavior on vnevado-win11u",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0072",
+            "E0073"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S22",
+          "order": 22,
+          "claim": "GenRansom and ransomware file-system behavior on vnevado-win11t",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0074",
+            "E0075"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S23",
+          "order": 23,
+          "claim": "Campaign-level ransomware-like behavior advisory",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0020"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0005",
+            "E0001"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S3",
+          "target": "S4",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0011",
+            "E0007"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S4",
+          "target": "S5",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0009",
+            "E0014"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S5",
+          "target": "S6",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0014",
+            "E0010"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S6",
+          "target": "S7",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0015",
+            "E0018"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S7",
+          "target": "S8",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0018",
+            "E0041"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S8",
+          "target": "S9",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0041",
+            "E0040"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S10",
+          "target": "S11",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0027",
+            "E0028"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S11",
+          "target": "S12",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0028",
+            "E0042"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S12",
+          "target": "S13",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0042",
+            "E0044"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S9",
+          "target": "S10",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0040",
+            "E0027"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S13",
+          "target": "S14",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0044",
+            "E0045"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S14",
+          "target": "S15",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0045",
+            "E0046"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S15",
+          "target": "S16",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0046",
+            "E0053"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S16",
+          "target": "S17",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0053",
+            "E0057"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S17",
+          "target": "S18",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0057",
+            "E0061"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S18",
+          "target": "S19",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0061",
+            "E0067"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S19",
+          "target": "S20",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0067",
+            "E0070"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S18",
+          "target": "S21",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0061",
+            "E0072"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S21",
+          "target": "S22",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0072",
+            "E0074"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S22",
+          "target": "S23",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0074",
+            "E0020"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [
+          {
+            "value": "user",
+            "evidence_ids": [
+              "E0014",
+              "E0011",
+              "E0015",
+              "E0013",
+              "E0016",
+              "E0020",
+              "E0009",
+              "E0010"
+            ],
+            "count": 9
+          }
+        ],
+        "files": [],
+        "processes": [],
+        "urls": [],
+        "ips": [
+          {
+            "value": "107.224.99.179",
+            "evidence_ids": [
+              "E0014",
+              "E0011",
+              "E0015",
+              "E0013",
+              "E0016",
+              "E0009",
+              "E0005",
+              "E0010"
+            ],
+            "count": 12
+          },
+          {
+            "value": "99.83.111.100",
+            "evidence_ids": [
+              "E0020",
+              "E0027",
+              "E0028",
+              "E0061"
+            ],
+            "count": 4
+          },
+          {
+            "value": "38.142.109.10",
+            "evidence_ids": [
+              "E0046"
+            ],
+            "count": 1
+          },
+          {
+            "value": "83.162.58.168",
+            "evidence_ids": [
+              "E0045"
+            ],
+            "count": 1
+          }
+        ],
+        "ports": [],
+        "paths": [
+          {
+            "value": "//vectorsandarrows.com",
+            "evidence_ids": [
+              "E0040",
+              "E0044",
+              "E0027",
+              "E0057",
+              "E0028",
+              "E0070",
+              "E0061"
+            ],
+            "count": 7
+          },
+          {
+            "value": "/domain",
+            "evidence_ids": [
+              "E0014",
+              "E0011",
+              "E0015",
+              "E0013",
+              "E0016",
+              "E0010",
+              "E0012"
+            ],
+            "count": 7
+          },
+          {
+            "value": "/ntlm",
+            "evidence_ids": [
+              "E0014",
+              "E0011",
+              "E0015",
+              "E0013",
+              "E0016",
+              "E0010",
+              "E0012"
+            ],
+            "count": 7
+          },
+          {
+            "value": "/run",
+            "evidence_ids": [
+              "E0014",
+              "E0011",
+              "E0015",
+              "E0013",
+              "E0016",
+              "E0010",
+              "E0012"
+            ],
+            "count": 7
+          },
+          {
+            "value": "/user",
+            "evidence_ids": [
+              "E0014",
+              "E0011",
+              "E0015",
+              "E0013",
+              "E0016",
+              "E0010",
+              "E0012"
+            ],
+            "count": 7
+          },
+          {
+            "value": "//secur",
+            "evidence_ids": [
+              "E0041",
+              "E0067",
+              "E0001",
+              "E0042",
+              "E0053"
+            ],
+            "count": 5
+          },
+          {
+            "value": "//vnevado-jumpv",
+            "evidence_ids": [
+              "E0014",
+              "E0011",
+              "E0010",
+              "E0012"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/all",
+            "evidence_ids": [
+              "E0027",
+              "E0028",
+              "E0061"
+            ],
+            "count": 3
+          },
+          {
+            "value": "/set",
+            "evidence_ids": [
+              "E0027",
+              "E0028",
+              "E0061"
+            ],
+            "count": 3
+          },
+          {
+            "value": "//security.microsoft.com/threatanalytics3/05658b6c-dc62-496d-ad3c-c6a795a33c27/analystreport",
+            "evidence_ids": [
+              "E0074",
+              "E0073"
+            ],
+            "count": 2
+          },
+          {
+            "value": "//security.microsoft.com/threatanalytics3/c6674205-df28-453a-9e42-0010b7979bdd/overview",
+            "evidence_ids": [
+              "E0074",
+              "E0073"
+            ],
+            "count": 2
+          },
+          {
+            "value": "//vnevado-jump",
+            "evidence_ids": [
+              "E0013"
+            ],
+            "count": 1
+          }
+        ],
+        "endpoints": [
+          {
+            "value": "//vectorsandarrows.com",
+            "evidence_ids": [
+              "E0040",
+              "E0044",
+              "E0027",
+              "E0057",
+              "E0028",
+              "E0070",
+              "E0061"
+            ],
+            "count": 7
+          },
+          {
+            "value": "/domain:vnevado.alpineskihouse.co",
+            "evidence_ids": [
+              "E0014",
+              "E0011",
+              "E0015",
+              "E0013",
+              "E0016",
+              "E0010",
+              "E0012"
+            ],
+            "count": 7
+          },
+          {
+            "value": "/run:..",
+            "evidence_ids": [
+              "E0014",
+              "E0011",
+              "E0015",
+              "E0013",
+              "E0016",
+              "E0010",
+              "E0012"
+            ],
+            "count": 7
+          },
+          {
+            "value": "/user:fk8mq",
+            "evidence_ids": [
+              "E0014",
+              "E0011",
+              "E0015",
+              "E0013",
+              "E0016",
+              "E0010",
+              "E0012"
+            ],
+            "count": 7
+          },
+          {
+            "value": "/ntlm:96def1a633fc6790124d5f8fe21cc72b",
+            "evidence_ids": [
+              "E0014",
+              "E0011",
+              "E0015",
+              "E0013",
+              "E0016",
+              "E0012"
+            ],
+            "count": 6
+          },
+          {
+            "value": "//secur",
+            "evidence_ids": [
+              "E0041",
+              "E0067",
+              "E0001",
+              "E0042",
+              "E0053"
+            ],
+            "count": 5
+          },
+          {
+            "value": "//vnevado-jumpv",
+            "evidence_ids": [
+              "E0014",
+              "E0011",
+              "E0010",
+              "E0012"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/all",
+            "evidence_ids": [
+              "E0027",
+              "E0028",
+              "E0061"
+            ],
+            "count": 3
+          },
+          {
+            "value": "/set",
+            "evidence_ids": [
+              "E0027",
+              "E0028",
+              "E0061"
+            ],
+            "count": 3
+          },
+          {
+            "value": "//security.microsoft.com/threatanalytics3/05658b6c-dc62-496d-ad3c-c6a795a33c27/analystreport",
+            "evidence_ids": [
+              "E0074",
+              "E0073"
+            ],
+            "count": 2
+          },
+          {
+            "value": "//security.microsoft.com/threatanalytics3/c6674205-df28-453a-9e42-0010b7979bdd/overview",
+            "evidence_ids": [
+              "E0074",
+              "E0073"
+            ],
+            "count": 2
+          },
+          {
+            "value": "//vnevado-jump",
+            "evidence_ids": [
+              "E0013"
+            ],
+            "count": 1
+          }
+        ],
+        "syscalls": []
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0012",
+          "timestamp": "2024-06-20 09:03:33.011247+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0013",
+          "timestamp": "2024-06-20 09:03:49.694516+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0014",
+          "timestamp": "2024-06-20 09:05:14.998131+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0015",
+          "timestamp": "2024-06-20 09:05:46.773866+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0016",
+          "timestamp": "2024-06-20 09:07:09.467366+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0018",
+          "timestamp": "2024-06-20 09:07:40.632775+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0020",
+          "timestamp": "2024-06-20 09:10:44.182747+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0027",
+          "timestamp": "2024-06-20 09:10:47.939539+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0028",
+          "timestamp": "2024-06-20 09:10:48.040900+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0040",
+          "timestamp": "2024-06-20 09:10:59.789757+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0041",
+          "timestamp": "2024-06-20 09:10:59.878523+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0042",
+          "timestamp": "2024-06-20 09:11:01.268207+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0044",
+          "timestamp": "2024-06-20 09:11:02.633880+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0045",
+          "timestamp": "2024-06-20 09:22:14.417088+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0046",
+          "timestamp": "2024-06-20 09:24:31.988116+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0053",
+          "timestamp": "2024-06-20 09:29:49.611073+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0057",
+          "timestamp": "2024-06-20 09:29:51.087793+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0061",
+          "timestamp": "2024-06-20 09:31:59.640474+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0067",
+          "timestamp": "2024-06-20 09:32:12.479136+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0070",
+          "timestamp": "2024-06-20 09:32:14.128549+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0072",
+          "timestamp": "2024-06-20 09:32:19.589047+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0073",
+          "timestamp": "2024-06-20 09:32:20.289101+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0074",
+          "timestamp": "2024-06-20 09:34:37.301293+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0075",
+          "timestamp": "2024-06-20 09:34:37.973758+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "Active unknown malware on vnevado-win10v",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0005"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Possible PRT access attempt on vnevado-win10v",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0001"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Launch Sysinternals tool renamed as potential mimikatz",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0011"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "Dump logon passwords with mimikatz sekurlsa::logonpasswords",
+          "status": "supported",
+          "evidence_ids": [
+            "E0007",
+            "E0009"
+          ]
+        },
+        {
+          "step_id": "S5",
+          "claim": "Suspicious LSASS memory modification",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0014"
+          ]
+        },
+        {
+          "step_id": "S6",
+          "claim": "Pass-the-hash with mimikatz sekurlsa::pth for user fk8mq",
+          "status": "supported",
+          "evidence_ids": [
+            "E0010",
+            "E0012",
+            "E0013",
+            "E0015",
+            "E0016"
+          ]
+        },
+        {
+          "step_id": "S7",
+          "claim": "Launch remote command via PsExec",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0018"
+          ]
+        },
+        {
+          "step_id": "S8",
+          "claim": "Possible PRT access attempt on vnevado-win10s",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0041"
+          ]
+        },
+        {
+          "step_id": "S9",
+          "claim": "Command and control behavior blocked on vnevado-win10s",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0040"
+          ]
+        },
+        {
+          "step_id": "S10",
+          "claim": "Suspicious remote PowerShell PRT token script on vnevado-win10s",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0027"
+          ]
+        },
+        {
+          "step_id": "S11",
+          "claim": "Suspicious remote activity on vnevado-win10r with vssblatemp",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0028"
+          ]
+        },
+        {
+          "step_id": "S12",
+          "claim": "Possible PRT access attempt on vnevado-win10r",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0042"
+          ]
+        },
+        {
+          "step_id": "S13",
+          "claim": "Command and control behavior blocked on vnevado-win10r",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0044"
+          ]
+        },
+        {
+          "step_id": "S14",
+          "claim": "Possible lateral movement on vnevado-win11t",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0045"
+          ]
+        },
+        {
+          "step_id": "S15",
+          "claim": "Possible lateral movement on vnevado-win11u",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0046"
+          ]
+        },
+        {
+          "step_id": "S16",
+          "claim": "Possible PRT access attempt on vnevado-win11t",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0053"
+          ]
+        },
+        {
+          "step_id": "S17",
+          "claim": "Command and control behavior blocked on vnevado-win11t",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0057"
+          ]
+        },
+        {
+          "step_id": "S18",
+          "claim": "Suspicious remote activity with vssblatemp shadow deletion on vnevado-win11u",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0061"
+          ]
+        },
+        {
+          "step_id": "S19",
+          "claim": "Possible PRT access attempt on vnevado-win11u",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0067"
+          ]
+        },
+        {
+          "step_id": "S20",
+          "claim": "Command and control behavior blocked on vnevado-win11u",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0070"
+          ]
+        },
+        {
+          "step_id": "S21",
+          "claim": "GenRansom suspicious behavior on vnevado-win11u",
+          "status": "supported",
+          "evidence_ids": [
+            "E0072",
+            "E0073"
+          ]
+        },
+        {
+          "step_id": "S22",
+          "claim": "GenRansom and ransomware file-system behavior on vnevado-win11t",
+          "status": "supported",
+          "evidence_ids": [
+            "E0074",
+            "E0075"
+          ]
+        },
+        {
+          "step_id": "S23",
+          "claim": "Campaign-level ransomware-like behavior advisory",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0020"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S1: Active unknown malware on vnevado-win10v",
+        "Look for corroborating evidence for S2: Possible PRT access attempt on vnevado-win10v",
+        "Look for corroborating evidence for S3: Launch Sysinternals tool renamed as potential mimikatz",
+        "Look for corroborating evidence for S5: Suspicious LSASS memory modification",
+        "Look for corroborating evidence for S7: Launch remote command via PsExec",
+        "Look for corroborating evidence for S8: Possible PRT access attempt on vnevado-win10s",
+        "Look for corroborating evidence for S9: Command and control behavior blocked on vnevado-win10s",
+        "Look for corroborating evidence for S10: Suspicious remote PowerShell PRT token script on vnevado-win10s",
+        "Look for corroborating evidence for S11: Suspicious remote activity on vnevado-win10r with vssblatemp",
+        "Look for corroborating evidence for S12: Possible PRT access attempt on vnevado-win10r",
+        "Look for corroborating evidence for S13: Command and control behavior blocked on vnevado-win10r",
+        "Look for corroborating evidence for S14: Possible lateral movement on vnevado-win11t"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 32,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "xcode_claude",
+    "model": "claude-haiku-5-5",
+    "temperature": 0.0,
+    "num_predict": 16384,
+    "max_tokens": 16384,
+    "num_ctx": 40960,
+    "thinking": "disabled",
+    "reasoning_effort": null,
+    "response_format": null,
+    "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+    "system_wrapper_present": true,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": 26725,
+    "output_token": 7842,
+    "prompt_tokens_total": 58717,
+    "output_tokens_total": 11024,
+    "total_tokens_total": 69741,
+    "prompt_tokens_max": 26725,
+    "output_tokens_max": 7842,
+    "prompt_tokens_last": 25467,
+    "output_tokens_last": 7842,
+    "finish_reason": null,
+    "finish_reasons": [],
+    "model_call_telemetry": [
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 6525,
+        "output_tokens": 142,
+        "total_tokens": 6667,
+        "finish_reason": null,
+        "prompt_chars": 18742,
+        "output_chars": 428
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 26725,
+        "output_tokens": 3040,
+        "total_tokens": 29765,
+        "finish_reason": null,
+        "prompt_chars": 66078,
+        "output_chars": 7036
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 25467,
+        "output_tokens": 7842,
+        "total_tokens": 33309,
+        "finish_reason": null,
+        "prompt_chars": 62973,
+        "output_chars": 18051
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 2,
+    "actual_turn_count": 2,
+    "turn_event_count": 2,
+    "query_count": 1,
+    "observed_evidence_count": 32,
+    "action_type_counts": {
+      "query_evidence": 1,
+      "submit": 1
+    },
+    "model_call_count": 3,
+    "model_call_phase_counts": {
+      "controller": 2,
+      "reflection": 1
+    },
+    "controller_call_count": 2,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "submit",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 0,
+    "support_gate_attempt_count": 1,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [
+      {
+        "turn": 2,
+        "blocked": false,
+        "repair_query": "support evidence repair attack chain ordering causal temporal evidence",
+        "missing_chain_with_observed_evidence": false,
+        "blocking_step_count": 0,
+        "blocking_steps": [],
+        "blocking_edge_count": 0,
+        "blocking_edges": [],
+        "weak_high_confidence_step_count": 0,
+        "weak_high_confidence_steps": [],
+        "audit": {
+          "observed_evidence_count": 32,
+          "chain_status": "has_chain",
+          "missing_chain_with_observed_evidence": false,
+          "cited_observed_evidence_count": 25,
+          "unused_observed_evidence_count": 7,
+          "steps": [
+            {
+              "step_id": "S1",
+              "order": 1,
+              "claim": "Active malware detected on initial host",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0005"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S2",
+              "order": 2,
+              "claim": "Access LSASS process memory on vnevado-win10v",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0009",
+                "E0014"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S3",
+              "order": 3,
+              "claim": "Run mimikatz credential theft tool with pass-the-hash arguments",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0008",
+                "E0007",
+                "E0012",
+                "E0013",
+                "E0015",
+                "E0010",
+                "E0016"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S4",
+              "order": 4,
+              "claim": "Launch remote command via PsExec",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0018"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S5",
+              "order": 5,
+              "claim": "Attempt access to Primary Refresh Token",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0001",
+                "E0041",
+                "E0042"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S6",
+              "order": 6,
+              "claim": "Suspicious remote activity from external IP on vnevado-win10s",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0027",
+                "E0028"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S7",
+              "order": 7,
+              "claim": "Command and control communication blocked",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0044",
+                "E0040"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S8",
+              "order": 8,
+              "claim": "Lateral movement alerts across network hosts",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0045",
+                "E0046"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S9",
+              "order": 9,
+              "claim": "Remote shadow copy deletion via vssblatemp.exe",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0061"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S10",
+              "order": 10,
+              "claim": "Ransomware-like file system behavior on multiple hosts",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0072",
+                "E0073",
+                "E0074",
+                "E0075"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "edges": [
+            {
+              "source": "S1",
+              "target": "S2",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0005",
+                "E0009"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S2",
+              "target": "S3",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0009",
+                "E0008"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S3",
+              "target": "S4",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0018",
+                "E0015"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S4",
+              "target": "S5",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0018",
+                "E0041"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S5",
+              "target": "S6",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0041",
+                "E0027"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S6",
+              "target": "S7",
+              "relation": "same_session_sequence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0027",
+                "E0044"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S7",
+              "target": "S8",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0045",
+                "E0046"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S8",
+              "target": "S9",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0061"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S9",
+              "target": "S10",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0061",
+                "E0072"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "unsupported_step_count": 0
+        }
+      }
+    ],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 0,
+    "blocked_unobserved_explicit_id_count": 0,
+    "empty_result_fallback_count": 0,
+    "empty_result_fallback_success_count": 0,
+    "stream": {
+      "enabled": false
+    },
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "excytin-incident-5.alert-only.NM-light",
+    "incident_id": "excytin-incident-5.alert-only",
+    "dataset": "excytin",
+    "source_dataset": "ExCyTIn-Bench/SecRL",
+    "source_incident_id": "incident_5",
+    "native_profile": "alert-only",
+    "noise_tier": "clean",
+    "length_bucket": "L",
+    "length_bucket_label": "long",
+    "step_unit": "alert-node",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0046",
+        "E0045",
+        "E0074",
+        "E0040",
+        "E0041",
+        "E0014",
+        "E0067",
+        "E0011",
+        "E0015",
+        "E0013",
+        "E0016",
+        "E0044",
+        "E0020",
+        "E0072",
+        "E0027",
+        "E0075",
+        "E0057",
+        "E0009",
+        "E0005",
+        "E0010",
+        "E0073",
+        "E0012",
+        "E0008",
+        "E0006",
+        "E0001",
+        "E0028",
+        "E0042",
+        "E0070",
+        "E0053",
+        "E0018",
+        "E0061",
+        "E0007"
+      ],
+      "n_selected": 32,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0046",
+            "E0045",
+            "E0074",
+            "E0040",
+            "E0041",
+            "E0014",
+            "E0067",
+            "E0011",
+            "E0015",
+            "E0013",
+            "E0016",
+            "E0044",
+            "E0020",
+            "E0072",
+            "E0027",
+            "E0075",
+            "E0057",
+            "E0009",
+            "E0005",
+            "E0010",
+            "E0073",
+            "E0012",
+            "E0008",
+            "E0006",
+            "E0001",
+            "E0028",
+            "E0042",
+            "E0070",
+            "E0053",
+            "E0018",
+            "E0061",
+            "E0007"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0006",
+              "score": 3.1997
+            },
+            {
+              "evidence_id": "E0008",
+              "score": 3.1979
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 3.1825
+            },
+            {
+              "evidence_id": "E0053",
+              "score": 3.1821
+            },
+            {
+              "evidence_id": "E0067",
+              "score": 3.182
+            },
+            {
+              "evidence_id": "E0041",
+              "score": 3.1814
+            },
+            {
+              "evidence_id": "E0042",
+              "score": 3.1814
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 3.1786
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 3.1717
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 3.1699
+            },
+            {
+              "evidence_id": "E0010",
+              "score": 3.1687
+            },
+            {
+              "evidence_id": "E0012",
+              "score": 3.1671
+            },
+            {
+              "evidence_id": "E0013",
+              "score": 3.1667
+            },
+            {
+              "evidence_id": "E0057",
+              "score": 3.1363
+            },
+            {
+              "evidence_id": "E0070",
+              "score": 3.1361
+            },
+            {
+              "evidence_id": "E0040",
+              "score": 3.1355
+            },
+            {
+              "evidence_id": "E0044",
+              "score": 3.1354
+            },
+            {
+              "evidence_id": "E0073",
+              "score": 3.1348
+            },
+            {
+              "evidence_id": "E0074",
+              "score": 3.1342
+            },
+            {
+              "evidence_id": "E0009",
+              "score": 3.1255
+            },
+            {
+              "evidence_id": "E0028",
+              "score": 3.1033
+            },
+            {
+              "evidence_id": "E0061",
+              "score": 3.1027
+            },
+            {
+              "evidence_id": "E0027",
+              "score": 3.1027
+            },
+            {
+              "evidence_id": "E0018",
+              "score": 3.0861
+            },
+            {
+              "evidence_id": "E0020",
+              "score": 3.0814
+            },
+            {
+              "evidence_id": "E0014",
+              "score": 3.0346
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 3.008
+            },
+            {
+              "evidence_id": "E0005",
+              "score": 2.7778
+            },
+            {
+              "evidence_id": "E0045",
+              "score": 2.5843
+            },
+            {
+              "evidence_id": "E0046",
+              "score": 2.5842
+            },
+            {
+              "evidence_id": "E0072",
+              "score": 2.5282
+            },
+            {
+              "evidence_id": "E0075",
+              "score": 2.5278
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find initial evidence for entry point, execution, credential access, network activity, or persistence in the alert and telemetry cards",
+          "cleaned_query_intent": "Find initial evidence for entry point, execution, credential access, network activity, or persistence in the alert and telemetry cards"
+        }
+      ]
+    },
+    "latency_sec": 37.751421213150024
+  }
+}

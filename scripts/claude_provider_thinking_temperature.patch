@@ -1,0 +1,43 @@
+diff --git a/attack_chain_generation/chain_reconstruction_benchmark/run_chain_reconstruction_paper_systems.py b/attack_chain_generation/chain_reconstruction_benchmark/run_chain_reconstruction_paper_systems.py
+index 8c7b916..879786a 100644
+--- a/attack_chain_generation/chain_reconstruction_benchmark/run_chain_reconstruction_paper_systems.py
++++ b/attack_chain_generation/chain_reconstruction_benchmark/run_chain_reconstruction_paper_systems.py
+@@ -675,8 +688,16 @@ def call_sssaicode_claude(
+         "system": "You are a cybersecurity analyst. Return only the requested JSON object.",
+         "messages": [{"role": "user", "content": prompt}],
+         "max_tokens": NUM_PREDICT,
+-        "temperature": temperature,
+     }
++    # Claude 5.x rejects the `temperature` field ("deprecated for this model"); like call_openai,
++    # send it only when a non-default value is requested.
++    if temperature != 0.0:
++        payload["temperature"] = temperature
++    # Optional thinking setting, e.g. XCODE_CLAUDE_THINKING='{"type": "disabled"}' (Haiku 5.5) or
++    # '{"type": "between_tools"}' (Sonnet 5.5, its thinking-off mode). Unset by default.
++    thinking_raw = os.environ.get("XCODE_CLAUDE_THINKING", "").strip()
++    if thinking_raw:
++        payload["thinking"] = json.loads(thinking_raw)
+     resp = requests.post(
+         url,
+         json=payload,
+@@ -689,9 +710,19 @@ def call_sssaicode_claude(
+         timeout=timeout,
+     )
+     raise_for_status_with_body(resp, provider_name=provider_name)
+-    content_text = anthropic_message_content(resp.json())
++    data = resp.json()
++    content_text = anthropic_message_content(data)
+     if not content_text:
+         raise ValueError(f"{provider_name} Claude response contained empty content")
++    if thinking_raw:
++        record_model_call_telemetry(
++            provider="xcode_claude" if provider_name == "XCODE Claude" else "sssaicode",
++            model=model,
++            payload=payload,
++            data=data,
++            prompt=prompt,
++            response_text=content_text,
++        )
+     return content_text
+ 
+ 

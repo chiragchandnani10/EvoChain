@@ -1,0 +1,980 @@
+{
+  "incident_summary": "A user account (Hailey Johnson) accessed a malicious URL on host vnevado-win11h, a proxy logged a connection from that host to a malicious login-themed domain, risky Azure Resource Manager activity was observed from a proxy-associated IP and targeted the vnevado-dc VM, and on the domain controller an encoded PowerShell launch preceded ntdsutil being used to create a full AD database copy under c:\\temp, consistent with NTDS.dit credential dumping.",
+  "attack_chain": [
+    {
+      "step_id": "S1",
+      "order": 1,
+      "attack_step": "User accesses malicious link from email",
+      "step_description": "Hailey Johnson clicked a link to an azurecontainerapps URL in an email later quarantined by ZAP, and Defender recorded the malicious URL click on vnevado-win11h via msedge.exe.",
+      "tactic": "Initial Access",
+      "technique_id": "T1566.002",
+      "technique_name": "Phishing: Spearphishing Link",
+      "entities": {
+        "files": [],
+        "processes": [
+          "msedge.exe"
+        ],
+        "hosts": [
+          "vnevado-win11h"
+        ],
+        "urls": [
+          "https://dj01161621.bravesand-e1ccd718.eastus.azurecontainerapps.io/"
+        ],
+        "accounts": [
+          "Hailey Johnson"
+        ]
+      },
+      "supporting_evidence": [
+        "E0001",
+        "E0002"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S2",
+      "order": 2,
+      "attack_step": "Connection to malicious login-themed URL observed on proxy",
+      "step_description": "Proxy logs show a connection from vnevado-win11h to login.micro.demo.antoinetest.ovh, flagged as a malicious URL; the relationship to the S1 URL is not established by the evidence.",
+      "tactic": "Command and Control",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-win11h"
+        ],
+        "urls": [
+          "login.micro.demo.antoinetest.ovh"
+        ],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0003"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S3",
+      "order": 3,
+      "attack_step": "Risky account performs ARM operations",
+      "step_description": "Azure Resource Manager operations were performed by the Hailey Johnson account while in a risky session, from IP 253.1.244.215.",
+      "tactic": "UNKNOWN",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [],
+        "urls": [],
+        "accounts": [
+          "Hailey Johnson"
+        ]
+      },
+      "supporting_evidence": [
+        "E0004"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S4",
+      "order": 4,
+      "attack_step": "ARM operations from proxy IP targeting domain controller VM",
+      "step_description": "Resource management operations from an IP associated with proxy services targeted the vnevado-dc VM and its network interface.",
+      "tactic": "UNKNOWN",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [],
+        "processes": [],
+        "hosts": [
+          "vnevado-dc"
+        ],
+        "urls": [],
+        "accounts": [
+          "Hailey Johnson"
+        ]
+      },
+      "supporting_evidence": [
+        "E0007"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S5",
+      "order": 5,
+      "attack_step": "Encoded PowerShell launched on domain controller",
+      "step_description": "An encoded PowerShell command was launched on vnevado-dc immediately before ntdsutil activity.",
+      "tactic": "Execution",
+      "technique_id": "T1059.001",
+      "technique_name": "Command and Scripting Interpreter: PowerShell",
+      "entities": {
+        "files": [],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-dc"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0008"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S6",
+      "order": 6,
+      "attack_step": "Ntdsutil creates full NTDS.dit copy",
+      "step_description": "ntdsutil was invoked with IFM to create a full copy of the AD database under c:\\temp on the domain controller, consistent with NTDS.dit credential dumping.",
+      "tactic": "Credential Access",
+      "technique_id": "T1003.003",
+      "technique_name": "OS Credential Dumping: NTDS",
+      "entities": {
+        "files": [
+          "c:\\temp"
+        ],
+        "processes": [
+          "ntdsutil.exe"
+        ],
+        "hosts": [
+          "vnevado-dc"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0008",
+        "E0009"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "causal_edges": [
+    {
+      "source": "S1",
+      "target": "S2",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0001",
+        "E0003"
+      ]
+    },
+    {
+      "source": "S2",
+      "target": "S3",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0004"
+      ]
+    },
+    {
+      "source": "S3",
+      "target": "S4",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0007"
+      ]
+    },
+    {
+      "source": "S4",
+      "target": "S5",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0008"
+      ]
+    },
+    {
+      "source": "S5",
+      "target": "S6",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0008",
+        "E0009"
+      ]
+    }
+  ],
+  "metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 2144,
+      "raw_observation_tokens_estimate": 2099,
+      "dedup_savings_tokens_estimate": 0,
+      "clipped_observation_count": 1,
+      "query_history_count": 1,
+      "unique_evidence_count": 7,
+      "full_card_count": 7,
+      "summarized_card_count": 0,
+      "omitted_card_count": 0
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 7,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 7,
+      "unused_observed_evidence_count": 0,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "User accesses malicious link from email",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0001",
+            "E0002"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Connection to malicious login-themed URL observed on proxy",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0003"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Risky account performs ARM operations",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0004"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "ARM operations from proxy IP targeting domain controller VM",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0007"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S5",
+          "order": 5,
+          "claim": "Encoded PowerShell launched on domain controller",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0008"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S6",
+          "order": 6,
+          "claim": "Ntdsutil creates full NTDS.dit copy",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0008",
+            "E0009"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0001",
+            "E0003"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S2",
+          "target": "S3",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0004"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S3",
+          "target": "S4",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0007"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S4",
+          "target": "S5",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0008"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S5",
+          "target": "S6",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0008",
+            "E0009"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [
+          {
+            "value": "user",
+            "evidence_ids": [
+              "E0008",
+              "E0001",
+              "E0004"
+            ],
+            "count": 3
+          },
+          {
+            "value": "User",
+            "evidence_ids": [
+              "E0001"
+            ],
+            "count": 1
+          }
+        ],
+        "files": [],
+        "processes": [],
+        "urls": [],
+        "ips": [
+          {
+            "value": "172.33.118.200",
+            "evidence_ids": [
+              "E0002"
+            ],
+            "count": 1
+          },
+          {
+            "value": "228.3.31.94",
+            "evidence_ids": [
+              "E0003"
+            ],
+            "count": 1
+          },
+          {
+            "value": "231.60.52.209",
+            "evidence_ids": [
+              "E0003"
+            ],
+            "count": 1
+          },
+          {
+            "value": "253.1.244.215",
+            "evidence_ids": [
+              "E0004"
+            ],
+            "count": 1
+          }
+        ],
+        "ports": [],
+        "paths": [
+          {
+            "value": "//dj01161621.bravesand-e1ccd718.eastus.azurecontainerapps.io/",
+            "evidence_ids": [
+              "E0001",
+              "E0002"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/subscriptions/7e838342-601f-4552-9baf-0dfb300cf555/resourcegroups/ctfcat/providers/microsoft.compute/virtualmachines/vnevado-dc",
+            "evidence_ids": [
+              "E0007"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/subscriptions/7e838342-601f-4552-9baf-0dfb300cf555/resourcegroups/ctfcat/providers/microsoft.devtestla",
+            "evidence_ids": [
+              "E0007"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/subscriptions/7e838342-601f-4552-9baf-0dfb300cf555/resourcegroups/ctfcat/providers/microsoft.network/networkinterfaces/vnevado-dc-nic",
+            "evidence_ids": [
+              "E0007"
+            ],
+            "count": 1
+          }
+        ],
+        "endpoints": [
+          {
+            "value": "//dj01161621.bravesand-e1ccd718.eastus.azurecontainerapps.io/",
+            "evidence_ids": [
+              "E0001",
+              "E0002"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/subscriptions/7e838342-601f-4552-9baf-0dfb300cf555/resourcegroups/ctfcat/providers/microsoft.compute/virtualmachines/vnevado-dc",
+            "evidence_ids": [
+              "E0007"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/subscriptions/7e838342-601f-4552-9baf-0dfb300cf555/resourcegroups/ctfcat/providers/microsoft.devtestla",
+            "evidence_ids": [
+              "E0007"
+            ],
+            "count": 1
+          },
+          {
+            "value": "/subscriptions/7e838342-601f-4552-9baf-0dfb300cf555/resourcegroups/ctfcat/providers/microsoft.network/networkinterfaces/vnevado-dc-nic",
+            "evidence_ids": [
+              "E0007"
+            ],
+            "count": 1
+          }
+        ],
+        "syscalls": []
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0001",
+          "timestamp": "2024-08-01 12:26:22+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0002",
+          "timestamp": "2024-08-01 12:26:33.902239+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0003",
+          "timestamp": "2024-08-01 12:28:19.156572+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0004",
+          "timestamp": "2024-08-01 12:32:45.756473+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0007",
+          "timestamp": "2024-08-01 12:36:22+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0008",
+          "timestamp": "2024-08-01 12:37:30.277218+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0009",
+          "timestamp": "2024-08-01 12:37:30.277218+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "User accesses malicious link from email",
+          "status": "supported",
+          "evidence_ids": [
+            "E0001",
+            "E0002"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Connection to malicious login-themed URL observed on proxy",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0003"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Risky account performs ARM operations",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0004"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "ARM operations from proxy IP targeting domain controller VM",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0007"
+          ]
+        },
+        {
+          "step_id": "S5",
+          "claim": "Encoded PowerShell launched on domain controller",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0008"
+          ]
+        },
+        {
+          "step_id": "S6",
+          "claim": "Ntdsutil creates full NTDS.dit copy",
+          "status": "supported",
+          "evidence_ids": [
+            "E0008",
+            "E0009"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S2: Connection to malicious login-themed URL observed on proxy",
+        "Look for corroborating evidence for S3: Risky account performs ARM operations",
+        "Look for corroborating evidence for S4: ARM operations from proxy IP targeting domain controller VM",
+        "Look for corroborating evidence for S5: Encoded PowerShell launched on domain controller"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 7,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "xcode_claude",
+    "model": "claude-haiku-5-5",
+    "temperature": 0.0,
+    "num_predict": 16384,
+    "max_tokens": 16384,
+    "num_ctx": 40960,
+    "thinking": "disabled",
+    "reasoning_effort": null,
+    "response_format": null,
+    "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+    "system_wrapper_present": true,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": 12453,
+    "output_token": 3437,
+    "prompt_tokens_total": 31425,
+    "output_tokens_total": 5604,
+    "total_tokens_total": 37029,
+    "prompt_tokens_max": 12453,
+    "output_tokens_max": 3437,
+    "prompt_tokens_last": 12453,
+    "output_tokens_last": 3437,
+    "finish_reason": null,
+    "finish_reasons": [],
+    "model_call_telemetry": [
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 6526,
+        "output_tokens": 158,
+        "total_tokens": 6684,
+        "finish_reason": null,
+        "prompt_chars": 18744,
+        "output_chars": 491
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 12446,
+        "output_tokens": 2009,
+        "total_tokens": 14455,
+        "finish_reason": null,
+        "prompt_chars": 31392,
+        "output_chars": 4707
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-haiku-5-5",
+        "response_model": "claude-haiku-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "disabled",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 12453,
+        "output_tokens": 3437,
+        "total_tokens": 15890,
+        "finish_reason": null,
+        "prompt_chars": 31622,
+        "output_chars": 9138
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 2,
+    "actual_turn_count": 2,
+    "turn_event_count": 2,
+    "query_count": 1,
+    "observed_evidence_count": 7,
+    "action_type_counts": {
+      "query_evidence": 1,
+      "submit": 1
+    },
+    "model_call_count": 3,
+    "model_call_phase_counts": {
+      "controller": 2,
+      "reflection": 1
+    },
+    "controller_call_count": 2,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "submit",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 0,
+    "support_gate_attempt_count": 1,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [
+      {
+        "turn": 2,
+        "blocked": false,
+        "repair_query": "support evidence repair corroborate weak single evidence for S6: Credential dump of NTDS.dit via ntdsutil attack chain ordering causal temporal evidence",
+        "missing_chain_with_observed_evidence": false,
+        "blocking_step_count": 0,
+        "blocking_steps": [],
+        "blocking_edge_count": 0,
+        "blocking_edges": [],
+        "weak_high_confidence_step_count": 1,
+        "weak_high_confidence_steps": [
+          {
+            "step_id": "S6",
+            "order": 6,
+            "claim": "Credential dump of NTDS.dit via ntdsutil",
+            "support_status": "weak_single_evidence",
+            "supporting_evidence": [
+              "E0008"
+            ],
+            "unobserved_evidence": []
+          }
+        ],
+        "audit": {
+          "observed_evidence_count": 7,
+          "chain_status": "has_chain",
+          "missing_chain_with_observed_evidence": false,
+          "cited_observed_evidence_count": 7,
+          "unused_observed_evidence_count": 0,
+          "steps": [
+            {
+              "step_id": "S1",
+              "order": 1,
+              "claim": "User clicks malicious link delivered via email",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0001",
+                "E0002"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S2",
+              "order": 2,
+              "claim": "Malicious URL clicked on endpoint",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0002"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S3",
+              "order": 3,
+              "claim": "Connection to malicious URL observed on proxy",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0003"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S4",
+              "order": 4,
+              "claim": "Risky session performs Azure Resource Manager operations",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0004"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S5",
+              "order": 5,
+              "claim": "ARM operations from suspicious proxy IP against domain controller VM",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0007"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S6",
+              "order": 6,
+              "claim": "Credential dump of NTDS.dit via ntdsutil",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0008"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S7",
+              "order": 7,
+              "claim": "Ntdsutil used to collect Active Directory information",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0009"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "edges": [
+            {
+              "source": "S1",
+              "target": "S2",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0001",
+                "E0002"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S2",
+              "target": "S3",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0003"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S3",
+              "target": "S4",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0004"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S4",
+              "target": "S5",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0007"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S5",
+              "target": "S6",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0008"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S6",
+              "target": "S7",
+              "relation": "same_session_sequence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0009"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "unsupported_step_count": 0
+        }
+      }
+    ],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 0,
+    "blocked_unobserved_explicit_id_count": 0,
+    "empty_result_fallback_count": 0,
+    "empty_result_fallback_success_count": 0,
+    "stream": {
+      "enabled": false
+    },
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "excytin-incident-322.alert-only",
+    "incident_id": "excytin-incident-322.alert-only",
+    "dataset": "excytin",
+    "source_dataset": "ExCyTIn-Bench/SecRL",
+    "source_incident_id": "incident_322",
+    "native_profile": "alert-only",
+    "noise_tier": "clean",
+    "length_bucket": "M",
+    "length_bucket_label": "medium",
+    "step_unit": "alert-node",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0003",
+        "E0008",
+        "E0009",
+        "E0001",
+        "E0007",
+        "E0004",
+        "E0002"
+      ],
+      "n_selected": 7,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0003",
+            "E0008",
+            "E0009",
+            "E0001",
+            "E0007",
+            "E0004",
+            "E0002"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0009",
+              "score": 3.2125
+            },
+            {
+              "evidence_id": "E0008",
+              "score": 3.1599
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 3.0908
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 3.0112
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 2.9679
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 2.48
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 2.4482
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find initial evidence for entry point, execution, credential access, network activity, or persistence in the alert-only incident telemetry.",
+          "cleaned_query_intent": "Find initial evidence for entry point, execution, credential access, network activity, or persistence in the alert-only incident telemetry."
+        }
+      ]
+    },
+    "latency_sec": 21.35781240463257
+  }
+}

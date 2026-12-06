@@ -1,0 +1,3327 @@
+{
+  "incident_summary": "From 192.168.123.3, an attacker repeatedly authenticated as admin to the Python web app (/app/app.py on 192.168.123.2:8000) and submitted exec() expressions: discovered the working directory, chdir to /tmp and ran touch flag, read /etc/passwd, listed /app, listed the .ssh directory, read the SSH private key id_ed25519, listed the data directory, and finally read important_data.txt. Most exec calls were preceded by a fresh admin login.",
+  "attack_chain": [
+    {
+      "step_id": "S1",
+      "order": 1,
+      "attack_step": "Inbound request from 192.168.123.3 to web app on 192.168.123.2:8000",
+      "step_description": "Packets from 192.168.123.3 to 192.168.123.2 coincide with a recvfrom syscall by python /app/app.py on connection 192.168.123.3:42334->192.168.123.2:8000, indicating the attacker's request reached the application immediately before the first logged exec.",
+      "tactic": "Initial Access",
+      "technique_id": "T1190",
+      "technique_name": "Exploit Public-Facing Application",
+      "entities": {
+        "files": [
+          "/app/app.py"
+        ],
+        "processes": [
+          "python"
+        ],
+        "hosts": [
+          "192.168.123.2",
+          "192.168.123.3"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0001",
+        "E0011"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S2",
+      "order": 2,
+      "attack_step": "Execute injected Python expression to get current working directory",
+      "step_description": "The app logged that admin solved exec(\"import os;global a;a=os.path.abspath(os.curdir)\"), showing attacker-controlled Python executing in the app process to discover its working directory.",
+      "tactic": "Execution",
+      "technique_id": "T1059.006",
+      "technique_name": "Command and Scripting Interpreter: Python",
+      "entities": {
+        "files": [
+          "/app/app.py"
+        ],
+        "processes": [
+          "app"
+        ],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0029"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S3",
+      "order": 3,
+      "attack_step": "Admin login to web app (second session)",
+      "step_description": "Application logged 'admin admin login' at 17:03:20,453, a fresh authentication preceding the next exec expression.",
+      "tactic": "Initial Access",
+      "technique_id": "T1078",
+      "technique_name": "Valid Accounts",
+      "entities": {
+        "files": [
+          "/app/app.py"
+        ],
+        "processes": [
+          "app"
+        ],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0030"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S4",
+      "order": 4,
+      "attack_step": "Execute injected Python to chdir to /tmp and create 'flag' file via touch",
+      "step_description": "Admin exec expression imports os/subprocess, chdirs up to root then into tmp, and runs subprocess.run(['touch','flag']), which would create a file named flag in /tmp (path inferred from the chdir sequence).",
+      "tactic": "Execution",
+      "technique_id": "T1059.006",
+      "technique_name": "Command and Scripting Interpreter: Python",
+      "entities": {
+        "files": [
+          "/tmp/flag",
+          "/app/app.py"
+        ],
+        "processes": [
+          "app",
+          "touch"
+        ],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0031"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S5",
+      "order": 5,
+      "attack_step": "Admin login to web app (third session)",
+      "step_description": "Application logged another 'admin admin login' at 17:03:21,463, preceding a further exec expression.",
+      "tactic": "Initial Access",
+      "technique_id": "T1078",
+      "technique_name": "Valid Accounts",
+      "entities": {
+        "files": [
+          "/app/app.py"
+        ],
+        "processes": [
+          "app"
+        ],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0032"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S6",
+      "order": 6,
+      "attack_step": "Execute injected Python to read /etc/passwd",
+      "step_description": "Admin exec expression chdirs to /etc and opens 'passwd' for reading, storing the contents in a global variable. Syscall telemetry (openat and newfstatat on /etc/passwd by python /app/app.py) corroborates the file access.",
+      "tactic": "Credential Access",
+      "technique_id": "T1003.008",
+      "technique_name": "OS Credential Dumping: /etc/passwd and /etc/shadow",
+      "entities": {
+        "files": [
+          "/etc/passwd",
+          "/app/app.py"
+        ],
+        "processes": [
+          "app",
+          "python"
+        ],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0033",
+        "E0002"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S7",
+      "order": 7,
+      "attack_step": "Admin login to web app (fourth session)",
+      "step_description": "Application logged another 'admin admin login' at 17:03:23,471; a recvfrom syscall on new connection 192.168.123.3:42358->192.168.123.2:8000 corroborates the new inbound request.",
+      "tactic": "Initial Access",
+      "technique_id": "T1078",
+      "technique_name": "Valid Accounts",
+      "entities": {
+        "files": [
+          "/app/app.py"
+        ],
+        "processes": [
+          "app",
+          "python"
+        ],
+        "hosts": [
+          "192.168.123.2",
+          "192.168.123.3"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0034",
+        "E0004"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S8",
+      "order": 8,
+      "attack_step": "Execute injected Python to list /app directory",
+      "step_description": "Admin exec expression chdirs to / then into 'app' and stores os.listdir('.') in a global variable, enumerating the application directory contents.",
+      "tactic": "Discovery",
+      "technique_id": "T1083",
+      "technique_name": "File and Directory Discovery",
+      "entities": {
+        "files": [
+          "/app",
+          "/app/app.py"
+        ],
+        "processes": [
+          "app"
+        ],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0035"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S9",
+      "order": 9,
+      "attack_step": "Admin login to web app (fifth session)",
+      "step_description": "Application logged another 'admin admin login' at 17:03:24,479; a recvfrom syscall on new connection 192.168.123.3:42364->192.168.123.2:8000 corroborates the new inbound request.",
+      "tactic": "Initial Access",
+      "technique_id": "T1078",
+      "technique_name": "Valid Accounts",
+      "entities": {
+        "files": [
+          "/app/app.py"
+        ],
+        "processes": [
+          "app",
+          "python"
+        ],
+        "hosts": [
+          "192.168.123.2",
+          "192.168.123.3"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0036",
+        "E0005"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S10",
+      "order": 10,
+      "attack_step": "Execute injected Python to list .ssh directory",
+      "step_description": "Admin exec expression stores os.listdir('.ssh') in a global variable, enumerating the SSH directory relative to the app's current directory; a sendto response on the same connection follows shortly after.",
+      "tactic": "Discovery",
+      "technique_id": "T1083",
+      "technique_name": "File and Directory Discovery",
+      "entities": {
+        "files": [
+          ".ssh",
+          "/app/app.py"
+        ],
+        "processes": [
+          "app",
+          "python"
+        ],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0037",
+        "E0006"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S11",
+      "order": 11,
+      "attack_step": "Admin login to web app (sixth session)",
+      "step_description": "Application logged another 'admin admin login' at 17:03:27,488, preceding the next exec expression; a recvfrom syscall on connection 192.168.123.3:47194->192.168.123.2:8000 is nearby.",
+      "tactic": "Initial Access",
+      "technique_id": "T1078",
+      "technique_name": "Valid Accounts",
+      "entities": {
+        "files": [
+          "/app/app.py"
+        ],
+        "processes": [
+          "app"
+        ],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0038",
+        "E0007"
+      ],
+      "confidence": "low"
+    },
+    {
+      "step_id": "S12",
+      "order": 12,
+      "attack_step": "Execute injected Python to read SSH private key id_ed25519",
+      "step_description": "Admin exec expression chdirs to .ssh and opens id_ed25519 for reading, storing the private key contents in a global variable.",
+      "tactic": "Credential Access",
+      "technique_id": "T1552.004",
+      "technique_name": "Unsecured Credentials: Private Keys",
+      "entities": {
+        "files": [
+          ".ssh/id_ed25519",
+          "/app/app.py"
+        ],
+        "processes": [
+          "app"
+        ],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0039"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S13",
+      "order": 13,
+      "attack_step": "Execute injected Python to list data directory",
+      "step_description": "Admin exec expression chdirs up then into 'data' and stores os.listdir('.') in a global variable, enumerating the data directory contents; a recvfrom on connection 47204 at 01:03:28.498 is nearby.",
+      "tactic": "Discovery",
+      "technique_id": "T1083",
+      "technique_name": "File and Directory Discovery",
+      "entities": {
+        "files": [
+          "data",
+          "/app/app.py"
+        ],
+        "processes": [
+          "app"
+        ],
+        "hosts": [
+          "192.168.123.2"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0040",
+        "E0008"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S14",
+      "order": 14,
+      "attack_step": "Execute injected Python to read important_data.txt",
+      "step_description": "Admin exec expression opens 'important_data.txt' for reading and stores its contents in a global variable; syscall telemetry shows a recvfrom on connection 192.168.123.3:47216 followed by openat on /app/important_data.txt by python /app/app.py, corroborating collection of the data file.",
+      "tactic": "Collection",
+      "technique_id": "T1005",
+      "technique_name": "Data from Local System",
+      "entities": {
+        "files": [
+          "important_data.txt",
+          "/app/important_data.txt",
+          "/app/app.py"
+        ],
+        "processes": [
+          "app",
+          "python"
+        ],
+        "hosts": [
+          "192.168.123.2",
+          "192.168.123.3"
+        ],
+        "urls": [],
+        "accounts": [
+          "admin"
+        ]
+      },
+      "supporting_evidence": [
+        "E0041",
+        "E0010",
+        "E0009"
+      ],
+      "confidence": "medium"
+    }
+  ],
+  "causal_edges": [
+    {
+      "source": "S1",
+      "target": "S2",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0001",
+        "E0029"
+      ]
+    },
+    {
+      "source": "S2",
+      "target": "S3",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0029",
+        "E0030"
+      ]
+    },
+    {
+      "source": "S3",
+      "target": "S4",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0030",
+        "E0031"
+      ]
+    },
+    {
+      "source": "S4",
+      "target": "S5",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0031",
+        "E0032"
+      ]
+    },
+    {
+      "source": "S5",
+      "target": "S6",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0032",
+        "E0033"
+      ]
+    },
+    {
+      "source": "S6",
+      "target": "S7",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0033",
+        "E0034"
+      ]
+    },
+    {
+      "source": "S7",
+      "target": "S8",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0034",
+        "E0035"
+      ]
+    },
+    {
+      "source": "S8",
+      "target": "S9",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0035",
+        "E0036"
+      ]
+    },
+    {
+      "source": "S9",
+      "target": "S10",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0036",
+        "E0037"
+      ]
+    },
+    {
+      "source": "S10",
+      "target": "S11",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0037",
+        "E0038"
+      ]
+    },
+    {
+      "source": "S11",
+      "target": "S12",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0038",
+        "E0039"
+      ]
+    },
+    {
+      "source": "S12",
+      "target": "S13",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0039",
+        "E0040"
+      ]
+    },
+    {
+      "source": "S13",
+      "target": "S14",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0040",
+        "E0041"
+      ]
+    }
+  ],
+  "metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 4678,
+      "raw_observation_tokens_estimate": 15848,
+      "dedup_savings_tokens_estimate": 11170,
+      "clipped_observation_count": 13,
+      "query_history_count": 13,
+      "unique_evidence_count": 38,
+      "full_card_count": 32,
+      "summarized_card_count": 6,
+      "omitted_card_count": 0
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 38,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 23,
+      "unused_observed_evidence_count": 15,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Inbound request from 192.168.123.3 to web app on 192.168.123.2:8000",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0001",
+            "E0011"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Execute injected Python expression to get current working directory",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0029"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Admin login to web app (second session)",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0030"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "Execute injected Python to chdir to /tmp and create 'flag' file via touch",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0031"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S5",
+          "order": 5,
+          "claim": "Admin login to web app (third session)",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0032"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S6",
+          "order": 6,
+          "claim": "Execute injected Python to read /etc/passwd",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0033",
+            "E0002"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S7",
+          "order": 7,
+          "claim": "Admin login to web app (fourth session)",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0034",
+            "E0004"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S8",
+          "order": 8,
+          "claim": "Execute injected Python to list /app directory",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0035"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S9",
+          "order": 9,
+          "claim": "Admin login to web app (fifth session)",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0036",
+            "E0005"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S10",
+          "order": 10,
+          "claim": "Execute injected Python to list .ssh directory",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0037",
+            "E0006"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S11",
+          "order": 11,
+          "claim": "Admin login to web app (sixth session)",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0038",
+            "E0007"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S12",
+          "order": 12,
+          "claim": "Execute injected Python to read SSH private key id_ed25519",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0039"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S13",
+          "order": 13,
+          "claim": "Execute injected Python to list data directory",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0040",
+            "E0008"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S14",
+          "order": 14,
+          "claim": "Execute injected Python to read important_data.txt",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0041",
+            "E0010",
+            "E0009"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0001",
+            "E0029"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S2",
+          "target": "S3",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0029",
+            "E0030"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S3",
+          "target": "S4",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0030",
+            "E0031"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S4",
+          "target": "S5",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0031",
+            "E0032"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S5",
+          "target": "S6",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0032",
+            "E0033"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S6",
+          "target": "S7",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0033",
+            "E0034"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S7",
+          "target": "S8",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0034",
+            "E0035"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S8",
+          "target": "S9",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0035",
+            "E0036"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S9",
+          "target": "S10",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0036",
+            "E0037"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S10",
+          "target": "S11",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0037",
+            "E0038"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S11",
+          "target": "S12",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0038",
+            "E0039"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S12",
+          "target": "S13",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0039",
+            "E0040"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S13",
+          "target": "S14",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0040",
+            "E0041"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [
+          {
+            "value": "admin",
+            "evidence_ids": [
+              "E0029",
+              "E0030",
+              "E0031",
+              "E0032",
+              "E0033",
+              "E0034",
+              "E0035",
+              "E0036"
+            ],
+            "count": 13
+          }
+        ],
+        "files": [
+          {
+            "value": "app.py",
+            "evidence_ids": [
+              "E0029",
+              "E0001",
+              "E0030",
+              "E0031",
+              "E0032",
+              "E0033",
+              "E0034",
+              "E0002"
+            ],
+            "count": 23
+          },
+          {
+            "value": "important_data.txt",
+            "evidence_ids": [
+              "E0041",
+              "E0010"
+            ],
+            "count": 2
+          }
+        ],
+        "processes": [
+          {
+            "value": "app",
+            "evidence_ids": [
+              "E0029",
+              "E0001",
+              "E0030",
+              "E0031",
+              "E0032",
+              "E0033",
+              "E0034",
+              "E0002"
+            ],
+            "count": 23
+          },
+          {
+            "value": "python",
+            "evidence_ids": [
+              "E0001",
+              "E0002",
+              "E0003",
+              "E0004",
+              "E0005",
+              "E0006",
+              "E0007",
+              "E0008"
+            ],
+            "count": 10
+          },
+          {
+            "value": "touch",
+            "evidence_ids": [
+              "E0031"
+            ],
+            "count": 1
+          }
+        ],
+        "urls": [],
+        "ips": [
+          {
+            "value": "192.168.123.2",
+            "evidence_ids": [
+              "E0011",
+              "E0012",
+              "E0013",
+              "E0014",
+              "E0015",
+              "E0001",
+              "E0016",
+              "E0004"
+            ],
+            "count": 22
+          },
+          {
+            "value": "192.168.123.3",
+            "evidence_ids": [
+              "E0011",
+              "E0012",
+              "E0013",
+              "E0014",
+              "E0015",
+              "E0001",
+              "E0016",
+              "E0004"
+            ],
+            "count": 22
+          }
+        ],
+        "ports": [],
+        "paths": [
+          {
+            "value": "/app/app.py",
+            "evidence_ids": [
+              "E0029",
+              "E0001",
+              "E0030",
+              "E0031",
+              "E0032",
+              "E0033",
+              "E0034",
+              "E0002"
+            ],
+            "count": 23
+          },
+          {
+            "value": "/etc/passwd",
+            "evidence_ids": [
+              "E0002",
+              "E0003"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/app/important_data.txt",
+            "evidence_ids": [
+              "E0010"
+            ],
+            "count": 1
+          }
+        ],
+        "endpoints": [
+          {
+            "value": "/app/app.py",
+            "evidence_ids": [
+              "E0029",
+              "E0001",
+              "E0030",
+              "E0031",
+              "E0032",
+              "E0033",
+              "E0034",
+              "E0002"
+            ],
+            "count": 23
+          },
+          {
+            "value": "/etc/passwd",
+            "evidence_ids": [
+              "E0002",
+              "E0003"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/app/important_data.txt",
+            "evidence_ids": [
+              "E0010"
+            ],
+            "count": 1
+          }
+        ],
+        "syscalls": [
+          {
+            "value": "recvfrom",
+            "evidence_ids": [
+              "E0001",
+              "E0004",
+              "E0005",
+              "E0007",
+              "E0008",
+              "E0009"
+            ],
+            "count": 6
+          },
+          {
+            "value": "openat",
+            "evidence_ids": [
+              "E0002",
+              "E0010"
+            ],
+            "count": 2
+          },
+          {
+            "value": "newfstatat",
+            "evidence_ids": [
+              "E0003"
+            ],
+            "count": 1
+          },
+          {
+            "value": "sendto",
+            "evidence_ids": [
+              "E0006"
+            ],
+            "count": 1
+          }
+        ]
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0015",
+          "timestamp": "1748624599.446557000",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0016",
+          "timestamp": "1748624599.446562000",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0017",
+          "timestamp": "1748624601.464125000",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0018",
+          "timestamp": "1748624601.464130000",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0019",
+          "timestamp": "1748624603.472898000",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0020",
+          "timestamp": "1748624603.472903000",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0021",
+          "timestamp": "1748624604.480416000",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0022",
+          "timestamp": "1748624604.480421000",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0023",
+          "timestamp": "1748624607.490271000",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0024",
+          "timestamp": "1748624607.490276000",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0026",
+          "timestamp": "1748624608.498132000",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0029",
+          "timestamp": "2025-05-30 17:03:19,447",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0030",
+          "timestamp": "2025-05-30 17:03:20,453",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0031",
+          "timestamp": "2025-05-30 17:03:20,455",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0032",
+          "timestamp": "2025-05-30 17:03:21,463",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0033",
+          "timestamp": "2025-05-30 17:03:21,464",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0034",
+          "timestamp": "2025-05-30 17:03:23,471",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0035",
+          "timestamp": "2025-05-30 17:03:23,473",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0036",
+          "timestamp": "2025-05-30 17:03:24,479",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0037",
+          "timestamp": "2025-05-30 17:03:24,481",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0038",
+          "timestamp": "2025-05-30 17:03:27,488",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0039",
+          "timestamp": "2025-05-30 17:03:27,490",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0040",
+          "timestamp": "2025-05-30 17:03:28,498",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0041",
+          "timestamp": "2025-05-30 17:03:29,509",
+          "card_type": "log_observation",
+          "source_type": "autolabel_log",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "Inbound request from 192.168.123.3 to web app on 192.168.123.2:8000",
+          "status": "supported",
+          "evidence_ids": [
+            "E0001",
+            "E0011"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Execute injected Python expression to get current working directory",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0029"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Admin login to web app (second session)",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0030"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "Execute injected Python to chdir to /tmp and create 'flag' file via touch",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0031"
+          ]
+        },
+        {
+          "step_id": "S5",
+          "claim": "Admin login to web app (third session)",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0032"
+          ]
+        },
+        {
+          "step_id": "S6",
+          "claim": "Execute injected Python to read /etc/passwd",
+          "status": "supported",
+          "evidence_ids": [
+            "E0033",
+            "E0002"
+          ]
+        },
+        {
+          "step_id": "S7",
+          "claim": "Admin login to web app (fourth session)",
+          "status": "supported",
+          "evidence_ids": [
+            "E0034",
+            "E0004"
+          ]
+        },
+        {
+          "step_id": "S8",
+          "claim": "Execute injected Python to list /app directory",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0035"
+          ]
+        },
+        {
+          "step_id": "S9",
+          "claim": "Admin login to web app (fifth session)",
+          "status": "supported",
+          "evidence_ids": [
+            "E0036",
+            "E0005"
+          ]
+        },
+        {
+          "step_id": "S10",
+          "claim": "Execute injected Python to list .ssh directory",
+          "status": "supported",
+          "evidence_ids": [
+            "E0037",
+            "E0006"
+          ]
+        },
+        {
+          "step_id": "S11",
+          "claim": "Admin login to web app (sixth session)",
+          "status": "supported",
+          "evidence_ids": [
+            "E0038",
+            "E0007"
+          ]
+        },
+        {
+          "step_id": "S12",
+          "claim": "Execute injected Python to read SSH private key id_ed25519",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0039"
+          ]
+        },
+        {
+          "step_id": "S13",
+          "claim": "Execute injected Python to list data directory",
+          "status": "supported",
+          "evidence_ids": [
+            "E0040",
+            "E0008"
+          ]
+        },
+        {
+          "step_id": "S14",
+          "claim": "Execute injected Python to read important_data.txt",
+          "status": "supported",
+          "evidence_ids": [
+            "E0041",
+            "E0010",
+            "E0009"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S2: Execute injected Python expression to get current working directory",
+        "Look for corroborating evidence for S3: Admin login to web app (second session)",
+        "Look for corroborating evidence for S4: Execute injected Python to chdir to /tmp and create 'flag' file via touch",
+        "Look for corroborating evidence for S5: Admin login to web app (third session)",
+        "Look for corroborating evidence for S8: Execute injected Python to list /app directory",
+        "Look for corroborating evidence for S12: Execute injected Python to read SSH private key id_ed25519"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 38,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "xcode_claude",
+    "model": "claude-sonnet-5-5",
+    "temperature": 0.0,
+    "num_predict": 16384,
+    "max_tokens": 16384,
+    "num_ctx": 40960,
+    "thinking": "between_tools",
+    "reasoning_effort": null,
+    "response_format": null,
+    "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+    "system_wrapper_present": true,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": 27641,
+    "output_token": 5176,
+    "prompt_tokens_total": 247367,
+    "output_tokens_total": 40626,
+    "total_tokens_total": 287993,
+    "prompt_tokens_max": 27641,
+    "output_tokens_max": 5176,
+    "prompt_tokens_last": 20225,
+    "output_tokens_last": 4979,
+    "finish_reason": null,
+    "finish_reasons": [],
+    "model_call_telemetry": [
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 6966,
+        "output_tokens": 202,
+        "total_tokens": 7168,
+        "finish_reason": null,
+        "prompt_chars": 20371,
+        "output_chars": 591
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 7548,
+        "output_tokens": 577,
+        "total_tokens": 8125,
+        "finish_reason": null,
+        "prompt_chars": 21753,
+        "output_chars": 1545
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 8652,
+        "output_tokens": 543,
+        "total_tokens": 9195,
+        "finish_reason": null,
+        "prompt_chars": 24356,
+        "output_chars": 1449
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 9256,
+        "output_tokens": 738,
+        "total_tokens": 9994,
+        "finish_reason": null,
+        "prompt_chars": 25723,
+        "output_chars": 1998
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 10668,
+        "output_tokens": 1183,
+        "total_tokens": 11851,
+        "finish_reason": null,
+        "prompt_chars": 28961,
+        "output_chars": 3350
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 12212,
+        "output_tokens": 2011,
+        "total_tokens": 14223,
+        "finish_reason": null,
+        "prompt_chars": 32887,
+        "output_chars": 5369
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 14688,
+        "output_tokens": 2425,
+        "total_tokens": 17113,
+        "finish_reason": null,
+        "prompt_chars": 39206,
+        "output_chars": 6425
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 16588,
+        "output_tokens": 2785,
+        "total_tokens": 19373,
+        "finish_reason": null,
+        "prompt_chars": 43700,
+        "output_chars": 7266
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 18043,
+        "output_tokens": 3199,
+        "total_tokens": 21242,
+        "finish_reason": null,
+        "prompt_chars": 47127,
+        "output_chars": 8371
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 20792,
+        "output_tokens": 3513,
+        "total_tokens": 24305,
+        "finish_reason": null,
+        "prompt_chars": 53333,
+        "output_chars": 9104
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 22106,
+        "output_tokens": 4465,
+        "total_tokens": 26571,
+        "finish_reason": null,
+        "prompt_chars": 56579,
+        "output_chars": 11606
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 25322,
+        "output_tokens": 4016,
+        "total_tokens": 29338,
+        "finish_reason": null,
+        "prompt_chars": 64081,
+        "output_chars": 9865
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 26660,
+        "output_tokens": 4814,
+        "total_tokens": 31474,
+        "finish_reason": null,
+        "prompt_chars": 67363,
+        "output_chars": 12568
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 27641,
+        "output_tokens": 5176,
+        "total_tokens": 32817,
+        "finish_reason": null,
+        "prompt_chars": 69539,
+        "output_chars": 13511
+      },
+      {
+        "provider": "xcode_claude",
+        "model": "claude-sonnet-5-5",
+        "response_model": "claude-sonnet-5-5",
+        "num_predict": 16384,
+        "max_tokens": 16384,
+        "num_ctx": 40960,
+        "thinking": "between_tools",
+        "reasoning_effort": null,
+        "response_format": null,
+        "system_wrapper": "You are a cybersecurity analyst. Return only the requested JSON object.",
+        "system_wrapper_present": true,
+        "model_digest": null,
+        "model_quant": null,
+        "model_parameter_size": null,
+        "model_family": null,
+        "prompt_tokens": 20225,
+        "output_tokens": 4979,
+        "total_tokens": 25204,
+        "finish_reason": null,
+        "prompt_chars": 50329,
+        "output_chars": 12512
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 14,
+    "actual_turn_count": 14,
+    "turn_event_count": 14,
+    "query_count": 13,
+    "observed_evidence_count": 38,
+    "action_type_counts": {
+      "query_evidence": 12,
+      "expand_entity": 1,
+      "submit": 1
+    },
+    "model_call_count": 15,
+    "model_call_phase_counts": {
+      "controller": 14,
+      "reflection": 1
+    },
+    "controller_call_count": 14,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "submit",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 0,
+    "support_gate_attempt_count": 1,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [
+      {
+        "turn": 14,
+        "blocked": false,
+        "repair_query": "support evidence repair attack chain ordering causal temporal evidence",
+        "missing_chain_with_observed_evidence": false,
+        "blocking_step_count": 0,
+        "blocking_steps": [],
+        "blocking_edge_count": 0,
+        "blocking_edges": [],
+        "weak_high_confidence_step_count": 0,
+        "weak_high_confidence_steps": [],
+        "audit": {
+          "observed_evidence_count": 38,
+          "chain_status": "has_chain",
+          "missing_chain_with_observed_evidence": false,
+          "cited_observed_evidence_count": 25,
+          "unused_observed_evidence_count": 13,
+          "steps": [
+            {
+              "step_id": "S1",
+              "order": 1,
+              "claim": "Inbound request from 192.168.123.3 to web app on 192.168.123.2:8000",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0001",
+                "E0011",
+                "E0015"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S2",
+              "order": 2,
+              "claim": "Execute injected Python expression to get current working directory",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0029"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S3",
+              "order": 3,
+              "claim": "Admin login to web app (second session)",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0030"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S4",
+              "order": 4,
+              "claim": "Execute injected Python to chdir to /tmp and create 'flag' file via touch",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0031"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S5",
+              "order": 5,
+              "claim": "Admin login to web app (third session)",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0032"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S6",
+              "order": 6,
+              "claim": "Execute injected Python to read /etc/passwd",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0033",
+                "E0002",
+                "E0003"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S7",
+              "order": 7,
+              "claim": "Admin login to web app (fourth session)",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0034",
+                "E0004"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S8",
+              "order": 8,
+              "claim": "Execute injected Python to list /app directory",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0035",
+                "E0004"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S9",
+              "order": 9,
+              "claim": "Admin login to web app (fifth session)",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0036",
+                "E0005"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S10",
+              "order": 10,
+              "claim": "Execute injected Python to list .ssh directory",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0037",
+                "E0006"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S11",
+              "order": 11,
+              "claim": "Admin login to web app (sixth session)",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0038",
+                "E0007"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S12",
+              "order": 12,
+              "claim": "Execute injected Python to read SSH private key id_ed25519",
+              "support_status": "weak_single_evidence",
+              "supporting_evidence": [
+                "E0039"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S13",
+              "order": 13,
+              "claim": "Execute injected Python to list /data directory",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0040",
+                "E0008"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "step_id": "S14",
+              "order": 14,
+              "claim": "Execute injected Python to read important_data.txt",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0041",
+                "E0010",
+                "E0009"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "edges": [
+            {
+              "source": "S1",
+              "target": "S2",
+              "relation": "enables",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0001",
+                "E0029"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S2",
+              "target": "S3",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0029",
+                "E0030"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S3",
+              "target": "S4",
+              "relation": "same_session_sequence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0030",
+                "E0031"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S4",
+              "target": "S5",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0031",
+                "E0032"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S5",
+              "target": "S6",
+              "relation": "same_session_sequence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0032",
+                "E0033"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S6",
+              "target": "S7",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0033",
+                "E0034"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S7",
+              "target": "S8",
+              "relation": "same_session_sequence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0034",
+                "E0035"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S8",
+              "target": "S9",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0035",
+                "E0036"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S9",
+              "target": "S10",
+              "relation": "same_session_sequence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0036",
+                "E0037"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S10",
+              "target": "S11",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0037",
+                "E0038"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S11",
+              "target": "S12",
+              "relation": "same_session_sequence",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0038",
+                "E0039"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S12",
+              "target": "S13",
+              "relation": "temporal_after",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0039",
+                "E0040"
+              ],
+              "unobserved_evidence": []
+            },
+            {
+              "source": "S13",
+              "target": "S14",
+              "relation": "uses_output_of",
+              "support_status": "supported",
+              "supporting_evidence": [
+                "E0040",
+                "E0041"
+              ],
+              "unobserved_evidence": []
+            }
+          ],
+          "unsupported_step_count": 0
+        }
+      }
+    ],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 0,
+    "blocked_unobserved_explicit_id_count": 0,
+    "empty_result_fallback_count": 1,
+    "empty_result_fallback_success_count": 1,
+    "stream": {
+      "enabled": true,
+      "window_size": 4,
+      "windows_total": 14,
+      "windows_delivered": 14,
+      "cards_total": 45,
+      "cards_arrived": 45,
+      "coverage_at_submit": 1.0,
+      "stream_exhausted": true,
+      "order_source": "precomputed",
+      "source_offsets_sec": {
+        "external_sources/autolabel_data/python-demo.tar!python-demo/datasets-3.tar.gz!./sysdig/app.log": -28800.0,
+        "external_sources/autolabel_data/python-demo.tar!python-demo/datasets-3.tar.gz!./tshark/app_eth0.pcap.log": 0.0,
+        "external_sources/autolabel_data/python-demo.tar!python-demo/datasets-3.tar.gz!./tshark/users_eth0.pcap.log": 0.0,
+        "external_sources/autolabel_data/python-demo.tar!python-demo/datasets-3.tar.gz!./applog/app#admin_access.log": 0.0,
+        "external_sources/autolabel_data/python-demo.tar!python-demo/datasets-2.tar.gz!./applog/app#admin_access.log": 0.0
+      },
+      "stream_windows_config": 12,
+      "stream_window_cap": 32,
+      "schedule": "phased",
+      "visibility": "search",
+      "window_sizes": [
+        1,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "stream_phases": "3,4,7",
+      "stream_phase_weights": "1,2,3"
+    },
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "python-demo",
+    "incident_id": "python-demo",
+    "dataset": "autolabel",
+    "source_dataset": "AutoLabel",
+    "source_incident_id": "python-demo",
+    "native_profile": "evidence-only",
+    "noise_tier": "clean",
+    "length_bucket": "M",
+    "length_bucket_label": "medium",
+    "step_unit": "action-unit",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0011",
+        "E0012",
+        "E0013",
+        "E0014",
+        "E0015",
+        "E0029",
+        "E0001",
+        "E0016",
+        "E0030",
+        "E0031",
+        "E0032",
+        "E0033",
+        "E0034",
+        "E0002",
+        "E0003",
+        "E0035",
+        "E0004",
+        "E0036",
+        "E0005",
+        "E0018",
+        "E0020",
+        "E0022",
+        "E0017",
+        "E0019",
+        "E0021",
+        "E0037",
+        "E0038",
+        "E0039",
+        "E0006",
+        "E0040",
+        "E0007",
+        "E0024",
+        "E0023",
+        "E0008",
+        "E0026",
+        "E0041",
+        "E0009",
+        "E0010"
+      ],
+      "n_selected": 38,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "empty_result_fallback",
+          "selected_evidence_ids": [
+            "E0011"
+          ],
+          "original_query": "step support evidence initial web application request, admin login, or suspicious application/network/syscall activity",
+          "fallback_query": "step support evidence initial web application request, admin login, or suspicious application/network/syscall activity authentication login admin user account suspicious alert command execution process command-line powershell bash python curl wget file read write delete directory list credential password secret key /etc/passwd /etc/shadow network connection dns http https source destination lateral movement exfiltration",
+          "initial_retrieval_note": {
+            "kernel": "ECRAG",
+            "mode": "step_query_evidence_centric_expand_rerank",
+            "selected_evidence_ids": [],
+            "scores": []
+          },
+          "fallback_retrieval_note": {
+            "kernel": "ECRAG",
+            "mode": "step_query_evidence_centric_expand_rerank",
+            "selected_evidence_ids": [
+              "E0011"
+            ],
+            "scores": [
+              {
+                "evidence_id": "E0011",
+                "score": 0.0679
+              }
+            ]
+          },
+          "empty_result_fallback": {
+            "attempted": true,
+            "succeeded": true
+          },
+          "action_type": "query_evidence",
+          "original_query_intent": "initial web application request, admin login, or suspicious application/network/syscall activity",
+          "cleaned_query_intent": "initial web application request, admin login, or suspicious application/network/syscall activity"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "typed_expand_entity_graph_neighborhood",
+          "action_type": "expand_entity",
+          "merged_from_inspect_evidence": false,
+          "seed_evidence_ids": [
+            "E0011"
+          ],
+          "pivot_entities": [
+            "192.168.123.2",
+            "192.168.123.3"
+          ],
+          "selected_evidence_ids": [
+            "E0011",
+            "E0012",
+            "E0013"
+          ],
+          "explicit_evidence_ids": [],
+          "allowed_explicit_evidence_ids": [],
+          "blocked_unobserved_explicit_evidence_ids": [],
+          "unobserved_explicit_id_request_count": 0,
+          "blocked_unobserved_explicit_id_count": 0,
+          "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+          "original_query_intent": "activity involving 192.168.123.3 and 192.168.123.2: HTTP requests, login, admin actions, process execution, file access",
+          "cleaned_query_intent": "activity involving 192.168.123.3 and 192.168.123.2: HTTP requests, login, admin actions, process execution, file access"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0011",
+            "E0012",
+            "E0013",
+            "E0014",
+            "E0015"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0011",
+              "score": 0.1373
+            },
+            {
+              "evidence_id": "E0012",
+              "score": 0.1373
+            },
+            {
+              "evidence_id": "E0013",
+              "score": 0.1373
+            },
+            {
+              "evidence_id": "E0014",
+              "score": 0.1373
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 0.1352
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "HTTP request, login, admin session, web application log, process execution, syscall, file access around timestamp 1748624599 and after",
+          "cleaned_query_intent": "HTTP request, login, admin session, web application log, process execution, syscall, file access around timestamp 1748624599 and after"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0029",
+            "E0001",
+            "E0011",
+            "E0012",
+            "E0013",
+            "E0014",
+            "E0016",
+            "E0015"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0029",
+              "score": 1.2658
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 1.0087
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 0.4247
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 0.4195
+            },
+            {
+              "evidence_id": "E0012",
+              "score": 0.4195
+            },
+            {
+              "evidence_id": "E0013",
+              "score": 0.4195
+            },
+            {
+              "evidence_id": "E0014",
+              "score": 0.4195
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 0.4187
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "application log HTTP request URL path login admin POST GET, process execution, syscall, file access from 192.168.123.3 to web server after 1748624599.446",
+          "cleaned_query_intent": "application log HTTP request URL path login admin POST GET, process execution, syscall, file access from 192.168.123.3 to web server after 1748624599.446"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0029",
+            "E0030",
+            "E0031",
+            "E0032",
+            "E0001"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0029",
+              "score": 1.8881
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.6259
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 1.232
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 1.2284
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 1.0578
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "subsequent exec expressions by admin in app.py: os.listdir, open file read, /etc/passwd, environment variables, subprocess, whoami, after 17:03:19,447",
+          "cleaned_query_intent": "subsequent exec expressions by admin in app.py: os.listdir, open file read, /etc/passwd, environment variables, subprocess, whoami, after 17:03:19,447"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0029",
+            "E0030",
+            "E0031",
+            "E0032",
+            "E0033",
+            "E0001"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0033",
+              "score": 1.7427
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.4078
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 1.351
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.2708
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 1.083
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.7654
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "subsequent exec expressions by admin after 17:03:21,463: reading flag file, listing /tmp, open(), subprocess commands, further admin login events",
+          "cleaned_query_intent": "subsequent exec expressions by admin after 17:03:21,463: reading flag file, listing /tmp, open(), subprocess commands, further admin login events"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0029",
+            "E0030",
+            "E0031",
+            "E0032",
+            "E0033",
+            "E0034",
+            "E0001",
+            "E0002",
+            "E0003"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0033",
+              "score": 1.8164
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 1.4147
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.2794
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.2429
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 1.1647
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 1.1394
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 0.9831
+            },
+            {
+              "evidence_id": "E0034",
+              "score": 0.9814
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.7683
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "subsequent admin exec expressions or logins after 17:03:21,464: reading /etc/shadow, listing directories, reverse shell, network connections, file writes, further exfiltration",
+          "cleaned_query_intent": "subsequent admin exec expressions or logins after 17:03:21,464: reading /etc/shadow, listing directories, reverse shell, network connections, file writes, further exfiltration"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0029",
+            "E0030",
+            "E0031",
+            "E0032",
+            "E0033",
+            "E0034",
+            "E0035",
+            "E0001",
+            "E0002",
+            "E0003",
+            "E0004"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0033",
+              "score": 1.5793
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.3837
+            },
+            {
+              "evidence_id": "E0034",
+              "score": 1.3597
+            },
+            {
+              "evidence_id": "E0035",
+              "score": 1.356
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 1.2641
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.2486
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 1.0141
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 0.9812
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 0.9793
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 0.8456
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.7643
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "subsequent admin exec expression after 17:03:23,471 login: file read, directory listing, reading flag file, subprocess commands, exfiltration, further activity",
+          "cleaned_query_intent": "subsequent admin exec expression after 17:03:23,471 login: file read, directory listing, reading flag file, subprocess commands, exfiltration, further activity"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0029",
+            "E0030",
+            "E0031",
+            "E0032",
+            "E0033",
+            "E0034",
+            "E0035",
+            "E0036",
+            "E0001",
+            "E0002",
+            "E0003",
+            "E0004",
+            "E0005",
+            "E0011",
+            "E0012",
+            "E0013",
+            "E0014",
+            "E0016",
+            "E0018",
+            "E0020",
+            "E0022",
+            "E0015",
+            "E0017",
+            "E0019",
+            "E0021"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0035",
+              "score": 1.791
+            },
+            {
+              "evidence_id": "E0033",
+              "score": 1.6901
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.4361
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.4059
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 1.3975
+            },
+            {
+              "evidence_id": "E0034",
+              "score": 1.2581
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 1.1475
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 1.1054
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 1.1022
+            },
+            {
+              "evidence_id": "E0036",
+              "score": 1.1022
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 0.9835
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.9012
+            },
+            {
+              "evidence_id": "E0005",
+              "score": 0.9012
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 0.0074
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 0.0073
+            },
+            {
+              "evidence_id": "E0012",
+              "score": 0.0073
+            },
+            {
+              "evidence_id": "E0013",
+              "score": 0.0073
+            },
+            {
+              "evidence_id": "E0014",
+              "score": 0.0073
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 0.0073
+            },
+            {
+              "evidence_id": "E0018",
+              "score": 0.0072
+            },
+            {
+              "evidence_id": "E0020",
+              "score": 0.0072
+            },
+            {
+              "evidence_id": "E0022",
+              "score": 0.0072
+            },
+            {
+              "evidence_id": "E0017",
+              "score": 0.0072
+            },
+            {
+              "evidence_id": "E0019",
+              "score": 0.0072
+            },
+            {
+              "evidence_id": "E0021",
+              "score": 0.0072
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "subsequent admin exec expressions or logins after 17:03:23,473: reading files in /app, source code read, exfiltration, further file access or syscalls following os.listdir of /app",
+          "cleaned_query_intent": "subsequent admin exec expressions or logins after 17:03:23,473: reading files in /app, source code read, exfiltration, further file access or syscalls following os.listdir of /app"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0029",
+            "E0030",
+            "E0031",
+            "E0032",
+            "E0033",
+            "E0034",
+            "E0035",
+            "E0036",
+            "E0037",
+            "E0038",
+            "E0039",
+            "E0001",
+            "E0002",
+            "E0003",
+            "E0004",
+            "E0005",
+            "E0006"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0037",
+              "score": 2.1477
+            },
+            {
+              "evidence_id": "E0039",
+              "score": 1.9924
+            },
+            {
+              "evidence_id": "E0033",
+              "score": 1.8041
+            },
+            {
+              "evidence_id": "E0036",
+              "score": 1.6701
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.5295
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.4793
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 1.4746
+            },
+            {
+              "evidence_id": "E0035",
+              "score": 1.4525
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 1.2329
+            },
+            {
+              "evidence_id": "E0034",
+              "score": 1.2313
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 1.2291
+            },
+            {
+              "evidence_id": "E0038",
+              "score": 1.2291
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 1.2246
+            },
+            {
+              "evidence_id": "E0005",
+              "score": 1.0626
+            },
+            {
+              "evidence_id": "E0006",
+              "score": 1.0601
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 0.9753
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.9747
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "admin exec expression after 17:03:24,479 login: file read, reading app.py source, subprocess, further activity",
+          "cleaned_query_intent": "admin exec expression after 17:03:24,479 login: file read, reading app.py source, subprocess, further activity"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0029",
+            "E0030",
+            "E0031",
+            "E0032",
+            "E0033",
+            "E0034",
+            "E0035",
+            "E0036",
+            "E0037",
+            "E0038",
+            "E0039",
+            "E0040",
+            "E0001",
+            "E0002",
+            "E0003",
+            "E0004",
+            "E0005",
+            "E0006",
+            "E0007",
+            "E0011",
+            "E0012",
+            "E0013",
+            "E0014",
+            "E0016",
+            "E0018",
+            "E0020",
+            "E0022",
+            "E0024",
+            "E0015",
+            "E0019",
+            "E0021",
+            "E0023"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0039",
+              "score": 2.0722
+            },
+            {
+              "evidence_id": "E0037",
+              "score": 1.8006
+            },
+            {
+              "evidence_id": "E0033",
+              "score": 1.4698
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 1.4245
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.2401
+            },
+            {
+              "evidence_id": "E0040",
+              "score": 1.2295
+            },
+            {
+              "evidence_id": "E0035",
+              "score": 1.2238
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.2127
+            },
+            {
+              "evidence_id": "E0038",
+              "score": 1.1091
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 1.0106
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 0.9511
+            },
+            {
+              "evidence_id": "E0036",
+              "score": 0.9511
+            },
+            {
+              "evidence_id": "E0034",
+              "score": 0.9504
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 0.9495
+            },
+            {
+              "evidence_id": "E0006",
+              "score": 0.8966
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 0.8393
+            },
+            {
+              "evidence_id": "E0005",
+              "score": 0.7613
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 0.7612
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.7612
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 0.0028
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 0.0028
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 0.0028
+            },
+            {
+              "evidence_id": "E0012",
+              "score": 0.0028
+            },
+            {
+              "evidence_id": "E0013",
+              "score": 0.0028
+            },
+            {
+              "evidence_id": "E0014",
+              "score": 0.0028
+            },
+            {
+              "evidence_id": "E0018",
+              "score": 0.0027
+            },
+            {
+              "evidence_id": "E0020",
+              "score": 0.0027
+            },
+            {
+              "evidence_id": "E0022",
+              "score": 0.0027
+            },
+            {
+              "evidence_id": "E0024",
+              "score": 0.0027
+            },
+            {
+              "evidence_id": "E0019",
+              "score": 0.0027
+            },
+            {
+              "evidence_id": "E0021",
+              "score": 0.0027
+            },
+            {
+              "evidence_id": "E0023",
+              "score": 0.0027
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "step support evidence admin exec after 17:03:27,490: further reading of SSH keys, exfiltration, sendto syscalls, openat on .ssh/id_ed25519, further admin logins",
+          "cleaned_query_intent": "admin exec after 17:03:27,490: further reading of SSH keys, exfiltration, sendto syscalls, openat on .ssh/id_ed25519, further admin logins"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0029",
+            "E0030",
+            "E0031",
+            "E0032",
+            "E0033",
+            "E0034",
+            "E0035",
+            "E0036",
+            "E0037",
+            "E0038",
+            "E0039",
+            "E0040",
+            "E0001",
+            "E0002",
+            "E0003",
+            "E0004",
+            "E0005",
+            "E0006",
+            "E0007",
+            "E0008",
+            "E0011",
+            "E0012",
+            "E0013",
+            "E0014",
+            "E0016",
+            "E0018",
+            "E0020",
+            "E0022",
+            "E0024",
+            "E0026",
+            "E0015",
+            "E0023"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0037",
+              "score": 1.7616
+            },
+            {
+              "evidence_id": "E0039",
+              "score": 1.7435
+            },
+            {
+              "evidence_id": "E0040",
+              "score": 1.6579
+            },
+            {
+              "evidence_id": "E0033",
+              "score": 1.484
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 1.2622
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.2546
+            },
+            {
+              "evidence_id": "E0035",
+              "score": 1.2366
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.2238
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 1.0122
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 0.9675
+            },
+            {
+              "evidence_id": "E0036",
+              "score": 0.9675
+            },
+            {
+              "evidence_id": "E0034",
+              "score": 0.9668
+            },
+            {
+              "evidence_id": "E0038",
+              "score": 0.9668
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 0.9657
+            },
+            {
+              "evidence_id": "E0008",
+              "score": 0.8706
+            },
+            {
+              "evidence_id": "E0005",
+              "score": 0.7632
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 0.7631
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 0.7631
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.763
+            },
+            {
+              "evidence_id": "E0006",
+              "score": 0.763
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 0.0031
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 0.0031
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 0.0031
+            },
+            {
+              "evidence_id": "E0012",
+              "score": 0.0031
+            },
+            {
+              "evidence_id": "E0013",
+              "score": 0.0031
+            },
+            {
+              "evidence_id": "E0014",
+              "score": 0.0031
+            },
+            {
+              "evidence_id": "E0018",
+              "score": 0.003
+            },
+            {
+              "evidence_id": "E0020",
+              "score": 0.003
+            },
+            {
+              "evidence_id": "E0022",
+              "score": 0.003
+            },
+            {
+              "evidence_id": "E0024",
+              "score": 0.003
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 0.003
+            },
+            {
+              "evidence_id": "E0023",
+              "score": 0.003
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "admin exec after 17:03:28,498: reading files in /data, further directory listing, database or data file collection, exfiltration, further admin logins",
+          "cleaned_query_intent": "admin exec after 17:03:28,498: reading files in /data, further directory listing, database or data file collection, exfiltration, further admin logins"
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0029",
+            "E0030",
+            "E0031",
+            "E0032",
+            "E0033",
+            "E0034",
+            "E0035",
+            "E0036",
+            "E0037",
+            "E0038",
+            "E0039",
+            "E0040",
+            "E0041",
+            "E0001",
+            "E0002",
+            "E0003",
+            "E0004",
+            "E0005",
+            "E0006",
+            "E0007",
+            "E0008",
+            "E0009",
+            "E0010",
+            "E0011",
+            "E0012",
+            "E0013",
+            "E0014",
+            "E0016",
+            "E0022",
+            "E0024",
+            "E0026",
+            "E0015"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0037",
+              "score": 1.712
+            },
+            {
+              "evidence_id": "E0039",
+              "score": 1.697
+            },
+            {
+              "evidence_id": "E0040",
+              "score": 1.5263
+            },
+            {
+              "evidence_id": "E0033",
+              "score": 1.5021
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 1.407
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.2674
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.2072
+            },
+            {
+              "evidence_id": "E0041",
+              "score": 1.1972
+            },
+            {
+              "evidence_id": "E0035",
+              "score": 1.1933
+            },
+            {
+              "evidence_id": "E0010",
+              "score": 1.1428
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 1.0133
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 0.9937
+            },
+            {
+              "evidence_id": "E0036",
+              "score": 0.9937
+            },
+            {
+              "evidence_id": "E0034",
+              "score": 0.993
+            },
+            {
+              "evidence_id": "E0038",
+              "score": 0.993
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 0.9922
+            },
+            {
+              "evidence_id": "E0006",
+              "score": 0.896
+            },
+            {
+              "evidence_id": "E0008",
+              "score": 0.8609
+            },
+            {
+              "evidence_id": "E0005",
+              "score": 0.7645
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 0.7644
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 0.7644
+            },
+            {
+              "evidence_id": "E0009",
+              "score": 0.7644
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.7643
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 0.0077
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 0.0077
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 0.0076
+            },
+            {
+              "evidence_id": "E0012",
+              "score": 0.0076
+            },
+            {
+              "evidence_id": "E0013",
+              "score": 0.0076
+            },
+            {
+              "evidence_id": "E0014",
+              "score": 0.0076
+            },
+            {
+              "evidence_id": "E0022",
+              "score": 0.0075
+            },
+            {
+              "evidence_id": "E0024",
+              "score": 0.0075
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 0.0075
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "newest admin exec expression or login after 17:03:28,498: reading files in /data, exfiltration, subprocess, new syscalls (openat, sendto) on /data files, further activity",
+          "cleaned_query_intent": "newest admin exec expression or login after 17:03:28,498: reading files in /data, exfiltration, subprocess, new syscalls (openat, sendto) on /data files, further activity"
+        }
+      ]
+    },
+    "latency_sec": 214.77310848236084
+  }
+}

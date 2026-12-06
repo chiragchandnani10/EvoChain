@@ -147,6 +147,54 @@ Example of the live assessment, python-demo (clean, 45 cards), phased push run:
 
 Per-case rollouts with the full live-assessment table for every turn are under [`rollouts/`](rollouts/README.md) (`rollouts/gpt-oss-120b_stream_*`). `table3_comparison_gptoss_streaming.csv` has the aggregate numbers above; `scripts/streaming/` has the code (`diagchain_streaming_mode.patch` against DiagChain's agent, `stream_order.py`, the launchers, the metrics scripts, the unit tests and the precomputed stream orders).
 
+## Targeted Case Edits: Claude Haiku 5.5 and Claude Sonnet 5.5
+
+All ten required conditions from `handoff/HANDOFF.md` on the `nalin/targeted-edits` branch, 108 runs per model, run on 2026-12-06 against the Anthropic API. Every run finished with status `ok` and passes the handoff completion check. The qwen3-14b and qwen3-8b runs of the same conditions are in `runs/qwen3-14b_*` and `runs/qwen3-8b_*`.
+
+Conditions: `ORIG-base` and `ORIG-rerun` are the 16 unedited cases run twice; `NM-light` / `NM-heavy` add 2 / 8 near-miss copies of each targeted proof card; `RAND-8` adds 8 random benign lines per targeted step (control); `CLK-light` / `CLK-heavy` floor timestamps to 1 / 10 minutes. The streamed conditions deliver the same cases with the phased, search-only schedule (phases 3,4,7; weights 1,2,3; window cap 32).
+
+Settings: the paper settings (ECRAG, top-k 32, 15 turns, `visible_anchor` prompt, reflection agent, typed actions, investigation memory, support audit, grounding check), with two differences forced by the API:
+- **Temperature is not 0.** The Anthropic API rejects the `temperature` field for these models, so it is not sent and the models run at their default. `ORIG-base` against `ORIG-rerun` shows the resulting run-to-run variation.
+- **Thinking is off**, sent as `{"type": "disabled"}` for Haiku 5.5 and `{"type": "between_tools"}` for Sonnet 5.5 (which rejects `disabled`).
+
+Both need `scripts/claude_provider_thinking_temperature.patch`, applied to DiagChain after the streaming and kimi patches. The launchers used are in `scripts/targeted_edits_claude_launchers/`.
+
+Case-macro means of the headline metrics (attr. gap: lower is better). The last column is the same model's `ORIG-base` restricted to the cases of that condition, since the edited conditions cover 11 (NM, RAND) or 5 (CLK) of the 16 cases.
+
+**claude-haiku-5.5**
+
+| Delivery | Condition | Cases | Retrieval | Grouping | Ordering | Grounding | Attr. gap | ORIG-base on the same cases (same five metrics) |
+|---|---|---|---|---|---|---|---|---|
+| static | ORIG-base | 16 | 0.802 | 0.679 | 0.970 | 0.682 | 0.085 | - |
+| static | ORIG-rerun | 16 | 0.879 | 0.679 | 0.951 | 0.651 | 0.124 | 0.802 / 0.679 / 0.970 / 0.682 / 0.085 |
+| static | NM-light | 11 | 0.764 | 0.582 | 0.951 | 0.536 | 0.087 | 0.760 / 0.614 / 0.965 / 0.609 / 0.089 |
+| static | NM-heavy | 11 | 0.731 | 0.593 | 0.960 | 0.592 | 0.130 | 0.760 / 0.614 / 0.965 / 0.609 / 0.089 |
+| static | RAND-8 | 11 | 0.821 | 0.659 | 0.951 | 0.653 | 0.211 | 0.760 / 0.614 / 0.965 / 0.609 / 0.089 |
+| static | CLK-light | 5 | 0.956 | 0.844 | 0.901 | 0.888 | 0.036 | 0.893 / 0.823 / 0.981 / 0.844 / 0.076 |
+| static | CLK-heavy | 5 | 0.956 | 0.810 | 0.955 | 0.843 | 0.127 | 0.893 / 0.823 / 0.981 / 0.844 / 0.076 |
+| streamed | ORIG-base | 11 | 0.907 | 0.568 | 0.966 | 0.656 | 0.098 | - |
+| streamed | NM-heavy | 11 | 0.881 | 0.592 | 0.965 | 0.614 | 0.136 | 0.907 / 0.568 / 0.966 / 0.656 / 0.098 |
+| streamed | RAND-8 | 11 | 0.957 | 0.518 | 0.884 | 0.644 | 0.138 | 0.907 / 0.568 / 0.966 / 0.656 / 0.098 |
+
+**claude-sonnet-5.5**
+
+| Delivery | Condition | Cases | Retrieval | Grouping | Ordering | Grounding | Attr. gap | ORIG-base on the same cases (same five metrics) |
+|---|---|---|---|---|---|---|---|---|
+| static | ORIG-base | 16 | 0.912 | 0.744 | 0.985 | 0.741 | 0.152 | - |
+| static | ORIG-rerun | 16 | 0.942 | 0.738 | 0.979 | 0.748 | 0.172 | 0.912 / 0.744 / 0.985 / 0.741 / 0.152 |
+| static | NM-light | 11 | 0.874 | 0.670 | 0.993 | 0.659 | 0.276 | 0.880 / 0.671 / 0.991 / 0.654 / 0.220 |
+| static | NM-heavy | 11 | 0.818 | 0.624 | 0.949 | 0.611 | 0.321 | 0.880 / 0.671 / 0.991 / 0.654 / 0.220 |
+| static | RAND-8 | 11 | 0.840 | 0.655 | 0.996 | 0.623 | 0.274 | 0.880 / 0.671 / 0.991 / 0.654 / 0.220 |
+| static | CLK-light | 5 | 0.937 | 0.857 | 0.953 | 0.892 | 0.000 | 0.982 / 0.906 / 0.972 / 0.930 / 0.000 |
+| static | CLK-heavy | 5 | 0.964 | 0.902 | 0.914 | 0.912 | 0.022 | 0.982 / 0.906 / 0.972 / 0.930 / 0.000 |
+| streamed | ORIG-base | 11 | 0.931 | 0.630 | 0.989 | 0.608 | 0.283 | - |
+| streamed | NM-heavy | 11 | 0.914 | 0.592 | 0.989 | 0.602 | 0.307 | 0.931 / 0.630 / 0.989 / 0.608 / 0.283 |
+| streamed | RAND-8 | 11 | 0.942 | 0.687 | 0.992 | 0.682 | 0.392 | 0.931 / 0.630 / 0.989 / 0.608 / 0.283 |
+
+These are whole-case averages from one run per condition. They are not the per-targeted-step analysis the handoff describes, and differences of the size of the `ORIG-base` / `ORIG-rerun` gap should not be read as effects. `targeted_edits_summary_claude.csv` has the same numbers; `scripts/summarize_targeted_edit_runs.py` produces both.
+
+Token cost measured from the traces: about $2.66 for Haiku 5.5 and about $54 for Sonnet 5.5 (streamed conditions are roughly four to five times the cost of static ones per case).
+
 ## Per-case files
 For each case `<case>` in a run directory:
 - `<case>.*.trace.json`: full agent trace (turns, thoughts, actions, retrieved evidence IDs, raw model responses, reflection, telemetry)
