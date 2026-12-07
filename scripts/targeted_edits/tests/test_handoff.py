@@ -114,7 +114,8 @@ def test_roster_matches_the_dec_4_assignment():
         owners.setdefault(spec.owner, set()).add(m)
     assert owners == {"Yashika": {"qwen3.8-27b", "qwen3.8-flash-next", "gemma-4-31b-it"},
                       "Smit": {"gpt-oss-120b", "gpt-6.1-sol", "gpt-6.1-luna"},
-                      "Chirag": {"claude-sonnet-5.6", "claude-haiku-5.6", "qwen3-14b", "qwen3-8b"}}
+                      "Chirag": {"claude-sonnet-5.6", "claude-haiku-5.6", "qwen3-14b", "qwen3-8b",
+                                 "gemma3-12b"}}  # gemma3-12b added Dec 6, after the Dec 4 roster
     assert all(s.thinking == "disabled" for m, s in H.MODELS.items() if "qwen" in m)
 
 

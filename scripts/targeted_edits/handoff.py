@@ -124,6 +124,7 @@ MODELS: dict[str, ModelSpec] = {
     "claude-haiku-5.6": _claude("claude-haiku-5-6"),
     "qwen3-14b": _qwen_server("Qwen/Qwen3-14B"),
     "qwen3-8b": _qwen_server("Qwen/Qwen3-8B"),
+    "gemma3-12b": _qwen_server("google/gemma-3-12b-it"),   # same local vLLM server as the Qwen models
 }
 STATIC_LAUNCHER = SCRIPTS / "run_our_agent.sh"
 STREAM_LAUNCHER = SCRIPTS / "streaming" / "run_stream_phased_search_gptoss.sh"
