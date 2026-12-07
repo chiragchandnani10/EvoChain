@@ -1,0 +1,3343 @@
+{
+  "incident_summary": "Defender observations on vnevado-win10e show suspicious LDAP activity, PowerShell execution, a dropped backdoor, scheduled-task execution, and RunOnce persistence. Later observations on vnevado-win11a show window discovery, encoded PowerShell, process-injection alerts, and unexpected behavior by a process launched without arguments. The evidence does not establish lateral movement between the hosts or a confirmed payload download.",
+  "attack_chain": [
+    {
+      "step_id": "S1",
+      "order": 1,
+      "attack_step": "Query directory information through LDAP",
+      "step_description": "At 14:31:36 UTC, Defender reported suspicious LDAP activity on vnevado-win10e. Related evidence associates Word and RS4_WinATP-Intro-Invoice.docm; the queried directory objects are unavailable.",
+      "tactic": "Discovery",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [
+          "C:\\Scripts\\RS4_WinATP-Intro-Invoice.docm"
+        ],
+        "processes": [
+          "WINWORD.EXE"
+        ],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0003",
+        "E0001",
+        "E0002"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S2",
+      "order": 2,
+      "attack_step": "Execute a suspicious PowerShell expression",
+      "step_description": "At 15:28:03 UTC, PowerShell ran with -Exec Bypass and an expression assembling Base64 fragments in $fileBase64Prefix. The observed command prefix does not establish a download.",
+      "tactic": "Execution",
+      "technique_id": "T1059.001",
+      "technique_name": "PowerShell",
+      "entities": {
+        "files": [],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "VNEVADO\\samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0009",
+        "E0008",
+        "E0007"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S3",
+      "order": 3,
+      "attack_step": "Drop WinATP-Intro-Backdoor.exe",
+      "step_description": "At 15:28:04.095641 UTC, Defender associated PowerShell with dropping C:\\Users\\samuelf\\Desktop\\WinATP-Intro-Backdoor.exe. The file's transfer or generation mechanism is unresolved.",
+      "tactic": "UNKNOWN",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [
+          "C:\\Users\\samuelf\\Desktop\\WinATP-Intro-Backdoor.exe"
+        ],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "VNEVADO\\samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0022",
+        "E0013",
+        "E0019"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S4",
+      "order": 4,
+      "attack_step": "Create scheduled task Yrei",
+      "step_description": "At 15:28:04.273651 UTC, schtasks.exe issued /create /SC ONCE /TN Yrei /TR C:\\Users\\samuelf\\Desktop\\WinATP-Intro-Backdoor.exe /ST 15:26 /F to configure execution of the dropped executable.",
+      "tactic": "Execution",
+      "technique_id": "T1053.005",
+      "technique_name": "Scheduled Task",
+      "entities": {
+        "files": [
+          "C:\\Users\\samuelf\\Desktop\\WinATP-Intro-Backdoor.exe"
+        ],
+        "processes": [
+          "schtasks.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "VNEVADO\\samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0041",
+        "E0044",
+        "E0036"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S5",
+      "order": 5,
+      "attack_step": "Run scheduled task Yrei",
+      "step_description": "At 15:28:05.178037 UTC, schtasks.exe /run /TN Yrei explicitly requested execution of the configured task.",
+      "tactic": "Execution",
+      "technique_id": "T1053.005",
+      "technique_name": "Scheduled Task",
+      "entities": {
+        "files": [],
+        "processes": [
+          "schtasks.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "VNEVADO\\samuelf"
+        ]
+      },
+      "supporting_evidence": [
+        "E0050",
+        "E0037",
+        "E0036"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S6",
+      "order": 6,
+      "attack_step": "Launch the scheduled backdoor",
+      "step_description": "At 15:28:05.200296 UTC, Defender observed WinATP-Intro-Backdoor.exe in scheduled-task launch alerts. Related evidence identifies the Schedule service process; the observations support the same executable launch.",
+      "tactic": "Execution",
+      "technique_id": "T1053.005",
+      "technique_name": "Scheduled Task",
+      "entities": {
+        "files": [
+          "C:\\Users\\samuelf\\Desktop\\WinATP-Intro-Backdoor.exe"
+        ],
+        "processes": [
+          "WinATP-Intro-Backdoor.exe",
+          "svchost.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0059",
+        "E0060",
+        "E0063"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S7",
+      "order": 7,
+      "attack_step": "Configure RunOnce persistence",
+      "step_description": "At 15:28:06.100153 UTC, reg.exe issued REG ADD HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce /f /v Yrei /t REG_EXPAND_SZ /d %userprofile%\\desktop\\WinATP-Intro-Backdoor.exe. Subsequent logon execution is not observed.",
+      "tactic": "Persistence",
+      "technique_id": "T1547.001",
+      "technique_name": "Registry Run Keys / Startup Folder",
+      "entities": {
+        "files": [
+          "%userprofile%\\desktop\\WinATP-Intro-Backdoor.exe"
+        ],
+        "processes": [
+          "reg.exe"
+        ],
+        "hosts": [
+          "vnevado-win10e.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": []
+      },
+      "supporting_evidence": [
+        "E0067",
+        "E0069"
+      ],
+      "confidence": "high"
+    },
+    {
+      "step_id": "S8",
+      "order": 8,
+      "attack_step": "Discover application windows",
+      "step_description": "Defender reported application-window discovery on vnevado-win11a, associating nathans and PowerShell. The graph timestamp is 15:49:16.784267 UTC, while the corresponding CSV alert time is 15:49:51.008675 UTC. The discovery expression and its exact timing relative to the related encoded command are unresolved.",
+      "tactic": "Discovery",
+      "technique_id": "T1010",
+      "technique_name": "Application Window Discovery",
+      "entities": {
+        "files": [],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win11a.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "nathans"
+        ]
+      },
+      "supporting_evidence": [
+        "E0072",
+        "E0081",
+        "E0076"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S9",
+      "order": 9,
+      "attack_step": "Execute encoded PowerShell",
+      "step_description": "Related graph entities identify PowerShell PID 4656 created at 15:49:41.4025245 UTC with -executionpolicy bypass -encodedCommand. CSV evidence exposes a truncated Base64 expression; its complete behavior is unavailable.",
+      "tactic": "Execution",
+      "technique_id": "T1059.001",
+      "technique_name": "PowerShell",
+      "entities": {
+        "files": [],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win11a.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "nathans"
+        ]
+      },
+      "supporting_evidence": [
+        "E0078",
+        "E0072"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S10",
+      "order": 10,
+      "attack_step": "Perform the earlier process injection",
+      "step_description": "At 15:49:42.990638 UTC, Defender reported abnormal process injection on vnevado-win11a, associating nathans and PowerShell PID 4656. Injection direction, target process, and mechanism are unresolved.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1055",
+      "technique_name": "Process Injection",
+      "entities": {
+        "files": [],
+        "processes": [
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win11a.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "nathans"
+        ]
+      },
+      "supporting_evidence": [
+        "E0074"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S11",
+      "order": 11,
+      "attack_step": "Perform the later process injection",
+      "step_description": "At 15:49:51.931778 UTC, Defender reported another injection observation on vnevado-win11a. Related evidence associates Notepad.exe and a WinATP-Intro-Fileless.txt URL. Another alert at the identical timestamp references the same process context and is treated as a duplicate observation. Injection direction and payload retrieval are not established.",
+      "tactic": "Defense Evasion",
+      "technique_id": "T1055",
+      "technique_name": "Process Injection",
+      "entities": {
+        "files": [],
+        "processes": [
+          "Notepad.exe",
+          "powershell.exe"
+        ],
+        "hosts": [
+          "vnevado-win11a.vnevado.alpineskihouse.co"
+        ],
+        "urls": [
+          "https://wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/WinATP-Intro-Fileless.txt"
+        ],
+        "accounts": [
+          "nathans"
+        ]
+      },
+      "supporting_evidence": [
+        "E0087",
+        "E0093",
+        "E0090",
+        "E0101"
+      ],
+      "confidence": "medium"
+    },
+    {
+      "step_id": "S12",
+      "order": 12,
+      "attack_step": "Exhibit unexpected argumentless-process behavior",
+      "step_description": "At 15:49:52.034147 UTC, Defender reported unexpected behavior by a process launched without command-line arguments on vnevado-win11a. The graph references a process identifier beginning with 8932, also present in the preceding injection context. The concrete behavior is not exposed, so neither a network connection nor a specific additional technique can be established.",
+      "tactic": "UNKNOWN",
+      "technique_id": "UNKNOWN",
+      "technique_name": "UNKNOWN",
+      "entities": {
+        "files": [],
+        "processes": [
+          "PID 8932"
+        ],
+        "hosts": [
+          "vnevado-win11a.vnevado.alpineskihouse.co"
+        ],
+        "urls": [],
+        "accounts": [
+          "nathans"
+        ]
+      },
+      "supporting_evidence": [
+        "E0102",
+        "E0104"
+      ],
+      "confidence": "low"
+    }
+  ],
+  "causal_edges": [
+    {
+      "source": "S1",
+      "target": "S2",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0001",
+        "E0008"
+      ]
+    },
+    {
+      "source": "S2",
+      "target": "S3",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0009",
+        "E0013",
+        "E0022"
+      ]
+    },
+    {
+      "source": "S3",
+      "target": "S4",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0022",
+        "E0041"
+      ]
+    },
+    {
+      "source": "S4",
+      "target": "S5",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0041",
+        "E0050"
+      ]
+    },
+    {
+      "source": "S5",
+      "target": "S6",
+      "relation": "enables",
+      "supporting_evidence": [
+        "E0050",
+        "E0059"
+      ]
+    },
+    {
+      "source": "S6",
+      "target": "S7",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0059",
+        "E0067"
+      ]
+    },
+    {
+      "source": "S9",
+      "target": "S10",
+      "relation": "same_session_sequence",
+      "supporting_evidence": [
+        "E0072",
+        "E0074"
+      ]
+    },
+    {
+      "source": "S10",
+      "target": "S11",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0074",
+        "E0087"
+      ]
+    },
+    {
+      "source": "S11",
+      "target": "S12",
+      "relation": "temporal_after",
+      "supporting_evidence": [
+        "E0087",
+        "E0102"
+      ]
+    }
+  ],
+  "metadata": {
+    "system": "AGENTIC_ECRAG",
+    "agentic": true,
+    "controller_version": "agentic_reconstruction_v3",
+    "working_memory_mode": "structured_attack_chain",
+    "memory_compression": "on",
+    "memory_token_budget": 12000,
+    "memory_budget_note": {
+      "enabled": true,
+      "memory_compression": "on",
+      "memory_token_budget": 12000,
+      "approx_tokens_used": 11942,
+      "raw_observation_tokens_estimate": 54777,
+      "dedup_savings_tokens_estimate": 42835,
+      "clipped_observation_count": 14,
+      "query_history_count": 14,
+      "unique_evidence_count": 95,
+      "full_card_count": 32,
+      "summarized_card_count": 40,
+      "omitted_card_count": 23
+    },
+    "oracle_mode": "none",
+    "agent_method": "reflection",
+    "action_mode": "typed",
+    "investigation_memory": true,
+    "support_audit": true,
+    "support_audit_note": {
+      "observed_evidence_count": 95,
+      "chain_status": "has_chain",
+      "missing_chain_with_observed_evidence": false,
+      "cited_observed_evidence_count": 30,
+      "unused_observed_evidence_count": 65,
+      "steps": [
+        {
+          "step_id": "S1",
+          "order": 1,
+          "claim": "Query directory information through LDAP",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0003",
+            "E0001",
+            "E0002"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S2",
+          "order": 2,
+          "claim": "Execute a suspicious PowerShell expression",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0009",
+            "E0008",
+            "E0007"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S3",
+          "order": 3,
+          "claim": "Drop WinATP-Intro-Backdoor.exe",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0022",
+            "E0013",
+            "E0019"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S4",
+          "order": 4,
+          "claim": "Create scheduled task Yrei",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0041",
+            "E0044",
+            "E0036"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S5",
+          "order": 5,
+          "claim": "Run scheduled task Yrei",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0050",
+            "E0037",
+            "E0036"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S6",
+          "order": 6,
+          "claim": "Launch the scheduled backdoor",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0059",
+            "E0060",
+            "E0063"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S7",
+          "order": 7,
+          "claim": "Configure RunOnce persistence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0067",
+            "E0069"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S8",
+          "order": 8,
+          "claim": "Discover application windows",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0072",
+            "E0081",
+            "E0076"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S9",
+          "order": 9,
+          "claim": "Execute encoded PowerShell",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0078",
+            "E0072"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S10",
+          "order": 10,
+          "claim": "Perform the earlier process injection",
+          "support_status": "weak_single_evidence",
+          "supporting_evidence": [
+            "E0074"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S11",
+          "order": 11,
+          "claim": "Perform the later process injection",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0087",
+            "E0093",
+            "E0090",
+            "E0101"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "step_id": "S12",
+          "order": 12,
+          "claim": "Exhibit unexpected argumentless-process behavior",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0102",
+            "E0104"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "edges": [
+        {
+          "source": "S1",
+          "target": "S2",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0001",
+            "E0008"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S2",
+          "target": "S3",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0009",
+            "E0013",
+            "E0022"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S3",
+          "target": "S4",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0022",
+            "E0041"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S4",
+          "target": "S5",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0041",
+            "E0050"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S5",
+          "target": "S6",
+          "relation": "enables",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0050",
+            "E0059"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S6",
+          "target": "S7",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0059",
+            "E0067"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S9",
+          "target": "S10",
+          "relation": "same_session_sequence",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0072",
+            "E0074"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S10",
+          "target": "S11",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0074",
+            "E0087"
+          ],
+          "unobserved_evidence": []
+        },
+        {
+          "source": "S11",
+          "target": "S12",
+          "relation": "temporal_after",
+          "support_status": "supported",
+          "supporting_evidence": [
+            "E0087",
+            "E0102"
+          ],
+          "unobserved_evidence": []
+        }
+      ],
+      "unsupported_step_count": 0
+    },
+    "investigation_memory_note": {
+      "entity_memory": {
+        "hosts": [],
+        "accounts": [
+          {
+            "value": "User",
+            "evidence_ids": [
+              "E0007",
+              "E0015",
+              "E0020",
+              "E0023",
+              "E0036",
+              "E0043",
+              "E0048",
+              "E0057"
+            ],
+            "count": 12
+          },
+          {
+            "value": "root",
+            "evidence_ids": [
+              "E0002",
+              "E0004",
+              "E0032"
+            ],
+            "count": 3
+          }
+        ],
+        "files": [
+          {
+            "value": "WinATP-Intro-Fileless.txt",
+            "evidence_ids": [
+              "E0090",
+              "E0094"
+            ],
+            "count": 2
+          },
+          {
+            "value": "winatp-intro-fileless.txt",
+            "evidence_ids": [
+              "E0087"
+            ],
+            "count": 1
+          }
+        ],
+        "processes": [],
+        "urls": [],
+        "ips": [
+          {
+            "value": "72.5.72.208",
+            "evidence_ids": [
+              "E0005",
+              "E0012",
+              "E0014",
+              "E0017",
+              "E0031",
+              "E0038",
+              "E0072",
+              "E0074"
+            ],
+            "count": 16
+          },
+          {
+            "value": "210.15.83.119",
+            "evidence_ids": [
+              "E0008",
+              "E0011",
+              "E0019",
+              "E0039"
+            ],
+            "count": 4
+          },
+          {
+            "value": "168.38.50.3",
+            "evidence_ids": [
+              "E0088",
+              "E0099"
+            ],
+            "count": 2
+          },
+          {
+            "value": "202.183.149.174",
+            "evidence_ids": [
+              "E0102"
+            ],
+            "count": 1
+          }
+        ],
+        "ports": [],
+        "paths": [
+          {
+            "value": "/TN",
+            "evidence_ids": [
+              "E0034",
+              "E0040",
+              "E0041",
+              "E0050",
+              "E0062"
+            ],
+            "count": 5
+          },
+          {
+            "value": "/F",
+            "evidence_ids": [
+              "E0034",
+              "E0040",
+              "E0041",
+              "E0062"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/SC",
+            "evidence_ids": [
+              "E0034",
+              "E0040",
+              "E0041",
+              "E0062"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/ST",
+            "evidence_ids": [
+              "E0034",
+              "E0040",
+              "E0041",
+              "E0062"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/TR",
+            "evidence_ids": [
+              "E0034",
+              "E0040",
+              "E0041",
+              "E0062"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/create",
+            "evidence_ids": [
+              "E0034",
+              "E0040",
+              "E0041",
+              "E0062"
+            ],
+            "count": 4
+          },
+          {
+            "value": "//wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/WinATP-Intro-Fileless.txt",
+            "evidence_ids": [
+              "E0090",
+              "E0094"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/Block",
+            "evidence_ids": [
+              "E0073",
+              "E0105"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/d",
+            "evidence_ids": [
+              "E0066",
+              "E0067"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/f",
+            "evidence_ids": [
+              "E0066",
+              "E0067"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/t",
+            "evidence_ids": [
+              "E0066",
+              "E0067"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/v",
+            "evidence_ids": [
+              "E0066",
+              "E0067"
+            ],
+            "count": 2
+          }
+        ],
+        "endpoints": [
+          {
+            "value": "/TN",
+            "evidence_ids": [
+              "E0034",
+              "E0040",
+              "E0041",
+              "E0050",
+              "E0062"
+            ],
+            "count": 5
+          },
+          {
+            "value": "/F",
+            "evidence_ids": [
+              "E0034",
+              "E0040",
+              "E0041",
+              "E0062"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/SC",
+            "evidence_ids": [
+              "E0034",
+              "E0040",
+              "E0041",
+              "E0062"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/ST",
+            "evidence_ids": [
+              "E0034",
+              "E0040",
+              "E0041",
+              "E0062"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/TR",
+            "evidence_ids": [
+              "E0034",
+              "E0040",
+              "E0041",
+              "E0062"
+            ],
+            "count": 4
+          },
+          {
+            "value": "/create",
+            "evidence_ids": [
+              "E0034",
+              "E0040",
+              "E0041",
+              "E0062"
+            ],
+            "count": 4
+          },
+          {
+            "value": "//wcdstaticfilesprdeus.blob.core.windows.net/wcdstaticfiles/WinATP-Intro-Fileless.txt",
+            "evidence_ids": [
+              "E0090",
+              "E0094"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/Block",
+            "evidence_ids": [
+              "E0073",
+              "E0105"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/d",
+            "evidence_ids": [
+              "E0066",
+              "E0067"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/f",
+            "evidence_ids": [
+              "E0066",
+              "E0067"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/t",
+            "evidence_ids": [
+              "E0066",
+              "E0067"
+            ],
+            "count": 2
+          },
+          {
+            "value": "/v",
+            "evidence_ids": [
+              "E0066",
+              "E0067"
+            ],
+            "count": 2
+          }
+        ],
+        "syscalls": []
+      },
+      "timeline": [
+        {
+          "evidence_id": "E0082",
+          "timestamp": "2024-06-26 15:49:51.202462+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0083",
+          "timestamp": "2024-06-26 15:49:51.202462+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0084",
+          "timestamp": "2024-06-26 15:49:51.202462+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0085",
+          "timestamp": "2024-06-26 15:49:51.202462+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0086",
+          "timestamp": "2024-06-26 15:49:51.202462+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0087",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0088",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0089",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0090",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0091",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0092",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0093",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0094",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0095",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0096",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0097",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0098",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0099",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0100",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0101",
+          "timestamp": "2024-06-26 15:49:51.931778+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0102",
+          "timestamp": "2024-06-26 15:49:52.034147+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_security_alert_graph",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0104",
+          "timestamp": "2024-06-26 15:49:52.034147+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertInfo",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0105",
+          "timestamp": "2024-06-26 15:51:36.463333+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:SecurityIncident",
+          "summary": ""
+        },
+        {
+          "evidence_id": "E0112",
+          "timestamp": "2024-06-26 16:13:56.115283+00:00",
+          "card_type": "log_observation",
+          "source_type": "excytin_csv:AlertEvidence",
+          "summary": ""
+        }
+      ],
+      "hypothesis_memory": [
+        {
+          "step_id": "S1",
+          "claim": "Query directory information through LDAP",
+          "status": "supported",
+          "evidence_ids": [
+            "E0003",
+            "E0001",
+            "E0002"
+          ]
+        },
+        {
+          "step_id": "S2",
+          "claim": "Execute a suspicious PowerShell expression",
+          "status": "supported",
+          "evidence_ids": [
+            "E0009",
+            "E0008",
+            "E0007"
+          ]
+        },
+        {
+          "step_id": "S3",
+          "claim": "Drop WinATP-Intro-Backdoor.exe",
+          "status": "supported",
+          "evidence_ids": [
+            "E0022",
+            "E0013",
+            "E0019"
+          ]
+        },
+        {
+          "step_id": "S4",
+          "claim": "Create scheduled task Yrei",
+          "status": "supported",
+          "evidence_ids": [
+            "E0041",
+            "E0044",
+            "E0036"
+          ]
+        },
+        {
+          "step_id": "S5",
+          "claim": "Run scheduled task Yrei",
+          "status": "supported",
+          "evidence_ids": [
+            "E0050",
+            "E0037",
+            "E0036"
+          ]
+        },
+        {
+          "step_id": "S6",
+          "claim": "Launch the scheduled backdoor",
+          "status": "supported",
+          "evidence_ids": [
+            "E0059",
+            "E0060",
+            "E0063"
+          ]
+        },
+        {
+          "step_id": "S7",
+          "claim": "Configure RunOnce persistence",
+          "status": "supported",
+          "evidence_ids": [
+            "E0067",
+            "E0069"
+          ]
+        },
+        {
+          "step_id": "S8",
+          "claim": "Discover application windows",
+          "status": "supported",
+          "evidence_ids": [
+            "E0072",
+            "E0081",
+            "E0076"
+          ]
+        },
+        {
+          "step_id": "S9",
+          "claim": "Execute encoded PowerShell",
+          "status": "supported",
+          "evidence_ids": [
+            "E0078",
+            "E0072"
+          ]
+        },
+        {
+          "step_id": "S10",
+          "claim": "Perform the earlier process injection",
+          "status": "weak_single_evidence",
+          "evidence_ids": [
+            "E0074"
+          ]
+        },
+        {
+          "step_id": "S11",
+          "claim": "Perform the later process injection",
+          "status": "supported",
+          "evidence_ids": [
+            "E0087",
+            "E0093",
+            "E0090",
+            "E0101"
+          ]
+        },
+        {
+          "step_id": "S12",
+          "claim": "Exhibit unexpected argumentless-process behavior",
+          "status": "supported",
+          "evidence_ids": [
+            "E0102",
+            "E0104"
+          ]
+        }
+      ],
+      "open_questions": [
+        "Look for corroborating evidence for S10: Perform the earlier process injection"
+      ]
+    },
+    "grounding_check": true,
+    "grounding_check_note": {
+      "enabled": true,
+      "observed_evidence_count": 95,
+      "removed_step_ids": [],
+      "removed_step_count": 0,
+      "removed_edge_count": 0,
+      "filtered_evidence_count": 0
+    },
+    "retrieval_kernel": "ECRAG",
+    "planner": "llm",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "temperature": 0.0,
+    "num_predict": null,
+    "max_tokens": null,
+    "num_ctx": null,
+    "thinking": null,
+    "reasoning_effort": null,
+    "response_format": null,
+    "system_wrapper": null,
+    "system_wrapper_present": null,
+    "model_digest": null,
+    "model_quant": null,
+    "prompt_token": null,
+    "output_token": null,
+    "prompt_tokens_total": null,
+    "output_tokens_total": null,
+    "total_tokens_total": null,
+    "prompt_tokens_max": null,
+    "output_tokens_max": null,
+    "prompt_tokens_last": null,
+    "output_tokens_last": null,
+    "finish_reason": null,
+    "finish_reasons": [],
+    "model_call_telemetry": [
+      {
+        "prompt_chars": 20328,
+        "output_chars": 656
+      },
+      {
+        "prompt_chars": 23258,
+        "output_chars": 2015
+      },
+      {
+        "prompt_chars": 27856,
+        "output_chars": 2822
+      },
+      {
+        "prompt_chars": 33486,
+        "output_chars": 3495
+      },
+      {
+        "prompt_chars": 40570,
+        "output_chars": 4091
+      },
+      {
+        "prompt_chars": 49143,
+        "output_chars": 4222
+      },
+      {
+        "prompt_chars": 54980,
+        "output_chars": 4872
+      },
+      {
+        "prompt_chars": 60942,
+        "output_chars": 5241
+      },
+      {
+        "prompt_chars": 68113,
+        "output_chars": 4906
+      },
+      {
+        "prompt_chars": 55475,
+        "output_chars": 5089
+      },
+      {
+        "prompt_chars": 71373,
+        "output_chars": 7845
+      },
+      {
+        "prompt_chars": 80991,
+        "output_chars": 9565
+      },
+      {
+        "prompt_chars": 93038,
+        "output_chars": 11159
+      },
+      {
+        "prompt_chars": 96947,
+        "output_chars": 11597
+      },
+      {
+        "prompt_chars": 96730,
+        "output_chars": 11616
+      },
+      {
+        "prompt_chars": 76777,
+        "output_chars": 15277
+      }
+    ],
+    "max_turns": 15,
+    "turns_used": 15,
+    "actual_turn_count": 15,
+    "turn_event_count": 15,
+    "query_count": 14,
+    "observed_evidence_count": 95,
+    "action_type_counts": {
+      "query_evidence": 13,
+      "inspect_evidence": 1,
+      "submit": 1
+    },
+    "model_call_count": 16,
+    "model_call_phase_counts": {
+      "controller": 15,
+      "reflection": 1
+    },
+    "controller_call_count": 15,
+    "json_repair_call_count": 0,
+    "json_repair_success_count": 0,
+    "json_repair_event_count": 0,
+    "json_repair_attempts": 0,
+    "json_repair_success": false,
+    "json_salvage_count": 0,
+    "json_repair_events": [],
+    "reflection_call_count": 1,
+    "synthesis_call_count": 0,
+    "forced_synthesis_call_count": 0,
+    "synthesis_fallback_count": 0,
+    "synthesis_success": false,
+    "synthesis_success_count": 0,
+    "synthesis_events": [],
+    "termination_reason": "max_turns",
+    "give_up": false,
+    "early_stop_triggered": false,
+    "early_stop_count": 0,
+    "no_new_evidence_stop_count": 0,
+    "no_new_evidence_patience": 3,
+    "no_new_evidence_streak": 0,
+    "support_gate_attempt_count": 0,
+    "support_gate_block_count": 0,
+    "support_gate_repair_count": 0,
+    "support_gate_unresolved_count": 0,
+    "support_gate_repair_queries": [],
+    "support_gate_events": [],
+    "top_k_per_query": 32,
+    "unobserved_explicit_id_request_count": 1,
+    "blocked_unobserved_explicit_id_count": 14,
+    "empty_result_fallback_count": 0,
+    "empty_result_fallback_success_count": 0,
+    "stream": {
+      "enabled": true,
+      "window_size": 11,
+      "windows_total": 14,
+      "windows_delivered": 14,
+      "cards_total": 112,
+      "cards_arrived": 112,
+      "coverage_at_submit": 1.0,
+      "stream_exhausted": true,
+      "order_source": "precomputed",
+      "source_offsets_sec": {
+        "external_sources/excytin-bench/data.zip!data/csv_files/incident_38/AlertEvidence.csv": 0.0,
+        "external_sources/excytin-bench/data.zip!data/csv_files/incident_38/AlertInfo.csv": 0.0,
+        "external_sources/excytin-bench/data.zip!data/csv_files/incident_38/SecurityIncident.csv": 0.0,
+        "external_sources/SecRL/secgym/qagen/graph_files/incident_38.graphml#node=0": 0.0,
+        "external_sources/SecRL/secgym/qagen/graph_files/incident_38.graphml#node=14": 0.0,
+        "external_sources/SecRL/secgym/qagen/graph_files/incident_38.graphml#node=10": 0.0,
+        "external_sources/SecRL/secgym/qagen/graph_files/incident_38.graphml#node=15": 0.0
+      },
+      "stream_windows_config": 12,
+      "stream_window_cap": 32,
+      "schedule": "phased",
+      "visibility": "search",
+      "window_sizes": [
+        3,
+        3,
+        3,
+        7,
+        7,
+        7,
+        7,
+        10,
+        10,
+        11,
+        11,
+        11,
+        11,
+        11
+      ],
+      "stream_phases": "3,4,7",
+      "stream_phase_weights": "1,2,3"
+    },
+    "prompt_profile": "visible_anchor",
+    "benchmark_case_id": "excytin-incident-38.alert-evidence",
+    "incident_id": "excytin-incident-38.alert-evidence",
+    "dataset": "excytin",
+    "source_dataset": "ExCyTIn-Bench/SecRL",
+    "source_incident_id": "incident_38",
+    "native_profile": "alert-evidence",
+    "noise_tier": "noisy",
+    "length_bucket": "S",
+    "length_bucket_label": "short",
+    "step_unit": "alert-node",
+    "retrieval_note": {
+      "mode": "agentic_observed_evidence",
+      "retrieval_kernel": "ECRAG",
+      "selected_evidence_ids": [
+        "E0001",
+        "E0002",
+        "E0003",
+        "E0004",
+        "E0005",
+        "E0006",
+        "E0007",
+        "E0008",
+        "E0009",
+        "E0011",
+        "E0012",
+        "E0013",
+        "E0014",
+        "E0015",
+        "E0016",
+        "E0010",
+        "E0017",
+        "E0018",
+        "E0019",
+        "E0020",
+        "E0021",
+        "E0022",
+        "E0023",
+        "E0024",
+        "E0025",
+        "E0029",
+        "E0030",
+        "E0026",
+        "E0027",
+        "E0028",
+        "E0031",
+        "E0032",
+        "E0033",
+        "E0034",
+        "E0035",
+        "E0037",
+        "E0036",
+        "E0039",
+        "E0040",
+        "E0041",
+        "E0042",
+        "E0043",
+        "E0044",
+        "E0038",
+        "E0050",
+        "E0059",
+        "E0060",
+        "E0062",
+        "E0063",
+        "E0066",
+        "E0067",
+        "E0046",
+        "E0064",
+        "E0065",
+        "E0072",
+        "E0074",
+        "E0048",
+        "E0049",
+        "E0053",
+        "E0058",
+        "E0076",
+        "E0069",
+        "E0087",
+        "E0054",
+        "E0057",
+        "E0077",
+        "E0078",
+        "E0079",
+        "E0080",
+        "E0082",
+        "E0083",
+        "E0084",
+        "E0085",
+        "E0086",
+        "E0088",
+        "E0089",
+        "E0090",
+        "E0081",
+        "E0070",
+        "E0091",
+        "E0092",
+        "E0093",
+        "E0094",
+        "E0095",
+        "E0097",
+        "E0100",
+        "E0101",
+        "E0102",
+        "E0096",
+        "E0098",
+        "E0099",
+        "E0112",
+        "E0073",
+        "E0104",
+        "E0105"
+      ],
+      "n_selected": 95,
+      "per_turn": [
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0001",
+            "E0002",
+            "E0003"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0002",
+              "score": 0.9637
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 0.4724
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.4693
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find all arrived security alerts and associated telemetry, with evidence IDs, alert descriptions, timestamps, affected hosts, accounts, processes, and network entities.",
+          "cleaned_query_intent": "Find all arrived security alerts and associated telemetry, with evidence IDs, alert descriptions, timestamps, affected hosts, accounts, processes, and network entities."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0001",
+            "E0002",
+            "E0004",
+            "E0005",
+            "E0006"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0005",
+              "score": 1.4952
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 1.462
+            },
+            {
+              "evidence_id": "E0006",
+              "score": 1.4019
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 1.1168
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.6592
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve newly arrived evidence E0004 through E0006 and any subsequent alerts or telemetry related to vnevado-win10e.vnevado.alpineskihouse.co, WINWORD.EXE, or RS4_WinATP-Intro-Invoice.docm, with full alert titles and entity details.",
+          "cleaned_query_intent": "Retrieve newly arrived evidence E0004 through E0006 and any subsequent alerts or telemetry related to vnevado-win10e.vnevado.alpineskihouse.co, WINWORD.EXE, or RS4_WinATP-Intro-Invoice.docm, with full alert titles and entity details."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0001",
+            "E0002",
+            "E0004",
+            "E0005",
+            "E0006",
+            "E0007",
+            "E0008",
+            "E0009",
+            "E0003"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0005",
+              "score": 1.7777
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 1.626
+            },
+            {
+              "evidence_id": "E0008",
+              "score": 1.5674
+            },
+            {
+              "evidence_id": "E0006",
+              "score": 1.5351
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 1.5044
+            },
+            {
+              "evidence_id": "E0009",
+              "score": 1.47
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 0.943
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 0.564
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.5055
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve new evidence E0007 through E0009 with full fields, especially the impacted host and AlertInfo for suspicious PowerShell download or encoded command execution and any subsequent alert.",
+          "cleaned_query_intent": "Retrieve new evidence E0007 through E0009 with full fields, especially the impacted host and AlertInfo for suspicious PowerShell download or encoded command execution and any subsequent alert."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0001",
+            "E0002",
+            "E0004",
+            "E0005",
+            "E0006",
+            "E0007",
+            "E0008",
+            "E0009",
+            "E0011",
+            "E0012",
+            "E0013",
+            "E0014",
+            "E0015",
+            "E0016",
+            "E0003",
+            "E0010"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0014",
+              "score": 1.5243
+            },
+            {
+              "evidence_id": "E0012",
+              "score": 1.5041
+            },
+            {
+              "evidence_id": "E0005",
+              "score": 1.4857
+            },
+            {
+              "evidence_id": "E0009",
+              "score": 1.4477
+            },
+            {
+              "evidence_id": "E0013",
+              "score": 1.4441
+            },
+            {
+              "evidence_id": "E0010",
+              "score": 1.3213
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 1.3088
+            },
+            {
+              "evidence_id": "E0006",
+              "score": 1.2352
+            },
+            {
+              "evidence_id": "E0008",
+              "score": 1.2321
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 1.2316
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 1.2316
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 1.2294
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 1.2288
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 0.9104
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.4076
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 0.4076
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve newly arrived cards E0010 through E0016 with full available fields, alert titles, timestamps, commands, files, accounts, and hosts; seek subsequent activity and the remainder of the PowerShell command assembling fileBase64Prefix.",
+          "cleaned_query_intent": "Retrieve newly arrived cards E0010 through E0016 with full available fields, alert titles, timestamps, commands, files, accounts, and hosts; seek subsequent activity and the remainder of the PowerShell command assembling fileBase64Prefix."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0004",
+            "E0005",
+            "E0006",
+            "E0007",
+            "E0008",
+            "E0009",
+            "E0011",
+            "E0012",
+            "E0013",
+            "E0014",
+            "E0015",
+            "E0016",
+            "E0017",
+            "E0018",
+            "E0019",
+            "E0020",
+            "E0021",
+            "E0022",
+            "E0023",
+            "E0010"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0017",
+              "score": 1.6599
+            },
+            {
+              "evidence_id": "E0012",
+              "score": 1.6407
+            },
+            {
+              "evidence_id": "E0014",
+              "score": 1.6406
+            },
+            {
+              "evidence_id": "E0023",
+              "score": 1.4439
+            },
+            {
+              "evidence_id": "E0005",
+              "score": 1.4362
+            },
+            {
+              "evidence_id": "E0022",
+              "score": 1.3908
+            },
+            {
+              "evidence_id": "E0020",
+              "score": 1.3811
+            },
+            {
+              "evidence_id": "E0019",
+              "score": 1.3803
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 1.3543
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 1.3398
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 1.3372
+            },
+            {
+              "evidence_id": "E0013",
+              "score": 1.3059
+            },
+            {
+              "evidence_id": "E0021",
+              "score": 1.2973
+            },
+            {
+              "evidence_id": "E0018",
+              "score": 1.2727
+            },
+            {
+              "evidence_id": "E0010",
+              "score": 1.1885
+            },
+            {
+              "evidence_id": "E0006",
+              "score": 1.1855
+            },
+            {
+              "evidence_id": "E0008",
+              "score": 1.1851
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 1.1836
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 1.1824
+            },
+            {
+              "evidence_id": "E0009",
+              "score": 1.1813
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve newly arrived evidence E0017 through E0023 with full fields, especially alert IDs dabd0893d4-733c-4e68-9b73-3a7628c596ba_1, dad8e7dd5b-215e-4085-8b21-fd7a0d2ca185_1, and da80e6cf3a-51f9-4e0b-9667-a106f01102f0_1; identify dropped filenames, distinct PowerShell commands, affected hosts, and subsequent activity.",
+          "cleaned_query_intent": "Retrieve newly arrived evidence E0017 through E0023 with full fields, especially alert IDs dabd0893d4-733c-4e68-9b73-3a7628c596ba_1, dad8e7dd5b-215e-4085-8b21-fd7a0d2ca185_1, and da80e6cf3a-51f9-4e0b-9667-a106f01102f0_1; identify dropped filenames, distinct PowerShell commands, affected hosts, and subsequent activity."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0001",
+            "E0002",
+            "E0004",
+            "E0005",
+            "E0006",
+            "E0007",
+            "E0008",
+            "E0009",
+            "E0011",
+            "E0012",
+            "E0013",
+            "E0014",
+            "E0015",
+            "E0016",
+            "E0017",
+            "E0018",
+            "E0019",
+            "E0020",
+            "E0021",
+            "E0022",
+            "E0023",
+            "E0024",
+            "E0025",
+            "E0029",
+            "E0030",
+            "E0003",
+            "E0010",
+            "E0026",
+            "E0027",
+            "E0028"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0014",
+              "score": 1.615
+            },
+            {
+              "evidence_id": "E0024",
+              "score": 1.4618
+            },
+            {
+              "evidence_id": "E0017",
+              "score": 1.4465
+            },
+            {
+              "evidence_id": "E0005",
+              "score": 1.4458
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 1.4146
+            },
+            {
+              "evidence_id": "E0012",
+              "score": 1.4026
+            },
+            {
+              "evidence_id": "E0028",
+              "score": 1.3955
+            },
+            {
+              "evidence_id": "E0022",
+              "score": 1.3688
+            },
+            {
+              "evidence_id": "E0023",
+              "score": 1.3606
+            },
+            {
+              "evidence_id": "E0021",
+              "score": 1.2854
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 1.2675
+            },
+            {
+              "evidence_id": "E0018",
+              "score": 1.2302
+            },
+            {
+              "evidence_id": "E0009",
+              "score": 1.2297
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 1.2116
+            },
+            {
+              "evidence_id": "E0006",
+              "score": 1.2091
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 1.2005
+            },
+            {
+              "evidence_id": "E0010",
+              "score": 1.1992
+            },
+            {
+              "evidence_id": "E0013",
+              "score": 1.1978
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 1.1949
+            },
+            {
+              "evidence_id": "E0008",
+              "score": 1.1941
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 1.1936
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 1.1928
+            },
+            {
+              "evidence_id": "E0025",
+              "score": 1.1674
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.1649
+            },
+            {
+              "evidence_id": "E0027",
+              "score": 1.153
+            },
+            {
+              "evidence_id": "E0020",
+              "score": 1.1526
+            },
+            {
+              "evidence_id": "E0019",
+              "score": 1.1525
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 0.9721
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 0.4022
+            },
+            {
+              "evidence_id": "E0001",
+              "score": 0.4022
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve newly arrived cards E0024 through E0030 with full fields, especially alert descriptions, process commands, parent processes, and activity involving WinATP-Intro-Backdoor.exe or alert dad8e7dd5b-215e-4085-8b21-fd7a0d2ca185_1.",
+          "cleaned_query_intent": "Retrieve newly arrived cards E0024 through E0030 with full fields, especially alert descriptions, process commands, parent processes, and activity involving WinATP-Intro-Backdoor.exe or alert dad8e7dd5b-215e-4085-8b21-fd7a0d2ca185_1."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0002",
+            "E0004",
+            "E0005",
+            "E0006",
+            "E0007",
+            "E0008",
+            "E0009",
+            "E0011",
+            "E0013",
+            "E0014",
+            "E0015",
+            "E0016",
+            "E0017",
+            "E0018",
+            "E0021",
+            "E0022",
+            "E0023",
+            "E0024",
+            "E0025",
+            "E0029",
+            "E0030",
+            "E0031",
+            "E0032",
+            "E0033",
+            "E0034",
+            "E0035",
+            "E0037",
+            "E0003",
+            "E0010",
+            "E0026",
+            "E0027",
+            "E0028"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0034",
+              "score": 1.6794
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.6693
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 1.5472
+            },
+            {
+              "evidence_id": "E0017",
+              "score": 1.5249
+            },
+            {
+              "evidence_id": "E0005",
+              "score": 1.5232
+            },
+            {
+              "evidence_id": "E0014",
+              "score": 1.4831
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 1.4049
+            },
+            {
+              "evidence_id": "E0022",
+              "score": 1.3809
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.3756
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 1.3657
+            },
+            {
+              "evidence_id": "E0010",
+              "score": 1.3576
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 1.3287
+            },
+            {
+              "evidence_id": "E0028",
+              "score": 1.3213
+            },
+            {
+              "evidence_id": "E0033",
+              "score": 1.3096
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 1.2886
+            },
+            {
+              "evidence_id": "E0018",
+              "score": 1.2883
+            },
+            {
+              "evidence_id": "E0009",
+              "score": 1.2874
+            },
+            {
+              "evidence_id": "E0006",
+              "score": 1.2843
+            },
+            {
+              "evidence_id": "E0027",
+              "score": 1.2717
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 1.2704
+            },
+            {
+              "evidence_id": "E0008",
+              "score": 1.2686
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 1.2671
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 1.2649
+            },
+            {
+              "evidence_id": "E0024",
+              "score": 1.2346
+            },
+            {
+              "evidence_id": "E0021",
+              "score": 1.2313
+            },
+            {
+              "evidence_id": "E0023",
+              "score": 1.2275
+            },
+            {
+              "evidence_id": "E0013",
+              "score": 1.225
+            },
+            {
+              "evidence_id": "E0025",
+              "score": 1.2022
+            },
+            {
+              "evidence_id": "E0035",
+              "score": 1.1973
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 0.9641
+            },
+            {
+              "evidence_id": "E0037",
+              "score": 0.4764
+            },
+            {
+              "evidence_id": "E0003",
+              "score": 0.4717
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve newly arrived evidence E0031 through E0037 with full available fields, especially process commands and AlertInfo for daef7ca756-0a38-4d5c-b75f-05c6aada0e7f_1. Find subsequent execution of WinATP-Intro-Backdoor.exe or any distinct PowerShell expression.",
+          "cleaned_query_intent": "Retrieve newly arrived evidence E0031 through E0037 with full available fields, especially process commands and AlertInfo for daef7ca756-0a38-4d5c-b75f-05c6aada0e7f_1. Find subsequent execution of WinATP-Intro-Backdoor.exe or any distinct PowerShell expression."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0002",
+            "E0004",
+            "E0006",
+            "E0007",
+            "E0008",
+            "E0009",
+            "E0011",
+            "E0013",
+            "E0015",
+            "E0016",
+            "E0018",
+            "E0019",
+            "E0020",
+            "E0021",
+            "E0022",
+            "E0023",
+            "E0024",
+            "E0025",
+            "E0029",
+            "E0030",
+            "E0031",
+            "E0032",
+            "E0033",
+            "E0034",
+            "E0035",
+            "E0036",
+            "E0039",
+            "E0040",
+            "E0041",
+            "E0042",
+            "E0043",
+            "E0044"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0034",
+              "score": 1.6753
+            },
+            {
+              "evidence_id": "E0041",
+              "score": 1.5175
+            },
+            {
+              "evidence_id": "E0042",
+              "score": 1.5084
+            },
+            {
+              "evidence_id": "E0040",
+              "score": 1.4623
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.4
+            },
+            {
+              "evidence_id": "E0022",
+              "score": 1.373
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 1.3303
+            },
+            {
+              "evidence_id": "E0019",
+              "score": 1.2464
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 1.2416
+            },
+            {
+              "evidence_id": "E0008",
+              "score": 1.2365
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 1.2329
+            },
+            {
+              "evidence_id": "E0020",
+              "score": 1.2179
+            },
+            {
+              "evidence_id": "E0025",
+              "score": 1.2141
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 1.2124
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 1.2096
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 1.2078
+            },
+            {
+              "evidence_id": "E0024",
+              "score": 1.2059
+            },
+            {
+              "evidence_id": "E0013",
+              "score": 1.2059
+            },
+            {
+              "evidence_id": "E0006",
+              "score": 1.2051
+            },
+            {
+              "evidence_id": "E0035",
+              "score": 1.205
+            },
+            {
+              "evidence_id": "E0018",
+              "score": 1.2029
+            },
+            {
+              "evidence_id": "E0009",
+              "score": 1.2021
+            },
+            {
+              "evidence_id": "E0039",
+              "score": 1.1989
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 1.197
+            },
+            {
+              "evidence_id": "E0043",
+              "score": 1.1705
+            },
+            {
+              "evidence_id": "E0023",
+              "score": 1.1699
+            },
+            {
+              "evidence_id": "E0033",
+              "score": 1.1699
+            },
+            {
+              "evidence_id": "E0021",
+              "score": 1.1697
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.1629
+            },
+            {
+              "evidence_id": "E0036",
+              "score": 1.0368
+            },
+            {
+              "evidence_id": "E0002",
+              "score": 0.9352
+            },
+            {
+              "evidence_id": "E0044",
+              "score": 0.7942
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve newly arrived evidence E0038 through E0047 and missing E0036 with full available fields, especially scheduled task Yrei, schtasks.exe, WinATP-Intro-Backdoor.exe execution, and subsequent alerts on vnevado-win10e.",
+          "cleaned_query_intent": "Retrieve newly arrived evidence E0038 through E0047 and missing E0036 with full available fields, especially scheduled task Yrei, schtasks.exe, WinATP-Intro-Backdoor.exe execution, and subsequent alerts on vnevado-win10e."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "typed_inspect_evidence_blocked_unobserved_explicit_id",
+          "action_type": "inspect_evidence",
+          "selected_evidence_ids": [],
+          "explicit_evidence_ids": [
+            "E0038",
+            "E0045",
+            "E0046",
+            "E0047",
+            "E0048",
+            "E0049",
+            "E0050",
+            "E0051",
+            "E0052",
+            "E0053",
+            "E0054",
+            "E0055",
+            "E0056",
+            "E0057"
+          ],
+          "allowed_explicit_evidence_ids": [],
+          "blocked_unobserved_explicit_evidence_ids": [
+            "E0038",
+            "E0045",
+            "E0046",
+            "E0047",
+            "E0048",
+            "E0049",
+            "E0050",
+            "E0051",
+            "E0052",
+            "E0053",
+            "E0054",
+            "E0055",
+            "E0056",
+            "E0057"
+          ],
+          "unobserved_explicit_id_request_count": 1,
+          "blocked_unobserved_explicit_id_count": 14,
+          "explicit_id_policy": "explicit evidence IDs must already be observed before typed tools can inspect or pivot from them",
+          "original_query_intent": "Inspect full available fields for E0038 and E0045, E0046, E0047, E0048, E0049, E0050, E0051, E0052, E0053, E0054, E0055, E0056, E0057.",
+          "cleaned_query_intent": "Inspect full available fields for E0038 and E0045, E0046, E0047, E0048, E0049, E0050, E0051, E0052, E0053, E0054, E0055, E0056, E0057."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0011",
+            "E0015",
+            "E0016",
+            "E0017",
+            "E0022",
+            "E0029",
+            "E0030",
+            "E0031",
+            "E0032",
+            "E0034",
+            "E0036",
+            "E0038",
+            "E0039",
+            "E0040",
+            "E0041",
+            "E0042",
+            "E0043",
+            "E0050",
+            "E0059",
+            "E0060",
+            "E0062",
+            "E0063",
+            "E0066",
+            "E0067",
+            "E0010",
+            "E0026",
+            "E0027",
+            "E0028",
+            "E0044",
+            "E0046",
+            "E0064",
+            "E0065"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0034",
+              "score": 1.6772
+            },
+            {
+              "evidence_id": "E0042",
+              "score": 1.5946
+            },
+            {
+              "evidence_id": "E0031",
+              "score": 1.5887
+            },
+            {
+              "evidence_id": "E0017",
+              "score": 1.5787
+            },
+            {
+              "evidence_id": "E0059",
+              "score": 1.5229
+            },
+            {
+              "evidence_id": "E0063",
+              "score": 1.522
+            },
+            {
+              "evidence_id": "E0040",
+              "score": 1.4877
+            },
+            {
+              "evidence_id": "E0041",
+              "score": 1.4806
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 1.4648
+            },
+            {
+              "evidence_id": "E0046",
+              "score": 1.4224
+            },
+            {
+              "evidence_id": "E0062",
+              "score": 1.4095
+            },
+            {
+              "evidence_id": "E0067",
+              "score": 1.4079
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 1.4048
+            },
+            {
+              "evidence_id": "E0032",
+              "score": 1.3694
+            },
+            {
+              "evidence_id": "E0022",
+              "score": 1.3672
+            },
+            {
+              "evidence_id": "E0010",
+              "score": 1.3612
+            },
+            {
+              "evidence_id": "E0050",
+              "score": 1.3597
+            },
+            {
+              "evidence_id": "E0028",
+              "score": 1.3577
+            },
+            {
+              "evidence_id": "E0029",
+              "score": 1.3561
+            },
+            {
+              "evidence_id": "E0066",
+              "score": 1.3436
+            },
+            {
+              "evidence_id": "E0060",
+              "score": 1.3429
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 1.3425
+            },
+            {
+              "evidence_id": "E0043",
+              "score": 1.3323
+            },
+            {
+              "evidence_id": "E0039",
+              "score": 1.3284
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 1.3217
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 1.3213
+            },
+            {
+              "evidence_id": "E0027",
+              "score": 1.319
+            },
+            {
+              "evidence_id": "E0036",
+              "score": 1.1533
+            },
+            {
+              "evidence_id": "E0044",
+              "score": 0.9858
+            },
+            {
+              "evidence_id": "E0038",
+              "score": 0.9147
+            },
+            {
+              "evidence_id": "E0064",
+              "score": 0.9101
+            },
+            {
+              "evidence_id": "E0065",
+              "score": 0.9101
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Find newly arrived alerts and telemetry at or after 2024-06-26 15:28:04.273651 UTC, especially WinATP-Intro-Backdoor.exe execution, scheduled task Yrei, network activity, and subsequent attacker commands. Return full alert titles, timestamps, IDs, and process commands; include distinct AlertInfo records not previously retrieved.",
+          "cleaned_query_intent": "Find newly arrived alerts and telemetry at or after 2024-06-26 15:28:04.273651 UTC, especially WinATP-Intro-Backdoor.exe execution, scheduled task Yrei, network activity, and subsequent attacker commands. Return full alert titles, timestamps, IDs, and process commands; include distinct AlertInfo records not previously retrieved."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0072",
+            "E0074",
+            "E0011",
+            "E0012",
+            "E0015",
+            "E0016",
+            "E0019",
+            "E0020",
+            "E0022",
+            "E0023",
+            "E0024",
+            "E0025",
+            "E0035",
+            "E0036",
+            "E0038",
+            "E0040",
+            "E0043",
+            "E0048",
+            "E0049",
+            "E0050",
+            "E0053",
+            "E0058",
+            "E0062",
+            "E0063",
+            "E0066",
+            "E0067",
+            "E0076",
+            "E0026",
+            "E0027",
+            "E0046",
+            "E0065",
+            "E0069"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0072",
+              "score": 3.1722
+            },
+            {
+              "evidence_id": "E0074",
+              "score": 3.1473
+            },
+            {
+              "evidence_id": "E0012",
+              "score": 1.4936
+            },
+            {
+              "evidence_id": "E0066",
+              "score": 1.415
+            },
+            {
+              "evidence_id": "E0067",
+              "score": 1.3962
+            },
+            {
+              "evidence_id": "E0050",
+              "score": 1.3466
+            },
+            {
+              "evidence_id": "E0040",
+              "score": 1.3304
+            },
+            {
+              "evidence_id": "E0024",
+              "score": 1.3054
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 1.2989
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 1.2963
+            },
+            {
+              "evidence_id": "E0023",
+              "score": 1.2942
+            },
+            {
+              "evidence_id": "E0062",
+              "score": 1.2795
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 1.2785
+            },
+            {
+              "evidence_id": "E0019",
+              "score": 1.2735
+            },
+            {
+              "evidence_id": "E0020",
+              "score": 1.2725
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 1.2685
+            },
+            {
+              "evidence_id": "E0035",
+              "score": 1.2675
+            },
+            {
+              "evidence_id": "E0043",
+              "score": 1.2632
+            },
+            {
+              "evidence_id": "E0063",
+              "score": 1.2609
+            },
+            {
+              "evidence_id": "E0027",
+              "score": 1.2509
+            },
+            {
+              "evidence_id": "E0025",
+              "score": 1.2436
+            },
+            {
+              "evidence_id": "E0022",
+              "score": 1.243
+            },
+            {
+              "evidence_id": "E0076",
+              "score": 1.2428
+            },
+            {
+              "evidence_id": "E0046",
+              "score": 1.2399
+            },
+            {
+              "evidence_id": "E0036",
+              "score": 1.0794
+            },
+            {
+              "evidence_id": "E0048",
+              "score": 1.0709
+            },
+            {
+              "evidence_id": "E0069",
+              "score": 1.0675
+            },
+            {
+              "evidence_id": "E0053",
+              "score": 0.8043
+            },
+            {
+              "evidence_id": "E0058",
+              "score": 0.8043
+            },
+            {
+              "evidence_id": "E0038",
+              "score": 0.8011
+            },
+            {
+              "evidence_id": "E0049",
+              "score": 0.7925
+            },
+            {
+              "evidence_id": "E0065",
+              "score": 0.7711
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve new evidence E0068 through E0079 and any later arrived activity at or after 2024-06-26 15:28:06 UTC. Return complete alert titles, timestamps, process commands, registry targets, network activity, and impacted entities, especially activity following the RunOnce Yrei modification.",
+          "cleaned_query_intent": "Retrieve new evidence E0068 through E0079 and any later arrived activity at or after 2024-06-26 15:28:06 UTC. Return complete alert titles, timestamps, process commands, registry targets, network activity, and impacted entities, especially activity following the RunOnce Yrei modification."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0072",
+            "E0087",
+            "E0074",
+            "E0004",
+            "E0007",
+            "E0008",
+            "E0011",
+            "E0015",
+            "E0023",
+            "E0024",
+            "E0036",
+            "E0048",
+            "E0054",
+            "E0057",
+            "E0067",
+            "E0076",
+            "E0077",
+            "E0078",
+            "E0079",
+            "E0080",
+            "E0082",
+            "E0083",
+            "E0084",
+            "E0085",
+            "E0086",
+            "E0088",
+            "E0089",
+            "E0090",
+            "E0026",
+            "E0069",
+            "E0081",
+            "E0070"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0074",
+              "score": 3.3199
+            },
+            {
+              "evidence_id": "E0072",
+              "score": 3.2853
+            },
+            {
+              "evidence_id": "E0087",
+              "score": 3.2622
+            },
+            {
+              "evidence_id": "E0078",
+              "score": 1.6245
+            },
+            {
+              "evidence_id": "E0082",
+              "score": 1.6236
+            },
+            {
+              "evidence_id": "E0076",
+              "score": 1.3937
+            },
+            {
+              "evidence_id": "E0083",
+              "score": 1.3926
+            },
+            {
+              "evidence_id": "E0090",
+              "score": 1.3134
+            },
+            {
+              "evidence_id": "E0024",
+              "score": 1.311
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 1.3102
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 1.3047
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 1.3017
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 1.2991
+            },
+            {
+              "evidence_id": "E0008",
+              "score": 1.2984
+            },
+            {
+              "evidence_id": "E0023",
+              "score": 1.2979
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 1.2953
+            },
+            {
+              "evidence_id": "E0057",
+              "score": 1.2315
+            },
+            {
+              "evidence_id": "E0067",
+              "score": 1.2186
+            },
+            {
+              "evidence_id": "E0054",
+              "score": 0.9724
+            },
+            {
+              "evidence_id": "E0036",
+              "score": 0.9613
+            },
+            {
+              "evidence_id": "E0048",
+              "score": 0.9583
+            },
+            {
+              "evidence_id": "E0069",
+              "score": 0.9447
+            },
+            {
+              "evidence_id": "E0079",
+              "score": 0.8499
+            },
+            {
+              "evidence_id": "E0086",
+              "score": 0.849
+            },
+            {
+              "evidence_id": "E0077",
+              "score": 0.6622
+            },
+            {
+              "evidence_id": "E0084",
+              "score": 0.6611
+            },
+            {
+              "evidence_id": "E0080",
+              "score": 0.6576
+            },
+            {
+              "evidence_id": "E0085",
+              "score": 0.656
+            },
+            {
+              "evidence_id": "E0081",
+              "score": 0.6129
+            },
+            {
+              "evidence_id": "E0089",
+              "score": 0.6049
+            },
+            {
+              "evidence_id": "E0088",
+              "score": 0.5759
+            },
+            {
+              "evidence_id": "E0070",
+              "score": 0.492
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve newly arrived evidence E0070 through E0090, prioritizing vnevado-win11a, nathans, suspicious application window discovery, process injection, encoded PowerShell commands, and subsequent activity. Return full available alert descriptions, timestamps, process command lines, target processes, and host/account fields.",
+          "cleaned_query_intent": "Retrieve newly arrived evidence E0070 through E0090, prioritizing vnevado-win11a, nathans, suspicious application window discovery, process injection, encoded PowerShell commands, and subsequent activity. Return full available alert descriptions, timestamps, process command lines, target processes, and host/account fields."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0072",
+            "E0087",
+            "E0074",
+            "E0004",
+            "E0005",
+            "E0006",
+            "E0007",
+            "E0008",
+            "E0011",
+            "E0015",
+            "E0016",
+            "E0017",
+            "E0022",
+            "E0030",
+            "E0059",
+            "E0063",
+            "E0067",
+            "E0086",
+            "E0088",
+            "E0089",
+            "E0090",
+            "E0091",
+            "E0092",
+            "E0093",
+            "E0094",
+            "E0095",
+            "E0097",
+            "E0010",
+            "E0026",
+            "E0069",
+            "E0100",
+            "E0101"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0087",
+              "score": 3.3975
+            },
+            {
+              "evidence_id": "E0074",
+              "score": 3.2437
+            },
+            {
+              "evidence_id": "E0072",
+              "score": 3.1223
+            },
+            {
+              "evidence_id": "E0092",
+              "score": 1.6299
+            },
+            {
+              "evidence_id": "E0090",
+              "score": 1.6095
+            },
+            {
+              "evidence_id": "E0017",
+              "score": 1.5976
+            },
+            {
+              "evidence_id": "E0005",
+              "score": 1.5928
+            },
+            {
+              "evidence_id": "E0094",
+              "score": 1.511
+            },
+            {
+              "evidence_id": "E0026",
+              "score": 1.3628
+            },
+            {
+              "evidence_id": "E0004",
+              "score": 1.3556
+            },
+            {
+              "evidence_id": "E0010",
+              "score": 1.3549
+            },
+            {
+              "evidence_id": "E0016",
+              "score": 1.3537
+            },
+            {
+              "evidence_id": "E0011",
+              "score": 1.3478
+            },
+            {
+              "evidence_id": "E0006",
+              "score": 1.3468
+            },
+            {
+              "evidence_id": "E0015",
+              "score": 1.3461
+            },
+            {
+              "evidence_id": "E0008",
+              "score": 1.3424
+            },
+            {
+              "evidence_id": "E0007",
+              "score": 1.3399
+            },
+            {
+              "evidence_id": "E0022",
+              "score": 1.2503
+            },
+            {
+              "evidence_id": "E0030",
+              "score": 1.2477
+            },
+            {
+              "evidence_id": "E0067",
+              "score": 1.2406
+            },
+            {
+              "evidence_id": "E0059",
+              "score": 1.2385
+            },
+            {
+              "evidence_id": "E0063",
+              "score": 1.2383
+            },
+            {
+              "evidence_id": "E0093",
+              "score": 1.1129
+            },
+            {
+              "evidence_id": "E0095",
+              "score": 0.9678
+            },
+            {
+              "evidence_id": "E0069",
+              "score": 0.9519
+            },
+            {
+              "evidence_id": "E0091",
+              "score": 0.9407
+            },
+            {
+              "evidence_id": "E0097",
+              "score": 0.7207
+            },
+            {
+              "evidence_id": "E0100",
+              "score": 0.6511
+            },
+            {
+              "evidence_id": "E0088",
+              "score": 0.6505
+            },
+            {
+              "evidence_id": "E0086",
+              "score": 0.65
+            },
+            {
+              "evidence_id": "E0089",
+              "score": 0.6268
+            },
+            {
+              "evidence_id": "E0101",
+              "score": 0.5374
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve full available cards E0091 through E0101 and any newer arrived activity on vnevado-win11a; prioritize process command lines, injection alerts da4bacac3a-d2ba-4b25-89fb-e36b3fd37b1a_1, encoded PowerShell associated with E0074, and WinATP-Intro-Fileless.txt download or execution. Return timestamps, alert IDs, target processes and complete available commands.",
+          "cleaned_query_intent": "Retrieve full available cards E0091 through E0101 and any newer arrived activity on vnevado-win11a; prioritize process command lines, injection alerts da4bacac3a-d2ba-4b25-89fb-e36b3fd37b1a_1, encoded PowerShell associated with E0074, and WinATP-Intro-Fileless.txt download or execution. Return timestamps, alert IDs, target processes and complete available commands."
+        },
+        {
+          "kernel": "ECRAG",
+          "mode": "step_query_evidence_centric_expand_rerank",
+          "selected_evidence_ids": [
+            "E0072",
+            "E0087",
+            "E0074",
+            "E0102",
+            "E0067",
+            "E0076",
+            "E0078",
+            "E0079",
+            "E0080",
+            "E0082",
+            "E0083",
+            "E0086",
+            "E0088",
+            "E0089",
+            "E0090",
+            "E0091",
+            "E0092",
+            "E0093",
+            "E0094",
+            "E0095",
+            "E0096",
+            "E0097",
+            "E0098",
+            "E0099",
+            "E0112",
+            "E0069",
+            "E0073",
+            "E0081",
+            "E0100",
+            "E0101",
+            "E0104",
+            "E0105"
+          ],
+          "scores": [
+            {
+              "evidence_id": "E0074",
+              "score": 3.2672
+            },
+            {
+              "evidence_id": "E0087",
+              "score": 3.1877
+            },
+            {
+              "evidence_id": "E0072",
+              "score": 3.0834
+            },
+            {
+              "evidence_id": "E0102",
+              "score": 3.0317
+            },
+            {
+              "evidence_id": "E0096",
+              "score": 1.6015
+            },
+            {
+              "evidence_id": "E0092",
+              "score": 1.5473
+            },
+            {
+              "evidence_id": "E0078",
+              "score": 1.5065
+            },
+            {
+              "evidence_id": "E0082",
+              "score": 1.5056
+            },
+            {
+              "evidence_id": "E0067",
+              "score": 1.2703
+            },
+            {
+              "evidence_id": "E0076",
+              "score": 1.2628
+            },
+            {
+              "evidence_id": "E0083",
+              "score": 1.2618
+            },
+            {
+              "evidence_id": "E0094",
+              "score": 1.2502
+            },
+            {
+              "evidence_id": "E0090",
+              "score": 1.25
+            },
+            {
+              "evidence_id": "E0095",
+              "score": 1.0813
+            },
+            {
+              "evidence_id": "E0093",
+              "score": 1.0796
+            },
+            {
+              "evidence_id": "E0112",
+              "score": 1.0507
+            },
+            {
+              "evidence_id": "E0069",
+              "score": 1.0138
+            },
+            {
+              "evidence_id": "E0097",
+              "score": 0.7939
+            },
+            {
+              "evidence_id": "E0091",
+              "score": 0.7924
+            },
+            {
+              "evidence_id": "E0079",
+              "score": 0.7219
+            },
+            {
+              "evidence_id": "E0086",
+              "score": 0.7211
+            },
+            {
+              "evidence_id": "E0098",
+              "score": 0.5872
+            },
+            {
+              "evidence_id": "E0099",
+              "score": 0.5856
+            },
+            {
+              "evidence_id": "E0101",
+              "score": 0.5547
+            },
+            {
+              "evidence_id": "E0100",
+              "score": 0.5534
+            },
+            {
+              "evidence_id": "E0105",
+              "score": 0.5372
+            },
+            {
+              "evidence_id": "E0089",
+              "score": 0.5332
+            },
+            {
+              "evidence_id": "E0088",
+              "score": 0.5319
+            },
+            {
+              "evidence_id": "E0073",
+              "score": 0.5058
+            },
+            {
+              "evidence_id": "E0104",
+              "score": 0.4784
+            },
+            {
+              "evidence_id": "E0081",
+              "score": 0.4772
+            },
+            {
+              "evidence_id": "E0080",
+              "score": 0.4754
+            }
+          ],
+          "action_type": "query_evidence",
+          "original_query_intent": "Retrieve newly arrived cards E0102 through E0112 with full available fields, prioritizing new alert nodes, commands, process targets, timestamps and hosts. Also retrieve E0096, E0098 and E0099 and supporting process evidence for E0074 to distinguish injection instances and identify whether PID 8932 is Notepad or PowerShell. Identify any activity after 15:49:51 UTC.",
+          "cleaned_query_intent": "Retrieve newly arrived cards E0102 through E0112 with full available fields, prioritizing new alert nodes, commands, process targets, timestamps and hosts. Also retrieve E0096, E0098 and E0099 and supporting process evidence for E0074 to distinguish injection instances and identify whether PID 8932 is Notepad or PowerShell. Identify any activity after 15:49:51 UTC."
+        }
+      ]
+    },
+    "latency_sec": 437.1874144077301
+  }
+}
